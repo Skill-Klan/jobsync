@@ -19,6 +19,15 @@ const FLOORS: Floor[] = [
   // DoS through Server Actions in the App Router; RCE in image optimization
   // through a vulnerable sharp (ours is already pinned >= 0.35.5 below).
   { pkg: "next", min: "15.5.28", advisories: ["GHSA-p3m5-59mp-jv5r", "GHSA-2464-fhr4-w9xw"] },
+  // HttpOnly cookies echoed in a public header on Edge route handlers; SVG
+  // reaching the image optimizer despite dangerouslyAllowSVG: false; response
+  // framing not matching the body when a route returns a fetched response
+  // (the interview-recordings stream forwards Google Drive's body).
+  {
+    pkg: "next",
+    min: "15.5.29",
+    advisories: ["GHSA-f3mh-rxg3-f5g2", "GHSA-7qx7-33qx-rqx2", "GHSA-pc58-hwjq-p385"],
+  },
   // XSS when attacker-provided HTML is pasted into the editor.
   { pkg: "prosemirror-view", min: "1.42.3", advisories: ["GHSA-c8x8-7fp4-3x9w"] },
   // Bundled libheif and librsvg: memory bugs, possible RCE on untrusted images.
@@ -56,6 +65,11 @@ const FLOORS: Floor[] = [
   // Dev tooling below: never in the image, but it runs on CI and on our machines.
   // CPU DoS: maxTotalMergeKeys did not bound empty merge sources.
   { pkg: "js-yaml", min: "4.3.2", advisories: ["GHSA-2883-xcg3-v3hh"] },
+  // Windows only (eslint spawns through it): command and argument injection
+  // when a batch file is run through cmd.exe; then batch files missed when the
+  // command is not a plain name or path.
+  { pkg: "cross-spawn", min: "7.1.0", advisories: ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh"] },
+  { pkg: "cross-spawn", min: "7.1.1", advisories: ["GHSA-w3gc-668g-rf8f"] },
   // Arbitrary file read through a redirect mock path.
   { pkg: "vitest", min: "4.1.11", advisories: ["GHSA-82fw-gwwq-j7x9"] },
   { pkg: "@vitest/mocker", min: "4.1.11", advisories: ["GHSA-82fw-gwwq-j7x9"] },
