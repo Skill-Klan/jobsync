@@ -4,12 +4,14 @@ A mentor and their student write a document together and see each other's edits 
 decisions D119–D126 in [decisions.md](./decisions.md)). Behind the `documents` switch, off at launch
 ([feature-switches.md](./feature-switches.md)).
 
-## What is there (stage 1)
+## What is there (stages 1 and 1b)
 
-- «Документи» in the menu. A student sees their own documents. A mentor sees each of their students (the
-  backend's list) with «Новий документ» and the documents of that student they are attached to.
-- A mentor starts a document for one of their own students and is attached to it. Students starting their own
-  documents (D120) waits for the backend's «mentors of a student».
+- «Документи» in the menu. A student sees their own documents and starts new ones («Новий документ», D120). A mentor
+  sees each of their students (the backend's list) with «Новий документ» and the documents of that student they are
+  attached to.
+- A new document is attached to **all** current mentors of its student — the backend's «mentors of a student», asked
+  when it is started — whoever starts it (D126). A student without a mentor starts one too, and only they see it
+  (owner 2026-12-02). That answer missing means no document (fail closed).
 - The editor: headings, lists, quotes, code, dividers, undo of one's own edits; who is in the document now, with
   their cursors; «Збережено» / «Немає звʼязку» / «Документ недоступний» under the title.
 

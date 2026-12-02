@@ -119,6 +119,21 @@ Is the viewer a mentor themself? For an admin or a QA moderator who mentors, and
 own `mentorId` — open to them always, even outside the QA moderator's QA part. A test account sees nothing else:
 its list of mentors and «Без ментора» are empty.
 
+## `GET /api/jobsync/users/:viewerId/students/:studentId/mentors` — mentors of a student (shared documents)
+
+Added 2026-12-02 for shared documents ([shared-documents.md](../shared-documents.md), D120, D126): a new document is
+attached to **all** current mentors of its student, whether the student or a mentor starts it.
+
+```json
+{ "success": true, "data": { "mentors": [ { "mentorId": 1004, "name": "Test Mentor", "direction": "QA" } ] }, "error": null }
+```
+
+The student's mentors by the same rule as «a mentor's students» above (a student of two mentors — both). Answered **only
+to the student themself** (`viewerId = studentId`) **or to one of their mentors**; anyone else — the admin and the QA
+moderator included, for now — an excluded, unknown or malformed id: an empty list, never 404. An empty list to the student
+themself means «no mentor» (the document is then theirs alone — owner 2026-12-02). Budget: one call when a document is
+started; answers within 30 s are shared.
+
 ## Budget
 
 - **Is the viewer a mentor** — once per opening of the page.
@@ -132,7 +147,8 @@ its list of mentors and «Без ментора» are empty.
 - **Shared documents** ([shared-documents.md](../shared-documents.md)) ask the same two things for the signed-in
   mentor: «is the viewer a mentor» and «a mentor's students» with their own `mentorId` — when the «Документи» page
   opens, when a document or its stream opens (at least every 4 minutes while it is open), when a document is
-  started. The same 30 s sharing applies; edits in between ask nothing.
+  started — and «mentors of a student» once when a document is started. The same 30 s sharing applies; edits in
+  between ask nothing.
 - Nothing is cached longer than that, and nothing is stored: the lists are never copied into this app's
   database.
 

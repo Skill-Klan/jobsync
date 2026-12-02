@@ -1,6 +1,6 @@
 import "server-only";
 import prisma from "@/lib/db";
-import { getViewerMentor, type MentorStudent } from "@/skillklan/cabinetApi";
+import { getViewerMentor, listStudentMentors, type Mentor, type MentorStudent } from "@/skillklan/cabinetApi";
 import { recheckCabinetAccess } from "@/skillklan/accessRecheck";
 import { loadEntryStudents, sharedAnswer } from "@/skillklan/mentorPlans";
 
@@ -25,6 +25,13 @@ export type DocumentRow = { id: string; studentCabinetId: number; mentors: numbe
 // `null` — the list could not be loaded.
 export function myStudents(viewer: number): Promise<MentorStudent[] | null> {
   return loadEntryStudents(viewer, { kind: "mentor", mentorId: viewer });
+}
+
+// The student's current mentors, asked as `viewer` (the student themself or one
+// of their mentors): who a new document is attached to (D120, D126). `[]` — no
+// mentor; `null` — could not be loaded.
+export function studentMentors(viewer: number, studentId: number): Promise<Mentor[] | null> {
+  return sharedAnswer(`${viewer}:student-mentors:${studentId}`, () => listStudentMentors(viewer, studentId));
 }
 
 // Is the viewer a mentor at all — the same shared answer the plans page uses.

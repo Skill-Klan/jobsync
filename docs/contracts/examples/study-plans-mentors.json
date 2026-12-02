@@ -23,6 +23,11 @@
     "body": { "success": true, "data": { "mentor": { "mentorId": 1004, "name": "Test Mentor", "direction": "QA" } }, "error": null }
   },
   "notAMentor": { "status": 200, "body": { "success": true, "data": { "mentor": null }, "error": null } },
+  "studentMentors": {
+    "status": 200,
+    "body": { "success": true, "data": { "mentors": [{ "mentorId": 1004, "name": "Test Mentor", "direction": "QA" }] }, "error": null }
+  },
+  "studentMentorsNone": { "status": 200, "body": { "success": true, "data": { "mentors": [] }, "error": null } },
   "wrongSecret": { "status": 401, "body": { "error": "unauthorized" } },
   "noSecretConfigured": { "status": 503, "body": { "error": "service_unavailable" } }
 }
