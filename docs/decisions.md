@@ -94,7 +94,7 @@ Only decisions that matter for code are listed.
 | # | Decision |
 |---|---|
 | D119 | **Our own editor inside SkillKlan Job** (2026-12-02: «A») — TipTap with Yjs, not ONLYOFFICE and not Google Docs. |
-| D120 | **Both a mentor and a student start documents.** Stage 1 is the mentor's only (D129): a student's own needs the backend's «mentors of a student», not in any contract yet. |
+| D120 | **Both a mentor and a student start documents.** Stage 1 was the mentor's only (D129); students start their own since stage 1b (2026-12-02), with the backend's «mentors of a student». |
 | D121 | Who else sees documents: **the admin — of BA students; the admin and the QA moderator — of QA students** (the QA part as in D90). View only, each view logged by the backend (rules §5.5, as D12a). Not built yet. |
 | D122 | **A BPMN diagram is edited by one person at a time**, both may edit it; **the mentor leaves comments**. Text documents are written together, live (the owner's first request). |
 | D123 | **A document is one student's, with their mentor** — no group documents; a mentor sees the documents of all of their students. |
@@ -103,7 +103,8 @@ Only decisions that matter for code are listed.
 | D126 | **A student with two mentors**: both mentors see and edit the student's documents. |
 | D127 | The packages `yjs`, `y-prosemirror`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-collaboration-cursor` (2026-12-02: «Так, ставити»). |
 | D128 | **The live part stays inside SkillKlan Job** (2026-12-02: «Усе в Job»): no separate server and no change on Server2 — a stream and POSTs, not WebSocket ([shared-documents.md](./shared-documents.md)). |
-| D129 | **The first release: the mentor starts documents** (2026-12-02: «Спершу створює ментор»); a student's own come with the backend's «mentors of a student». |
+| D129 | **The first release: the mentor starts documents** (2026-12-02: «Спершу створює ментор»); a student's own came in stage 1b with the backend's «mentors of a student». |
+| D133 | **A student without a mentor starts a document too, and only they see it** (2026-12-02: «Створюємо, бачить лише він»); a mentor named later gets it when the admin attaches it (D125). |
 
 ## Engineering
 

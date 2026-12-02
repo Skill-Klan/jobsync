@@ -5,7 +5,7 @@
   "open": "Open",
   "student": {
     "title": "My documents",
-    "empty": "No documents yet. When your mentor starts a document for you, it will appear here."
+    "empty": "No documents yet. Start the first one, or wait until your mentor starts one."
   },
   "mentor": {
     "title": "My students' documents",
@@ -17,6 +17,7 @@
   "create": {
     "title": "New document",
     "for": "For: {name}",
+    "own": "You and your mentors will see this document.",
     "label": "Title",
     "placeholder": "For example, “Delivery app requirements”",
     "submit": "Create",
@@ -60,6 +61,7 @@
     "signedOut": "Please sign in again.",
     "notYourStudent": "This student is not in your list.",
     "listFailed": "Could not check your list of students. Try again later.",
+    "mentorsFailed": "Could not check your mentors. Try again later.",
     "invalidTitle": "The title must be 1 to {max} characters.",
     "notFound": "Document not found.",
     "saveFailed": "Could not save. Try again."

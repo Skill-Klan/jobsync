@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { createDocument } from "@/actions/document.actions";
+import { createDocument, createOwnDocument } from "@/actions/document.actions";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import { DATE_PATTERNS } from "@/i18n/dates";
 import { toastError } from "@/lib/toast";
@@ -47,22 +47,19 @@ function DocumentList({ documents }: { documents: DocumentSummary[] }) {
   );
 }
 
-function CreateDialog({
-  student,
-  onClose,
-}: {
-  student: { userId: number; name: string } | null;
-  onClose: () => void;
-}) {
+// Who a new document is for: a student of this mentor, or the person themself.
+type Target = { kind: "student"; userId: number; name: string } | { kind: "own" };
+
+function CreateDialog({ target, onClose }: { target: Target | null; onClose: () => void }) {
   const t = useTranslations("documents");
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [pending, startTransition] = useTransition();
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!student) return;
+    if (!target) return;
     startTransition(async () => {
-      const result = await createDocument(student.userId, title);
+      const result = target.kind === "own" ? await createOwnDocument(title) : await createDocument(target.userId, title);
       if (!result.success) {
         toastError(result.message);
         return;
@@ -73,12 +70,14 @@ function CreateDialog({
     });
   };
   return (
-    <Dialog open={student !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{t("create.title")}</DialogTitle>
-            <DialogDescription>{t("create.for", { name: student?.name ?? "" })}</DialogDescription>
+            <DialogDescription>
+              {target?.kind === "student" ? t("create.for", { name: target.name }) : t("create.own")}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="document-title">{t("create.label")}</Label>
@@ -107,7 +106,7 @@ function CreateDialog({
 
 export default function DocumentsOverview({ overview }: { overview: Overview }) {
   const t = useTranslations("documents");
-  const [creatingFor, setCreatingFor] = useState<{ userId: number; name: string } | null>(null);
+  const [creatingFor, setCreatingFor] = useState<Target | null>(null);
   const isMentor = overview.students !== null;
   const showOwn = !isMentor || overview.own.length > 0;
   return (
@@ -131,7 +130,11 @@ export default function DocumentsOverview({ overview }: { overview: Overview }) 
                 <div key={student.userId} className="space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="font-medium">{student.name}</h3>
-                    <Button size="sm" variant="outline" onClick={() => setCreatingFor(student)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCreatingFor({ kind: "student", userId: student.userId, name: student.name })}
+                    >
                       <Plus className="mr-1 h-4 w-4" aria-hidden />
                       {t("mentor.create")}
                     </Button>
@@ -150,9 +153,15 @@ export default function DocumentsOverview({ overview }: { overview: Overview }) 
 
       {showOwn && (
         <section className="space-y-4" aria-labelledby="documents-own">
-          <h2 id="documents-own" className="text-lg font-semibold">
-            {t("student.title")}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="documents-own" className="text-lg font-semibold">
+              {t("student.title")}
+            </h2>
+            <Button size="sm" variant="outline" onClick={() => setCreatingFor({ kind: "own" })}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden />
+              {t("mentor.create")}
+            </Button>
+          </div>
           {overview.own.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("student.empty")}</p>
           ) : (
@@ -161,7 +170,7 @@ export default function DocumentsOverview({ overview }: { overview: Overview }) 
         </section>
       )}
 
-      <CreateDialog student={creatingFor} onClose={() => setCreatingFor(null)} />
+      <CreateDialog target={creatingFor} onClose={() => setCreatingFor(null)} />
     </div>
   );
 }

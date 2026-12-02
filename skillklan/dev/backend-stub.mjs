@@ -6,7 +6,8 @@
 //   · the backend's /api/jobsync/* that SkillKlan Job calls (docs/contracts/backend-login.md,
 //     docs/contracts/study-plans-mentors.md):
 //     POST /api/jobsync/login-code/exchange, GET /api/jobsync/users/:id/access,
-//     GET /api/jobsync/users/:viewer/{mentors, mentors/:mentorId/students, students-without-mentor, mentor};
+//     GET /api/jobsync/users/:viewer/{mentors, mentors/:mentorId/students, students-without-mentor, mentor,
+//     students/:studentId/mentors (shared documents, 2026-12-02)};
 //   · a page that plays the cabinet: pick a fake person, get a one-time code, and the page posts it to
 //     SkillKlan Job's /auth/cabinet exactly as the cabinet does — so sign-in, roles, an excluded person
 //     and the 5-minute access re-check can all be tried locally.
@@ -175,6 +176,17 @@ export function createBackendStub({
     return envelope({ students: students.map(studentView) });
   }
 
+  // The current mentors of one student (shared documents, D120, D126): to the student themself or to one of
+  // their mentors; anyone else, an unknown or malformed id — empty, never 404.
+  function studentMentors(rawViewer, rawStudent) {
+    const viewer = viewerOf(rawViewer);
+    const studentId = parseId(rawStudent);
+    const student = studentId === null ? null : activeStudent(studentId);
+    const of = student ? mentors.filter((m) => m.students.includes(student.id)) : [];
+    const allowed = Boolean(viewer && student && (viewer.id === student.id || of.some((m) => m.mentorId === viewer.id)));
+    return envelope({ mentors: allowed ? of.map(mentorView) : [] });
+  }
+
   function viewerMentor(rawViewer) {
     const viewer = viewerOf(rawViewer);
     const mentor = viewer ? mentors.find((m) => m.mentorId === viewer.id) : undefined;
@@ -230,6 +242,12 @@ export function createBackendStub({
       const refused = refuseUnlessSecret(req);
       if (refused) return refused;
       return access(decodeURIComponent(match[1]));
+    }
+    const studentMentorsRoute = /^\/api\/jobsync\/users\/([^/]+)\/students\/([^/]+)\/mentors$/.exec(url.pathname);
+    if (req.method === "GET" && studentMentorsRoute) {
+      const refused = refuseUnlessSecret(req);
+      if (refused) return refused;
+      return studentMentors(decodeURIComponent(studentMentorsRoute[1]), decodeURIComponent(studentMentorsRoute[2]));
     }
     const mentorRoute =
       /^\/api\/jobsync\/users\/([^/]+)\/(mentors|students-without-mentor|mentor|mentors\/([^/]+)\/students)$/.exec(url.pathname);

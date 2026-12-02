@@ -10,7 +10,12 @@
 //     secret, a non-200, a missing list, a wrong shape → `null` ("could not be
 //     loaded"), never an empty list that looks like "nobody"; entries of the
 //     wrong shape are skipped;
-//   · `mentor` is a role this app knows, with no admin rights (D99).
+//   · `mentor` is a role this app knows, with no admin rights (D99);
+//   · shared documents (owner 2026-12-02, D120, D126): «mentors of a student»
+//     answers only the student themself or one of their mentors — a student of
+//     two mentors gets both, a student without a mentor `[]`; anyone else, an
+//     excluded, unknown or malformed id — `[]`, never 404; the client tells `[]`
+//     («no mentor») from `null` («could not be loaded»).
 import type { AddressInfo } from "node:net";
 import examples from "../../docs/contracts/examples/study-plans-mentors.json";
 import { createBackendStub } from "../../skillklan/dev/backend-stub.mjs";
@@ -21,6 +26,7 @@ import {
   isCabinetRole,
   listMentors,
   listMentorStudents,
+  listStudentMentors,
   listStudentsWithoutMentor,
   managesSkillklanJob,
 } from "@/skillklan/cabinetApi";
@@ -195,6 +201,70 @@ describe("the app's client", () => {
     expect(await listMentors(1)).toBeNull();
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("down"))));
     expect(await listMentors(1)).toBeNull();
+  });
+});
+
+describe("mentors of a student (shared documents, D120, D126)", () => {
+  const path = (viewer: number | string, student: number | string) => `/api/jobsync/users/${viewer}/students/${student}/mentors`;
+  const TWO_MENTORS = [
+    { mentorId: 1004, name: "Test Mentor", direction: "QA", students: [1001, 1006] },
+    { mentorId: 1002, name: "Test Admin", direction: "BA", students: [1001, 1007] },
+  ];
+
+  it("the stand-in: the contract's examples — the student about themself, and a student without a mentor", async () => {
+    const { base } = await start();
+    expect(answer(await get(base, path(STUDENT, STUDENT)))).toEqual(examples.studentMentors);
+    expect(answer(await get(base, path(1008, 1008)))).toEqual(examples.studentMentorsNone);
+    expect((await get(base, path(STUDENT, STUDENT))).cacheControl).toBe("no-store");
+  });
+
+  it("the stand-in: their mentor gets the same; a student of two mentors — both, either asking", async () => {
+    const { base } = await start({ secret: SECRET, mentors: TWO_MENTORS });
+    const both = [
+      { mentorId: 1004, name: "Test Mentor", direction: "QA" },
+      { mentorId: 1002, name: "Test Admin", direction: "BA" },
+    ];
+    expect((await get(base, path(STUDENT, STUDENT))).body.data.mentors).toEqual(both);
+    expect((await get(base, path(MENTOR, STUDENT))).body.data.mentors).toEqual(both);
+    expect((await get(base, path(ADMIN, STUDENT))).body.data.mentors).toEqual(both); // the admin as their mentor here
+  });
+
+  it("the stand-in: nobody else — another student, a mentor not theirs, the QA moderator, excluded, unknown, malformed → [] with 200", async () => {
+    const { base } = await start();
+    for (const [viewer, student] of [
+      [1006, STUDENT],
+      [STUDENT, 1006],
+      [ADMIN, STUDENT],
+      [QA, STUDENT],
+      [EXCLUDED, EXCLUDED],
+      [MENTOR, EXCLUDED],
+      [999999, STUDENT],
+      ["abc", STUDENT],
+      [STUDENT, "0"],
+    ] as const) {
+      const r = await get(base, path(viewer, student));
+      expect(r.status).toBe(200);
+      expect(r.body.data.mentors).toEqual([]);
+    }
+  });
+
+  it("the client: [] is «no mentor», null is «could not be loaded»; a bad id is not even sent", async () => {
+    const { base } = await start();
+    vi.stubEnv("SKILLKLAN_API_URL", base);
+    vi.stubEnv("JOBSYNC_API_SECRET", SECRET);
+    expect(await listStudentMentors(STUDENT, STUDENT)).toEqual([{ mentorId: 1004, name: "Test Mentor", direction: "QA" }]);
+    expect(await listStudentMentors(1008, 1008)).toEqual([]);
+    vi.stubEnv("JOBSYNC_API_SECRET", "wrong-secret");
+    expect(await listStudentMentors(STUDENT, STUDENT)).toBeNull();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await listStudentMentors(0, STUDENT)).toBeNull();
+    expect(await listStudentMentors(STUDENT, -1)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await listStudentMentors(STUDENT, STUDENT); // paired: a proper id is sent
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ success: true, data: { mentors: "x" }, error: null }), { status: 200 })));
+    expect(await listStudentMentors(STUDENT, STUDENT)).toBeNull();
   });
 });
 
