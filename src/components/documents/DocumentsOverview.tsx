@@ -1,0 +1,167 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { FileText, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { createDocument } from "@/actions/document.actions";
+import { useFormatDate, useTranslations } from "@/i18n/client";
+import { DATE_PATTERNS } from "@/i18n/dates";
+import { toastError } from "@/lib/toast";
+import { TITLE_MAX } from "@/skillklan/documents/protocol";
+import type { DocumentSummary, DocumentsOverview as Overview } from "@/skillklan/documents/list";
+
+// The «Документи» page (D119–D126, stage 1): a student's own documents, and for
+// a mentor each of their students with «Новий документ».
+
+function DocumentList({ documents }: { documents: DocumentSummary[] }) {
+  const t = useTranslations("documents");
+  const formatDate = useFormatDate();
+  return (
+    <ul className="divide-y rounded-md border">
+      {documents.map((doc) => (
+        <li key={doc.id}>
+          <Link
+            href={`/dashboard/documents/${doc.id}`}
+            className="flex items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2"
+          >
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1 truncate font-medium">{doc.title}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {t("updated", { date: formatDate(doc.updatedAt, DATE_PATTERNS.dateTime) })}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CreateDialog({
+  student,
+  onClose,
+}: {
+  student: { userId: number; name: string } | null;
+  onClose: () => void;
+}) {
+  const t = useTranslations("documents");
+  const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [pending, startTransition] = useTransition();
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!student) return;
+    startTransition(async () => {
+      const result = await createDocument(student.userId, title);
+      if (!result.success) {
+        toastError(result.message);
+        return;
+      }
+      setTitle("");
+      onClose();
+      router.push(`/dashboard/documents/${result.data.id}`);
+    });
+  };
+  return (
+    <Dialog open={student !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{t("create.title")}</DialogTitle>
+            <DialogDescription>{t("create.for", { name: student?.name ?? "" })}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="document-title">{t("create.label")}</Label>
+            <Input
+              id="document-title"
+              value={title}
+              maxLength={TITLE_MAX}
+              placeholder={t("create.placeholder")}
+              onChange={(e) => setTitle(e.target.value)}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t("create.cancel")}
+            </Button>
+            <Button type="submit" disabled={pending || title.trim().length === 0}>
+              {t("create.submit")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function DocumentsOverview({ overview }: { overview: Overview }) {
+  const t = useTranslations("documents");
+  const [creatingFor, setCreatingFor] = useState<{ userId: number; name: string } | null>(null);
+  const isMentor = overview.students !== null;
+  const showOwn = !isMentor || overview.own.length > 0;
+  return (
+    <div className="space-y-10">
+      <p className="text-muted-foreground">{t("description")}</p>
+
+      {isMentor && (
+        <section className="space-y-4" aria-labelledby="documents-mentor">
+          <h2 id="documents-mentor" className="text-lg font-semibold">
+            {t("mentor.title")}
+          </h2>
+          {overview.students === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t("mentor.listFailed")}
+            </p>
+          ) : overview.students!.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("mentor.noStudents")}</p>
+          ) : (
+            <div className="space-y-6">
+              {(overview.students as Exclude<Overview["students"], "failed" | null>).map((student) => (
+                <div key={student.userId} className="space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-medium">{student.name}</h3>
+                    <Button size="sm" variant="outline" onClick={() => setCreatingFor(student)}>
+                      <Plus className="mr-1 h-4 w-4" aria-hidden />
+                      {t("mentor.create")}
+                    </Button>
+                  </div>
+                  {student.documents.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("mentor.noDocuments")}</p>
+                  ) : (
+                    <DocumentList documents={student.documents} />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {showOwn && (
+        <section className="space-y-4" aria-labelledby="documents-own">
+          <h2 id="documents-own" className="text-lg font-semibold">
+            {t("student.title")}
+          </h2>
+          {overview.own.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("student.empty")}</p>
+          ) : (
+            <DocumentList documents={overview.own} />
+          )}
+        </section>
+      )}
+
+      <CreateDialog student={creatingFor} onClose={() => setCreatingFor(null)} />
+    </div>
+  );
+}

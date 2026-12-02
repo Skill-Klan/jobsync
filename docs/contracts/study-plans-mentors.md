@@ -129,6 +129,10 @@ its list of mentors and «Без ментора» are empty.
 - **Before showing one student's plan** the app asks the same list again (mentor's or «Без ментора») and
   shows the plan only if the student is in it — a changed address must not open someone else's plan. Calls
   within 30 s share one answer, as for the access check (`src/skillklan/accessRecheck.ts`).
+- **Shared documents** ([shared-documents.md](../shared-documents.md)) ask the same two things for the signed-in
+  mentor: «is the viewer a mentor» and «a mentor's students» with their own `mentorId` — when the «Документи» page
+  opens, when a document or its stream opens (at least every 4 minutes while it is open), when a document is
+  started. The same 30 s sharing applies; edits in between ask nothing.
 - Nothing is cached longer than that, and nothing is stored: the lists are never copied into this app's
   database.
 

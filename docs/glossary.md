@@ -19,6 +19,7 @@ time is 24-hour in Ukrainian (D36).
 | Profile | Профіль |
 | Library | Довідники |
 | Catalog | Каталог |
+| Documents (shared documents of a mentor and a student) | Документи |
 | Settings | Налаштування |
 
 ## Job status

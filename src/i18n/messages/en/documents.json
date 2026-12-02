@@ -1,0 +1,67 @@
+{
+  "title": "Documents",
+  "description": "Documents a mentor and a student write together. Edits show up at once, and everyone sees who is in the document right now.",
+  "updated": "Changed {date}",
+  "open": "Open",
+  "student": {
+    "title": "My documents",
+    "empty": "No documents yet. When your mentor starts a document for you, it will appear here."
+  },
+  "mentor": {
+    "title": "My students' documents",
+    "noStudents": "There are no students in your list yet.",
+    "listFailed": "Could not load the list of students. Try reloading the page later.",
+    "noDocuments": "No documents yet",
+    "create": "New document"
+  },
+  "create": {
+    "title": "New document",
+    "for": "For: {name}",
+    "label": "Title",
+    "placeholder": "For example, “Delivery app requirements”",
+    "submit": "Create",
+    "cancel": "Cancel"
+  },
+  "editor": {
+    "back": "Back to documents",
+    "of": "Student's document: {name}",
+    "rename": "Rename",
+    "renameSave": "Save",
+    "renameCancel": "Cancel",
+    "here": "In the document now:",
+    "you": "you",
+    "loading": "Loading the document…",
+    "status": {
+      "connecting": "Connecting…",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "offline": "No connection. Keep this page open: your edits will be sent as soon as the connection is back.",
+      "closed": "The document is unavailable: access was closed or the server is not answering. Reload the page."
+    },
+    "toolbar": {
+      "label": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "blockquote": "Quote",
+      "codeBlock": "Code block",
+      "horizontalRule": "Divider",
+      "undo": "Undo",
+      "redo": "Redo"
+    }
+  },
+  "errors": {
+    "unavailable": "Documents are switched off right now.",
+    "signedOut": "Please sign in again.",
+    "notYourStudent": "This student is not in your list.",
+    "listFailed": "Could not check your list of students. Try again later.",
+    "invalidTitle": "The title must be 1 to {max} characters.",
+    "notFound": "Document not found.",
+    "saveFailed": "Could not save. Try again."
+  }
+}

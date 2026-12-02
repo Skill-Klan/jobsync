@@ -60,7 +60,7 @@ import { createTask, deleteTaskById, updateTask, updateTaskStatus } from "@/acti
 import { startActivityFromTask } from "@/actions/task/activity";
 import { getActivityTypesWithTaskCounts } from "@/actions/task.actions";
 
-const ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true };
+const ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true };
 
 beforeEach(() => {
   flags.value = { ...ON };
@@ -82,6 +82,7 @@ describe("the default", () => {
       tasks: true,
       catalog: false,
       transcripts: false,
+      documents: false,
     });
   });
 
@@ -99,7 +100,7 @@ describe("the page", () => {
   });
 
   it("on → the page, even with every other switch off", async () => {
-    flags.value = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: true, catalog: false, transcripts: false };
+    flags.value = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: true, catalog: false, transcripts: false, documents: false };
     render(await TasksPage());
     expect(screen.getByTestId("tasks")).toBeInTheDocument();
   });

@@ -12,11 +12,11 @@ import {
 } from "@/skillklan/features";
 import { SIDEBAR_LINKS, visibleSidebarLinks } from "@/lib/constants";
 
-const ALL_OFF: FeatureFlags = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: false, catalog: false, transcripts: false };
+const ALL_OFF: FeatureFlags = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: false, catalog: false, transcripts: false, documents: false };
 // What nobody has chosen yet: everything off except Tasks (2026-11-03: students
 // already have Tasks, so the admin picks the moment to close it).
 const LAUNCH: FeatureFlags = { ...ALL_OFF, tasks: true };
-const ALL_ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true };
+const ALL_ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true };
 
 describe("resolveFeatureFlags", () => {
   it("no choice made → Automations, Activities, the Library and the study plan off, Tasks on (the launch state)", () => {
@@ -35,8 +35,9 @@ describe("resolveFeatureFlags", () => {
     expect(resolveFeatureFlags([{ key: "interviews", enabled: true }])).toEqual(LAUNCH);
   });
 
-  it("exactly these eleven — a new switch is a decision, not a side effect", () => {
-    expect(Object.keys(FEATURES)).toEqual(["automations", "tasks", "activities", "library", "catalog", "plans", "questions", "transcripts", "ai", "coverLetters", "contacts"]);
+  // Owner 2026-12-02 (D119–D126): «Документи» joins, after the study plan.
+  it("exactly these twelve — a new switch is a decision, not a side effect", () => {
+    expect(Object.keys(FEATURES)).toEqual(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "coverLetters", "contacts"]);
   });
 });
 
@@ -45,7 +46,7 @@ describe("isFeatureKey", () => {
     "%s (from the object prototype) is not a switch",
     (key) => expect(isFeatureKey(key)).toBe(false),
   );
-  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "questions", "transcripts", "ai", "coverLetters", "contacts"])("%s is", (key) =>
+  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "coverLetters", "contacts"])("%s is", (key) =>
     expect(isFeatureKey(key)).toBe(true),
   );
 });
@@ -59,6 +60,7 @@ describe("visibleSidebarLinks — the menu for everyone, the admin included", ()
     "/dashboard/automations",
     "/dashboard/tasks",
     "/dashboard/plan",
+    "/dashboard/documents",
     "/dashboard/activities",
     "/dashboard/questions",
     "/dashboard/profile",
@@ -75,6 +77,7 @@ describe("visibleSidebarLinks — the menu for everyone, the admin included", ()
     ["activities", "/dashboard/activities"],
     ["library", "/dashboard/admin"],
     ["plans", "/dashboard/plan"],
+    ["documents", "/dashboard/documents"],
     ["questions", "/dashboard/questions"],
   ] as const)("%s off → only its item is gone (%s), every other item stays", (key, route) => {
     const shown = routes(visibleSidebarLinks({ ...ALL_ON, [key]: false }, "production"));
