@@ -104,7 +104,7 @@ Only decisions that matter for code are listed.
 | D127 | The packages `yjs`, `y-prosemirror`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-collaboration-cursor` (2026-12-02: «Так, ставити»). |
 | D128 | **The live part stays inside SkillKlan Job** (2026-12-02: «Усе в Job»): no separate server and no change on Server2 — a stream and POSTs, not WebSocket ([shared-documents.md](./shared-documents.md)). |
 | D129 | **The first release: the mentor starts documents** (2026-12-02: «Спершу створює ментор»); a student's own came in stage 1b with the backend's «mentors of a student». |
-| D130 | **A student without a mentor starts a document too, and only they see it** (2026-12-02: «Створюємо, бачить лише він»); a mentor named later gets it when the admin attaches it (D125). |
+| D133 | **A student without a mentor starts a document too, and only they see it** (2026-12-02: «Створюємо, бачить лише він»); a mentor named later gets it when the admin attaches it (D125). |
 
 ## Engineering
 
