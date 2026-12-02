@@ -57,6 +57,7 @@ import {
 } from "@/actions/plan.actions";
 import { assignPlan } from "@/skillklan/plans/assignPlan";
 import { PLAN_NOTE_MAX } from "@/skillklan/plans/tree";
+import { getPlanTemplate, TICKABLE_KINDS, type PlanNode } from "@/skillklan/plans/template";
 import { ACCESS_SHARE_MS } from "@/skillklan/accessRecheck";
 import { loadMentorLookup } from "@/skillklan/mentorPlans";
 
@@ -321,10 +322,27 @@ describe("a viewer ticks and annotates a student's plan", () => {
 });
 
 // SKD-73: a whole topic at once, for a student the viewer looks at.
+// SKD-76: a section is picked by its place in the java template, never by the row's
+// random UUID (that made the expected count random), and the count it must tick is
+// the template's own: every point and homework task (TICKABLE_KINDS) under it, at
+// any depth — no more, no fewer.
 describe("a viewer ticks a whole topic of a student's plan", () => {
   let bobId: string;
-  const topicOf = async (userId: string) =>
-    (await prisma.planItem.findFirstOrThrow({ where: { plan: { userId }, kind: "group" }, orderBy: { id: "asc" } })).parentId!;
+  const JAVA = getPlanTemplate("java")!;
+  // The first module and its first topic: both hold points under groups and tasks
+  // under a homework, so a walk that stops short of any depth ticks too few.
+  const [MODULE_AT, TOPIC_AT] = [0, 0];
+  const MODULE = JAVA.children[MODULE_AT];
+  const TOPIC = MODULE.children![TOPIC_AT];
+  const EVERY_DEPTH = ["group", "item", "homework", "homework_task"];
+  const kindsIn = (node: PlanNode): string[] => (node.children ?? []).flatMap((c) => [c.kind, ...kindsIn(c)]);
+  const tickablesIn = (node: PlanNode): number =>
+    (node.children ?? []).reduce((n, c) => n + (TICKABLE_KINDS.includes(c.kind) ? 1 : 0) + tickablesIn(c), 0);
+  // The student's copy keeps the template's order in `position` and its titles.
+  const sectionOf = async (userId: string, parentId: string | null, position: number, node: PlanNode) =>
+    (await prisma.planItem.findFirstOrThrow({ where: { plan: { userId }, parentId, position, kind: node.kind, title: node.title } })).id;
+  const moduleOf = (userId: string) => sectionOf(userId, null, MODULE_AT, MODULE);
+  const topicOf = async (userId: string) => sectionOf(userId, await moduleOf(userId), TOPIC_AT, TOPIC);
   const doneCount = (userId: string) => prisma.planItem.count({ where: { plan: { userId }, done: true } });
 
   beforeEach(async () => {
@@ -333,10 +351,10 @@ describe("a viewer ticks a whole topic of a student's plan", () => {
   });
 
   it("ticks every point under the topic of a student from the backend's list, and unticks them again", async () => {
+    expect(kindsIn(TOPIC)).toEqual(expect.arrayContaining(EVERY_DEPTH));
     const topic = await topicOf(ann);
     await expect(setStudentPlanSectionDone(mentorEntry, 1001, topic, true)).resolves.toEqual({ success: true });
-    const ticked = await doneCount(ann);
-    expect(ticked).toBeGreaterThan(3);
+    expect(await doneCount(ann)).toBe(tickablesIn(TOPIC)); // 16 in the java template of 2026-12
     expect(await doneCount(bobId)).toBe(0);
     await expect(setStudentPlanSectionDone(mentorEntry, 1001, topic, false)).resolves.toEqual({ success: true });
     expect(await doneCount(ann)).toBe(0);
@@ -354,9 +372,9 @@ describe("a viewer ticks a whole topic of a student's plan", () => {
   });
 
   it("a whole module of the student's plan, in one call — and only theirs", async () => {
-    const moduleId = (await prisma.planItem.findFirstOrThrow({ where: { plan: { userId: ann }, kind: "module" }, orderBy: { id: "asc" } })).id;
-    await expect(setStudentPlanSectionDone(mentorEntry, 1001, moduleId, true)).resolves.toEqual({ success: true });
-    expect(await doneCount(ann)).toBeGreaterThan(10);
+    expect(kindsIn(MODULE)).toEqual(expect.arrayContaining(EVERY_DEPTH));
+    await expect(setStudentPlanSectionDone(mentorEntry, 1001, await moduleOf(ann), true)).resolves.toEqual({ success: true });
+    expect(await doneCount(ann)).toBe(tickablesIn(MODULE)); // 59 in the java template of 2026-12
     expect(await doneCount(bobId)).toBe(0);
   });
 
