@@ -11,6 +11,11 @@
 //   · the switch off → nobody, and every action refuses (paired with on);
 //   · a mentor starts a document only for a student of their own list, asked
 //     now, and is attached to it; a title is 1–200 characters;
+//   · stage 1b (owner 2026-12-02, D120, D126): a new document is attached to ALL
+//     of the student's current mentors — the backend's «mentors of a student»,
+//     asked now — whether a mentor or the student starts it; a student without a
+//     mentor starts one too and only they see it («Створюємо, бачить лише він»);
+//     that answer missing means no document (fail closed);
 //   · edits reuse the stream's answer for at most GRANT_MS, and the stream
 //     asks again each time it opens, at least every STREAM_MAX_MS — together with
 //     the 30 s a backend answer is shared, within 5 minutes.
@@ -31,6 +36,8 @@ const ctx = await vi.hoisted(async () => {
     mentors: new Set<number>(),
     excluded: new Set<number>(),
     calls: { students: 0, access: 0 },
+    // «mentors of a student» does not answer
+    mentorsDown: { value: false },
   };
 });
 
@@ -54,13 +61,21 @@ vi.mock("@/skillklan/cabinetApi", async (importOriginal) => ({
   getViewerMentor: async (viewer: number) => ({
     mentor: ctx.mentors.has(viewer) ? { mentorId: viewer, name: `Mentor ${viewer}`, direction: "BA" } : null,
   }),
+  // «Mentors of a student»: by the same lists (the backend's one rule), only to
+  // the student or one of their mentors; `null` — no answer.
+  listStudentMentors: async (viewer: number, studentId: number) => {
+    if (ctx.mentorsDown.value) return null;
+    const of = [...ctx.lists.entries()].filter(([, list]) => list?.some((s) => s.userId === studentId)).map(([m]) => m);
+    if (viewer !== studentId && !of.includes(viewer)) return [];
+    return of.map((mentorId) => ({ mentorId, name: `Mentor ${mentorId}`, direction: "BA" }));
+  },
   getCabinetAccess: async (id: number) => {
     ctx.calls.access++;
     return { allowed: !ctx.excluded.has(id), role: "student" };
   },
 }));
 
-import { createDocument, renameDocument } from "@/actions/document.actions";
+import { createDocument, createOwnDocument, renameDocument } from "@/actions/document.actions";
 import { GRANT_MS, openDocument } from "@/skillklan/documents/session";
 import { loadDocumentsOverview } from "@/skillklan/documents/list";
 import { STREAM_MAX_MS } from "@/skillklan/documents/protocol";
@@ -126,6 +141,7 @@ beforeEach(async () => {
   ctx.excluded.clear();
   ctx.calls.students = 0;
   ctx.calls.access = 0;
+  ctx.mentorsDown.value = false;
   ctx.mentors.add(MENTOR).add(OTHER_MENTOR);
   ctx.lists.set(MENTOR, [{ userId: ANNA, name: "Анна" }]);
   ctx.lists.set(OTHER_MENTOR, [{ userId: BOHDAN, name: "Богдан" }]);
@@ -293,6 +309,87 @@ describe("a mentor starts a document", () => {
     as(ANNA);
     expect(await renameDocument(doc.id, "Нова назва")).toMatchObject({ success: true });
     expect((await prisma.sharedDocument.findUniqueOrThrow({ where: { id: doc.id } })).title).toBe("Нова назва");
+  });
+});
+
+describe("stage 1b — every current mentor of the student; a student starts their own", () => {
+  const attached = async (id: string) =>
+    (await prisma.sharedDocumentMentor.findMany({ where: { documentId: id }, orderBy: { mentorCabinetId: "asc" } })).map(
+      (m) => m.mentorCabinetId,
+    );
+  const idOf = (r: unknown) => (r as { data: { id: string } }).data.id;
+
+  it("D126: a mentor starts one for a student of two mentors — both attached, and the other mentor opens it", async () => {
+    ctx.lists.set(OTHER_MENTOR, [{ userId: ANNA, name: "Анна" }, { userId: BOHDAN, name: "Богдан" }]);
+    as(MENTOR);
+    const result = await createDocument(ANNA, "Спільний план");
+    expect(result).toMatchObject({ success: true });
+    expect(await attached(idOf(result))).toEqual([MENTOR, OTHER_MENTOR]);
+    as(OTHER_MENTOR);
+    expect(await openDocument(idOf(result), { fresh: true })).toMatchObject({ ok: true, role: "mentor" });
+    const overview = await loadDocumentsOverview(OTHER_MENTOR);
+    const anna = (overview.students as { userId: number; documents: { title: string }[] }[]).find((s) => s.userId === ANNA);
+    expect(anna?.documents.map((d) => d.title)).toEqual(["Спільний план"]);
+  });
+
+  it("the student's mentors not answered → a mentor starts nothing (fail closed)", async () => {
+    as(MENTOR);
+    ctx.mentorsDown.value = true;
+    expect(await createDocument(ANNA, "Без відповіді")).toMatchObject({ success: false });
+    expect(await prisma.sharedDocument.count()).toBe(0);
+  });
+
+  it("D120: a student starts their own — it is theirs, attached to their mentor, who opens it; another mentor does not", async () => {
+    as(ANNA);
+    const result = await createOwnDocument("  Мій   BRD ");
+    expect(result).toMatchObject({ success: true });
+    const row = await prisma.sharedDocument.findUniqueOrThrow({ where: { id: idOf(result) } });
+    expect(row).toMatchObject({ title: "Мій BRD", studentCabinetId: ANNA, createdByCabinetId: ANNA });
+    expect(await attached(row.id)).toEqual([MENTOR]);
+    expect(await openDocument(row.id, { fresh: true })).toMatchObject({ ok: true, role: "student" });
+    as(MENTOR);
+    expect(await openDocument(row.id, { fresh: true })).toMatchObject({ ok: true, role: "mentor" });
+    as(OTHER_MENTOR);
+    expect(await openDocument(row.id, { fresh: true })).toEqual({ ok: false, status: 404 });
+  });
+
+  it("a student of two mentors starts one — both attached (D126)", async () => {
+    ctx.lists.set(OTHER_MENTOR, [{ userId: ANNA, name: "Анна" }]);
+    as(ANNA);
+    const result = await createOwnDocument("Для обох");
+    expect(await attached(idOf(result))).toEqual([MENTOR, OTHER_MENTOR]);
+  });
+
+  it("a student without a mentor: created, and only they see it (owner 2026-12-02)", async () => {
+    ctx.lists.set(OTHER_MENTOR, []); // Богдан has no mentor now
+    as(BOHDAN);
+    const result = await createOwnDocument("Сам собі");
+    expect(result).toMatchObject({ success: true });
+    expect(await attached(idOf(result))).toEqual([]);
+    expect(await openDocument(idOf(result), { fresh: true })).toMatchObject({ ok: true, role: "student" });
+    as(OTHER_MENTOR);
+    expect(await openDocument(idOf(result), { fresh: true })).toEqual({ ok: false, status: 404 });
+  });
+
+  it("the student's mentors not answered → nothing created; not «no mentor» (fail closed)", async () => {
+    as(ANNA);
+    ctx.mentorsDown.value = true;
+    expect(await createOwnDocument("Без відповіді")).toMatchObject({ success: false });
+    expect(await prisma.sharedDocument.count()).toBe(0);
+  });
+
+  it("no session or no cabinet id → refused; a title of 1–200; the switch off → refused (paired with on)", async () => {
+    as(null);
+    expect(await createOwnDocument("Анонім")).toMatchObject({ success: false });
+    ctx.session.value = { user: { id: users[0] } };
+    expect(await createOwnDocument("Без кабінету")).toMatchObject({ success: false });
+    as(ANNA);
+    expect(await createOwnDocument("   ")).toMatchObject({ success: false });
+    await setSwitch(false);
+    expect(await createOwnDocument("Вимкнено")).toMatchObject({ success: false });
+    expect(await prisma.sharedDocument.count()).toBe(0);
+    await setSwitch(true);
+    expect(await createOwnDocument("Увімкнено")).toMatchObject({ success: true });
   });
 });
 

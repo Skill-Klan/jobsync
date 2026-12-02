@@ -4,14 +4,16 @@
 //   · a mentor sees each of their students with «Новий документ» and that
 //     student's documents; a student sees their own; a list that could not be
 //     loaded is said so (fail closed) — in Ukrainian;
-//   · a mentor's «Новий документ» starts a document for exactly that student.
+//   · a mentor's «Новий документ» starts a document for exactly that student;
+//   · stage 1b (D120): a student's «Новий документ» in «Мої документи» starts
+//     their own, and says who will see it.
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setTestLocale } from "../helpers/i18n";
 
 const flags = vi.hoisted(() => ({ value: { documents: true } as Record<string, boolean> }));
 const reads = vi.hoisted(() => ({ overview: vi.fn(), open: vi.fn(), viewer: vi.fn(async () => 1010) }));
-const actions = vi.hoisted(() => ({ create: vi.fn() }));
+const actions = vi.hoisted(() => ({ create: vi.fn(), createOwn: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("@/skillklan/featureFlags", () => ({ getFeatureFlags: vi.fn(async () => flags.value) }));
@@ -19,7 +21,11 @@ vi.mock("@/skillklan/mentorPlans", () => ({ viewerCabinetId: reads.viewer }));
 vi.mock("@/skillklan/documents/list", () => ({ loadDocumentsOverview: reads.overview }));
 vi.mock("@/skillklan/documents/session", () => ({ openDocument: reads.open }));
 vi.mock("@/skillklan/documents/access", () => ({ myStudents: vi.fn(async () => []) }));
-vi.mock("@/actions/document.actions", () => ({ createDocument: actions.create, renameDocument: vi.fn() }));
+vi.mock("@/actions/document.actions", () => ({
+  createDocument: actions.create,
+  createOwnDocument: actions.createOwn,
+  renameDocument: vi.fn(),
+}));
 vi.mock("@/components/documents/DocumentEditor", () => ({ default: () => <div data-testid="editor" /> }));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -39,6 +45,7 @@ beforeEach(() => {
   reads.overview.mockReset();
   reads.open.mockReset();
   actions.create.mockReset();
+  actions.createOwn.mockReset();
   router.push.mockReset();
   reads.overview.mockResolvedValue({ own: [], students: null });
   reads.open.mockResolvedValue({ ok: true, role: "student", title: "Вимоги", studentCabinetId: 1001, viewer: { name: "Анна", cabinetId: 1001, userId: "u" } });
@@ -110,6 +117,19 @@ describe("the list, in Ukrainian", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Створити" }));
     expect(actions.create).toHaveBeenCalledWith(1002, "Глосарій");
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/documents/new-doc"));
+  });
+
+  it("a student's «Новий документ» starts their own document, says who sees it, then opens it", async () => {
+    actions.createOwn.mockResolvedValue({ success: true, data: { id: "own-doc" } });
+    render(<DocumentsOverview overview={{ own: [], students: null }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Новий документ" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Документ бачитимете ви і ваші ментори.")).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText("Назва"), "Мій BRD");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Створити" }));
+    expect(actions.createOwn).toHaveBeenCalledWith("Мій BRD");
+    expect(actions.create).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/documents/own-doc"));
   });
 
   it("a mentor whose list could not be loaded is told so; a student sees their own or the empty text", () => {

@@ -168,6 +168,19 @@ export async function listMentorStudents(viewerId: number, mentorId: number): Pr
   return studentsOf(await call(`/api/jobsync/users/${viewerId}/mentors/${mentorId}/students`, { method: "GET" }));
 }
 
+// The current mentors of one student (shared documents, D120, D126): the
+// backend answers only the student themself or one of their mentors. `[]` —
+// the student has no mentor (or the viewer may not ask); `null` — could not be
+// loaded.
+export async function listStudentMentors(viewerId: number, studentId: number): Promise<Mentor[] | null> {
+  if (!isId(viewerId) || !isId(studentId)) return null;
+  const data = (await call(`/api/jobsync/users/${viewerId}/students/${studentId}/mentors`, { method: "GET" })) as {
+    mentors?: unknown;
+  } | null;
+  if (!data || !Array.isArray(data.mentors)) return null;
+  return data.mentors.map(mentorOf).filter((m): m is Mentor => m !== null);
+}
+
 // Students without a mentor. `null` — could not be loaded.
 export async function listStudentsWithoutMentor(viewerId: number): Promise<MentorStudent[] | null> {
   if (!isId(viewerId)) return null;

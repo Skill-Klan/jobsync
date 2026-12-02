@@ -33,7 +33,7 @@ the next access check — at most 5 minutes later.
 
 The stand-in follows the real backend's rule (D99–D102, and D48/D89 since 2026-11-25): it lets in every active
 admin, QA moderator, student and mentor, and an account of any other role only if it is a test account
-(`testAccounts`, by default 1001 and 1004) ([sign-in contract](./backend-login.md)). It also answers the mentor lists and «My students»
+(`testAccounts`, by default 1001 and 1004) ([sign-in contract](./backend-login.md)). It also answers the mentor lists, «My students» and «mentors of a student»
 ([study plans](./study-plans-mentors.md)): the admin sees every mentor, the QA moderator the QA ones, a mentor
 their own students. Mentors and their students are `DEFAULT_MENTORS` in the stand-in; the answers match
 [`examples/study-plans-mentors.json`](./examples/study-plans-mentors.json).
