@@ -301,6 +301,11 @@
         "summary": "A copy of the course plan with ticks and notes for each student.",
         "description": "Each student's own copy of a course plan: the Study plan tab, where they tick off points and add notes, and the Student plans tab, where the administrator hands plans out. When off, the plans handed out and the ticks are kept — they are just not shown."
       },
+      "documents": {
+        "label": "Documents",
+        "summary": "Shared documents a mentor and their student write together.",
+        "description": "The Documents tab: a mentor starts a document for their student, and they write it together, seeing each other's edits at once. Only the student and their mentor see a document. When off, the documents are kept — they are just not shown and cannot be changed."
+      },
       "questions": {
         "label": "Questions",
         "summary": "A bank of interview questions.",

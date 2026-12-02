@@ -89,6 +89,22 @@ Only decisions that matter for code are listed.
 | D98 | An admin or a QA moderator who is a mentor sees **their own students** and their plans («My students»); since 2026-11-25 every mentor does (D89). |
 | D102 | The colleague builds this app's side of «My students» and the test mentor's sign-in; the agent — the backend, the cabinet and the contracts. |
 
+## Shared documents («Документи»)
+
+| # | Decision |
+|---|---|
+| D119 | **Our own editor inside SkillKlan Job** (2026-12-02: «A») — TipTap with Yjs, not ONLYOFFICE and not Google Docs. |
+| D120 | **Both a mentor and a student start documents.** Stage 1 is the mentor's only (D129): a student's own needs the backend's «mentors of a student», not in any contract yet. |
+| D121 | Who else sees documents: **the admin — of BA students; the admin and the QA moderator — of QA students** (the QA part as in D90). View only, each view logged by the backend (rules §5.5, as D12a). Not built yet. |
+| D122 | **A BPMN diagram is edited by one person at a time**, both may edit it; **the mentor leaves comments**. Text documents are written together, live (the owner's first request). |
+| D123 | **A document is one student's, with their mentor** — no group documents; a mentor sees the documents of all of their students. |
+| D124 | **A student excluded: their documents stay, for the admin only** — an exception to D14 (2026-12-02: «Зберігати далі»): they are not deleted on day 31. |
+| D125 | **A new mentor gets older documents only when the admin attaches them**; until then the student and the admin see them, the previous mentor loses them at once. |
+| D126 | **A student with two mentors**: both mentors see and edit the student's documents. |
+| D127 | The packages `yjs`, `y-prosemirror`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-collaboration-cursor` (2026-12-02: «Так, ставити»). |
+| D128 | **The live part stays inside SkillKlan Job** (2026-12-02: «Усе в Job»): no separate server and no change on Server2 — a stream and POSTs, not WebSocket ([shared-documents.md](./shared-documents.md)). |
+| D129 | **The first release: the mentor starts documents** (2026-12-02: «Спершу створює ментор»); a student's own come with the backend's «mentors of a student». |
+
 ## Engineering
 
 | # | Decision |

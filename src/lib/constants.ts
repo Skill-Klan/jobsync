@@ -15,6 +15,7 @@ import {
   Users,
   ChartColumn,
   LibraryBig,
+  FileText,
 } from "lucide-react";
 
 export const APP_CONSTANTS = {
@@ -469,6 +470,12 @@ export const SIDEBAR_LINKS: {
     labelKey: "studentPlans",
     feature: "plans",
     adminOnly: true,
+  },
+  {
+    icon: FileText,
+    route: "/dashboard/documents",
+    labelKey: "documents",
+    feature: "documents",
   },
   {
     icon: CalendarClock,

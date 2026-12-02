@@ -846,3 +846,39 @@ model RecordingTranscript {
   @@index([status, createdAt])
   @@index([requestedById, status])
 }
+
+// A document a mentor and their student write together (owner 2026-12-02,
+// D119–D126). It belongs to one student (D123) — by cabinet id, not by an
+// account here: a mentor may start one for a student who has not signed in yet.
+// No foreign key to User on purpose: deleting an excluded student's data does
+// not take their documents (D124 — they stay, for the admin only).
+model SharedDocument {
+  id                 String                 @id @default(uuid())
+  title              String
+  // The student's cabinetUserId.
+  studentCabinetId   Int
+  // Who started it (a mentor in stage 1), cabinetUserId.
+  createdByCabinetId Int
+  // The whole Yjs document as one update (Y.encodeStateAsUpdate); null until
+  // the first edit. Text, never HTML: the editor's schema renders it.
+  state              Bytes?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  mentors            SharedDocumentMentor[]
+
+  @@index([studentCabinetId])
+}
+
+// The mentors a document is attached to (D125, D126). An attached mentor opens
+// it only while the backend still counts the student as theirs; a new mentor
+// gets older documents only when the admin attaches them. Not a role and not
+// access in the backend's sense: who mentors whom stays the backend's answer.
+model SharedDocumentMentor {
+  documentId      String
+  document        SharedDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  mentorCabinetId Int
+  attachedAt      DateTime       @default(now())
+
+  @@id([documentId, mentorCabinetId])
+  @@index([mentorCabinetId])
+}

@@ -42,6 +42,11 @@ export const FEATURES = {
   // page where the admin hands copies out; every action that changes a plan.
   // Off at launch.
   plans: { default: false, group: "prep" },
+  // Shared documents (owner 2026-12-02, D119–D126): the «Документи» tab where a
+  // mentor starts a document for their student and both write it together,
+  // live; the stream and the edits of every document refuse while it is off.
+  // Documents are kept. Off at launch.
+  documents: { default: false, group: "prep" },
   // The Questions tab and page (the bank of interview questions) and «Add
   // question» on the dashboard; changing or deleting a question refuses. The
   // prep list of an interview stays: adding a question there from the form

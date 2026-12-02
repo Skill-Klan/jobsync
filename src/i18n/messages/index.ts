@@ -7,6 +7,7 @@ import enAutomations from "./en/automations.json";
 import enCatalog from "./en/catalog.json";
 import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
+import enDocuments from "./en/documents.json";
 import enInterviews from "./en/interviews.json";
 import enJobs from "./en/jobs.json";
 import enLabels from "./en/labels.json";
@@ -29,6 +30,7 @@ import ukAutomations from "./uk/automations.json";
 import ukCatalog from "./uk/catalog.json";
 import ukCommon from "./uk/common.json";
 import ukDashboard from "./uk/dashboard.json";
+import ukDocuments from "./uk/documents.json";
 import ukInterviews from "./uk/interviews.json";
 import ukJobs from "./uk/jobs.json";
 import ukLabels from "./uk/labels.json";
@@ -57,6 +59,7 @@ const en = {
   catalog: enCatalog,
   common: enCommon,
   dashboard: enDashboard,
+  documents: enDocuments,
   interviews: enInterviews,
   jobs: enJobs,
   labels: enLabels,
@@ -82,6 +85,7 @@ const uk: typeof en = {
   catalog: ukCatalog,
   common: ukCommon,
   dashboard: ukDashboard,
+  documents: ukDocuments,
   interviews: ukInterviews,
   jobs: ukJobs,
   labels: ukLabels,
