@@ -89,6 +89,17 @@ const MAJOR_FLOORS: { pkg: string; major: number; min: string; advisories: strin
   { pkg: "@tiptap/core", major: 2, min: "2.27.3", advisories: ["GHSA-cp6q-959q-f8rh"] },
 ];
 
+// Advisories whose vulnerable range starts above zero, for packages we also
+// keep below that start: no copy may sit between `from` and the fix.
+const RANGE_FLOORS: { pkg: string; from: string; min: string; advisories: string[] }[] = [
+  // minimatch 3.x (eslint's) predates both. CPU and memory DoS: at
+  // optimizationLevel >= 2 each `**/..` doubled the pattern set.
+  { pkg: "minimatch", from: "7.0.0", min: "11.0.1", advisories: ["GHSA-g3hv-75wg-m249"] },
+  // escape() left a leading `!` or `#`, and `\` before braces, magic: the
+  // "literal" pattern matched more or less than the text.
+  { pkg: "minimatch", from: "7.4.0", min: "11.0.8", advisories: ["GHSA-c859-jr93-m5j4"] },
+];
+
 const lock = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../package-lock.json"), "utf8"),
 ) as { packages: Record<string, { version?: string }> };
@@ -132,6 +143,18 @@ describe.each(MAJOR_FLOORS)("$pkg $major.x stays at or above $min ($advisories)"
 
   it("has no copy on this major below the patched version", () => {
     expect(onMajor().filter(({ version }) => !atLeast(version, min))).toEqual([]);
+  });
+});
+
+describe.each(RANGE_FLOORS)("$pkg from $from stays at or above $min ($advisories)", ({ pkg, from, min }) => {
+  const inRange = () => installed(pkg).filter(({ version }) => atLeast(version, from));
+
+  it("is installed at or above the range start at least once — otherwise this row checks nothing", () => {
+    expect(inRange().length).toBeGreaterThan(0);
+  });
+
+  it("has no copy inside the vulnerable range", () => {
+    expect(inRange().filter(({ version }) => !atLeast(version, min))).toEqual([]);
   });
 });
 
