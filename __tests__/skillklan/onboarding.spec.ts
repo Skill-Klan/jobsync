@@ -12,6 +12,7 @@
 // Real SQLite with the current schema, real Prisma; the backend is the app's own stand-in, in-process.
 import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
+import { format } from "date-fns";
 import { createBackendStub } from "../../skillklan/dev/backend-stub.mjs";
 
 const ctx = await vi.hoisted(async () => {
@@ -80,8 +81,11 @@ describe("watched once — never again", () => {
   });
 
   it("the record survives a later change of the theme and of the daily goals, and keeps what was there", async () => {
+    // Only this month's goals can be changed (updateGoalTargets compares with format(new Date(), "yyyy-MM"), local
+    // time): a fixed month here turned the case red as soon as that month was over.
+    const thisMonth = format(new Date(), "yyyy-MM");
     const id = await makeUser();
-    const goals = { targets: { "2026-11": { jobs: 3, hours: 2 } } };
+    const goals = { targets: { [thisMonth]: { jobs: 3, hours: 2 } } };
     await prisma.userSettings.create({
       data: { userId: id, settings: JSON.stringify({ display: { theme: "dark" }, goals }) },
     });
@@ -95,7 +99,7 @@ describe("watched once — never again", () => {
 
     // …and the other writers keep the record.
     expect(await updateUserSettings({ display: { theme: "light" } } as never)).toMatchObject({ success: true });
-    expect(await updateGoalTargets({ month: "2026-11", jobs: 4, hours: 3 })).toMatchObject({ success: true });
+    expect(await updateGoalTargets({ month: thisMonth, jobs: 4, hours: 3 })).toMatchObject({ success: true });
     expect(await readOnboarding(id)).toMatchObject({ video: "mentor" });
     expect(await onboardingRequired(id, false)).toBe(false);
   });
