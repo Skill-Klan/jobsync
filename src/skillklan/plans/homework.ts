@@ -108,3 +108,22 @@ export async function withHomework<P extends { modules: PlanItemView[] }>(plans:
   );
   return plans.map((p) => ({ ...p, modules: attach(p.modules, views) }));
 }
+
+// How many homeworks of each of these students wait for review — the newest
+// hand-in is «submitted» (D150). Only documents of a plan's homework count; the
+// «Документи» switch off — nobody waits. A student with nothing waiting is 0.
+export async function pendingReviews(studentCabinetIds: number[]): Promise<Map<number, number>> {
+  const counts = new Map(studentCabinetIds.map((id) => [id, 0]));
+  if (studentCabinetIds.length === 0 || (await isFeatureOff("documents"))) return counts;
+  const docs = await prisma.sharedDocument.findMany({
+    where: { studentCabinetId: { in: studentCabinetIds }, planItemId: { not: null } },
+    select: {
+      studentCabinetId: true,
+      submissions: { select: { state: true }, orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+  for (const doc of docs) {
+    if (doc.submissions[0]?.state === "submitted") counts.set(doc.studentCabinetId, (counts.get(doc.studentCabinetId) ?? 0) + 1);
+  }
+  return counts;
+}

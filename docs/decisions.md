@@ -119,6 +119,8 @@ Only decisions that matter for code are listed.
 | D147 | **A student without a mentor adds the document but cannot hand it in** (2026-12-03: «Додати — так, здати — ні»); a hint says no mentor is assigned yet. |
 | D148 | **The admin and the QA moderator see the tags only** (2026-12-03: «Лише теги зараз»); opening the work comes with their view of documents (D121). |
 | D149 | **A homework's document opens right under the homework in the plan** (2026-12-03: «реалізуй відкривання документу відразу в поточному вікні і можливіть згортати відображення і розгортати» → «Під ДЗ прямо в плані»): «Відкрити документ» shows the editor with its comments there, «Згорнути» hides it; for the student and the mentor; one at a time; no «На всю сторінку» link (2026-12-03, after looking at it: «прибери На всю сторінку»). |
+| D150 | **The mentor picks a student in a bar above a full-width plan** (2026-12-03: «запропонуй візуал у якому список студентів не буде займати місце збоку, щоб можна було план дивитись на всю ширину екрану» → «А: список + стрілки»): the student's name opens a list with a search, ‹ › go to the previous / next student, «N з M», and «На перевірці: N» — homeworks whose newest hand-in is «submitted». No column of students beside the plan. |
+| D151 | **A mentor sees their students and the first plan at once** (2026-12-03: «при вході на навчальні плани для ментора, відразу відображай список стужентів для вибору» → «Список і план першого»): «Мої студенти» load with no click and the first student's plan opens; the list goes from most homeworks waiting to none, equal counts in the backend's order. |
 
 ## Engineering
 
