@@ -1,0 +1,47 @@
+---
+paths:
+  - "src/skillklan/features.ts"
+  - "src/skillklan/featureFlags.ts"
+  - "src/actions/featureToggles.actions.ts"
+  - "src/app/dashboard/plan/**"
+  - "src/app/dashboard/student-plans/**"
+  - "src/components/plans/**"
+  - "src/actions/plan.actions.ts"
+  - "src/app/dashboard/documents/**"
+  - "src/app/api/documents/**"
+  - "src/components/documents/**"
+  - "src/actions/document*.actions.ts"
+  - "src/skillklan/documents/**"
+  - "src/app/dashboard/interviews/**"
+  - "src/components/interviews/**"
+  - "src/skillklan/transcripts/**"
+  - "src/components/onboarding/**"
+  - "src/skillklan/onboarding/**"
+---
+
+# SkillKlan features: switches, plans, documents, recordings, onboarding
+
+Read the area's doc before the first edit — it holds the owner's decisions and the invariants the tests guard:
+
+| Area | Doc |
+|---|---|
+| Feature switches («Функції») | `docs/feature-switches.md` |
+| Study plans, mentors and their students | `docs/contracts/study-plans-mentors.md` |
+| Shared documents («Документи») | `docs/shared-documents.md` |
+| Interview recordings and transcripts («Співбесіди») | `docs/interview-recordings.md` |
+| Onboarding video | `docs/onboarding.md` |
+
+- **A new part ships behind a switch, off.** Off means hidden from menus, 404 on its pages **and** refused by every
+  server action that changes it — follow «Adding a switch» in `docs/feature-switches.md`, with the paired
+  "off / on" tests it asks for.
+- **Who mentors whom is the backend's answer, never stored here.** A mentor is a flag in the school's records, not an
+  account role (see the contract); ask the backend through `src/skillklan/cabinetApi.ts`, shared 30 s, fail closed.
+- **Revocation within 5 minutes** holds here too: a document stream re-checks access every 4 minutes plus the 30 s
+  shared answer (`documentsAccess.spec.ts` keeps the sum). A new long-lived connection must re-check the same way.
+- **Documents:** edits are Yjs updates over SSE + POST (no WebSocket — nginx on Server2 passes plain HTTP); POST is
+  JSON, same-origin, ≤ 512 KB; a document belongs to the student's `cabinetUserId` with no foreign key to `User`
+  (D124).
+- **Recordings: listening only** (D58, D63) — no download anywhere, `inline`, Drive read-only; transcripts cost
+  money: one per recording for everyone, queued outside a request, behind the «Транскрибація» switch.
+- A decision number you cite must exist in `docs/decisions.md`. A new decision is the owner's: ask, then add it there
+  with the next free number, re-reading the table right before you write (parallel sessions pick numbers too).
