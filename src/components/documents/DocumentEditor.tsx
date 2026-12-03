@@ -62,11 +62,14 @@ type Props = {
   studentName: string | null;
   // Only a mentor marks a comment «Виправлено» (D136).
   role: "student" | "mentor";
+  // Opened right under a homework in the study plan (D149): the homework's name is
+  // already above it — no «До документів», no title line.
+  embedded?: boolean;
 };
 
 type Session = { doc: Y.Doc; awareness: Awareness; sync: DocumentSync };
 
-export default function DocumentEditor({ id, title, userName, studentName, role }: Props) {
+export default function DocumentEditor({ id, title, userName, studentName, role, embedded = false }: Props) {
   const t = useTranslations("documents");
   const [session, setSession] = useState<Session | null>(null);
   const [sync, setSync] = useState<SyncState>({ status: "connecting", synced: false });
@@ -87,15 +90,19 @@ export default function DocumentEditor({ id, title, userName, studentName, role 
 
   return (
     <div className="space-y-4">
-      <Link
-        href="/dashboard/documents"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {t("editor.back")}
-      </Link>
-      <TitleLine id={id} title={title} />
-      {studentName && <p className="text-sm text-muted-foreground">{t("editor.of", { name: studentName })}</p>}
+      {!embedded && (
+        <>
+          <Link
+            href="/dashboard/documents"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            {t("editor.back")}
+          </Link>
+          <TitleLine id={id} title={title} />
+          {studentName && <p className="text-sm text-muted-foreground">{t("editor.of", { name: studentName })}</p>}
+        </>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         {session ? <Presence awareness={session.awareness} /> : <span />}
         <SyncLine state={sync} />

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FilePlus2, FileText } from "lucide-react";
+import { ChevronUp, ExternalLink, FilePlus2, FileText } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,21 +20,33 @@ import { DATE_PATTERNS } from "@/i18n/dates";
 import { toastError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { HomeworkView, PlanItemView } from "@/skillklan/plans/tree";
+import type { InlineDocument } from "@/actions/plan-homework.actions";
+import DocumentEditor from "@/components/documents/DocumentEditor";
 
 // Under a homework (D141–D148): its tag, the document, and what the viewer may do —
 // the student adds the document and hands it in; the mentor attached to the
 // document accepts it or sends it back. What may be done is the server's answer
 // (`canSubmit`, `canReview`); every action is checked again there.
+// D149: the document opens right here, under the homework — «Відкрити документ»
+// / «Згорнути»; one at a time in the plan; «На всю сторінку» is its own page.
 
 type ActionResult = { success: true } | { success: false; message: string };
 
 export type HomeworkWriter = {
-  start?: (itemId: string) => Promise<{ success: true; data: { id: string } } | { success: false; message: string }>;
+  start?: (
+    itemId: string,
+  ) => Promise<{ success: true; data: { id: string; homework: HomeworkView } } | { success: false; message: string }>;
+  // What the editor needs, asked with the document's own access (D149).
+  open?: (documentId: string) => Promise<{ success: true; data: InlineDocument } | { success: false; message: string }>;
   submit?: (itemId: string) => Promise<ActionResult>;
   review?: (itemId: string, decision: "accepted" | "returned") => Promise<ActionResult>;
 };
 
 type Ask = "submit" | "accepted" | "returned" | null;
+
+// Which homework's document is open in this plan — one at a time (D149).
+type OpenOne = { openId: string | null; setOpenId: (id: string | null) => void };
+export const HomeworkOpenContext = createContext<OpenOne | null>(null);
 
 const TAG_STYLE: Record<Exclude<HomeworkView["state"], "none">, string> = {
   work: "bg-muted text-foreground",
@@ -56,17 +67,54 @@ export default function HomeworkBar({
 }) {
   const t = useTranslations("plans");
   const formatDate = useFormatDate();
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [ask, setAsk] = useState<Ask>(null);
+  const shared = useContext(HomeworkOpenContext);
+  const [ownOpen, setOwnOpen] = useState<string | null>(null);
+  const openId = shared ? shared.openId : ownOpen;
+  const setOpenId = shared ? shared.setOpenId : setOwnOpen;
+  const expanded = openId === item.id;
+  const [doc, setDoc] = useState<InlineDocument | null>(null);
   const hw = item.homework;
+  const documentId = hw?.documentId ?? null;
+
+  // Opened (or the document changed) → ask for what the editor needs; closed → drop it,
+  // so the editor and its stream go away.
+  useEffect(() => {
+    if (!expanded || !documentId || !writer.open) {
+      setDoc(null);
+      return;
+    }
+    if (doc?.id === documentId) return;
+    let live = true;
+    writer
+      .open(documentId)
+      .catch(() => null)
+      .then((result) => {
+        if (!live) return;
+        if (result?.success) setDoc(result.data);
+        else {
+          toastError(result?.message);
+          setOpenId(null);
+        }
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded, documentId]);
+
   if (!hw) return null;
 
   const start = () =>
     startTransition(async () => {
       const result = await writer.start?.(item.id).catch(() => null);
-      if (result?.success) router.push(`/dashboard/documents/${result.data.id}`);
-      else toastError(result?.message);
+      if (!result?.success) {
+        toastError(result?.message);
+        return;
+      }
+      onChange((it) => ({ ...it, homework: result.data.homework }));
+      setOpenId(item.id);
     });
 
   const confirm = () => {
@@ -94,6 +142,7 @@ export default function HomeworkBar({
   const canReturn = !!writer.review && hw.canReview;
 
   return (
+    <>
     <div className="flex flex-wrap items-center gap-2 pt-1 text-sm" data-homework-id={item.id}>
       {hw.state !== "none" && (
         <Badge variant="secondary" className={cn("font-normal", TAG_STYLE[hw.state])}>
@@ -107,10 +156,28 @@ export default function HomeworkBar({
       )}
       {hw.changedAfterSubmit && <span className="text-xs text-amber-700 dark:text-amber-300">{t("homework.changedAfterSubmit")}</span>}
       {hw.documentId ? (
-        <Link href={`/dashboard/documents/${hw.documentId}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-          <FileText className="h-3.5 w-3.5" aria-hidden />
-          {t("homework.openDocument")}
-        </Link>
+        <>
+          {writer.open && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-primary"
+              aria-expanded={expanded}
+              onClick={() => setOpenId(expanded ? null : item.id)}
+            >
+              {expanded ? <ChevronUp className="mr-1 h-3.5 w-3.5" aria-hidden /> : <FileText className="mr-1 h-3.5 w-3.5" aria-hidden />}
+              {t(expanded ? "homework.collapse" : "homework.openDocument")}
+            </Button>
+          )}
+          <Link
+            href={`/dashboard/documents/${hw.documentId}`}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
+            <ExternalLink className="h-3 w-3" aria-hidden />
+            {t("homework.fullPage")}
+          </Link>
+        </>
       ) : (
         hw.state !== "none" && !writer.start && <span className="text-xs text-muted-foreground">{t("homework.noAccess")}</span>
       )}
@@ -163,6 +230,23 @@ export default function HomeworkBar({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    {expanded && hw.documentId && (
+      <div className="mt-2 rounded-md border bg-background p-3" data-homework-document={hw.documentId}>
+        {doc ? (
+          <DocumentEditor
+            id={doc.id}
+            title={doc.title}
+            userName={doc.userName}
+            studentName={doc.studentName}
+            role={doc.role}
+            embedded
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("homework.opening")}</p>
+        )}
+      </div>
+    )}
+    </>
   );
 }
 

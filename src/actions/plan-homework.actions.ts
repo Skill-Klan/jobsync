@@ -4,10 +4,12 @@ import prisma from "@/lib/db";
 import { getTranslations } from "@/i18n/server";
 import { getCurrentUser } from "@/utils/user.utils";
 import { isFeatureOff } from "@/skillklan/featureFlags";
-import { studentMentors } from "@/skillklan/documents/access";
+import { myStudents, studentMentors } from "@/skillklan/documents/access";
+import { openDocument } from "@/skillklan/documents/session";
 import { TITLE_MAX } from "@/skillklan/documents/protocol";
 import { parseEntry, resolveStudent, viewerCabinetId } from "@/skillklan/mentorPlans";
-import { DOC_SELECT, latestSubmission } from "@/skillklan/plans/homework";
+import { DOC_SELECT, homeworkView, latestSubmission } from "@/skillklan/plans/homework";
+import type { HomeworkView } from "@/skillklan/plans/tree";
 import { documentHub } from "@/skillklan/documents/server";
 import { workKey } from "@/skillklan/documents/workKey";
 
@@ -68,13 +70,20 @@ function revalidate() {
   revalidatePath("/dashboard/documents");
 }
 
-export async function startHomeworkDocument(itemId: unknown): Promise<Result<{ id: string }>> {
+// The homework's document and its tag as the student now sees them — so the plan
+// can open it in place right after «Додати документ» (D149).
+async function started(itemId: string): Promise<Result<{ id: string; homework: HomeworkView }>> {
+  const doc = await prisma.sharedDocument.findUniqueOrThrow({ where: { planItemId: itemId }, select: DOC_SELECT });
+  return { success: true, data: { id: doc.id, homework: homeworkView(doc, { as: "student" }) } };
+}
+
+export async function startHomeworkDocument(itemId: unknown): Promise<Result<{ id: string; homework: HomeworkView }>> {
   const t = await getTranslations("plans");
   const off = await switchedOff(t);
   if (off) return off;
   const own = await ownHomework(itemId);
   if (!own.ok) return refusal(t, own.reason);
-  if (own.item.document) return { success: true, data: { id: own.item.document.id } };
+  if (own.item.document) return started(own.item.id);
   const mentors = await studentMentors(own.cabinetId, own.cabinetId);
   if (!mentors) return { success: false, message: t("homework.errors.mentorsFailed") };
   const attach = [...new Set(mentors.map((m) => m.mentorId).filter((id) => id !== own.cabinetId))];
@@ -87,15 +96,39 @@ export async function startHomeworkDocument(itemId: unknown): Promise<Result<{ i
         planItemId: own.item.id,
         mentors: { create: attach.map((mentorCabinetId) => ({ mentorCabinetId })) },
       },
-      select: { id: true },
+      select: { id: true, planItemId: true },
     });
     revalidate();
-    return { success: true, data: { id: doc.id } };
+    return started(doc.planItemId as string);
   } catch {
     // Two clicks at once: the other one made it — one per homework (D142).
     const made = await prisma.sharedDocument.findUnique({ where: { planItemId: own.item.id }, select: { id: true } });
-    return made ? { success: true, data: { id: made.id } } : { success: false, message: t("errors.saveFailed") };
+    return made ? started(own.item.id) : { success: false, message: t("errors.saveFailed") };
   }
+}
+
+export type InlineDocument = {
+  id: string;
+  title: string;
+  userName: string;
+  role: "student" | "mentor";
+  studentName: string | null;
+};
+
+// What the editor needs to open a document right under a homework in the plan
+// (D149) — the same access as the document page: its student, or an attached
+// mentor who still has that student; nobody else (not the admin — D148).
+export async function openHomeworkDocument(id: unknown): Promise<Result<InlineDocument>> {
+  const t = await getTranslations("plans");
+  if (await isFeatureOff("documents")) return { success: false, message: t("homework.errors.unavailable") };
+  const opened = await openDocument(id, { fresh: true });
+  if (!opened.ok) return { success: false, message: t(opened.status === 401 ? "errors.signedOut" : "errors.notFound") };
+  let studentName: string | null = null;
+  if (opened.role === "mentor") {
+    const students = await myStudents(opened.viewer.cabinetId);
+    studentName = students?.find((s) => s.userId === opened.studentCabinetId)?.name || null;
+  }
+  return { success: true, data: { id: id as string, title: opened.title, userName: opened.viewer.name, role: opened.role, studentName } };
 }
 
 export async function submitHomework(itemId: unknown): Promise<Result> {
