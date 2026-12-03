@@ -61,14 +61,38 @@ async function withDb<T>(url: string, run: (db: PrismaClient) => Promise<T>): Pr
 }
 
 describe("plan homework documents migration", () => {
-  it("is the newest migration, and LAST_BEFORE is the one before it", () => {
+  it("comes right after LAST_BEFORE", () => {
     const names = fs
       .readdirSync(path.join(PRISMA_DIR, "migrations"))
       .filter((n) => fs.statSync(path.join(PRISMA_DIR, "migrations", n)).isDirectory())
       .sort();
-    expect(names.at(-1)).toBe(THIS);
-    expect(names.at(-2)).toBe(LAST_BEFORE);
+    expect(names[names.indexOf(THIS) - 1]).toBe(LAST_BEFORE);
   });
+
+  // D146 fix (2026-12-03): a hand-in keeps the work's fingerprint. Production already
+  // has hand-ins from the first release: they stay as they are, with no fingerprint.
+  it("the fingerprint column: existing hand-ins stay, with no fingerprint", async () => {
+    const url = `file:${path.join(dir, "key.db")}`;
+    prisma(["migrate", "deploy", "--schema", stageMigrations(path.join(dir, "before-key"), (n) => n <= THIS)], url);
+    await withDb(url, async (db) => {
+      for (const sql of [
+        `INSERT INTO "User" (id, name, email, password, cabinetUserId) VALUES ('u', 'Анна', 'a@test.invalid', '-', 1001)`,
+        `INSERT INTO "Plan" (id, userId, track, title) VALUES ('p', 'u', 'manual', 'QA')`,
+        `INSERT INTO "PlanItem" (id, planId, kind, title, position) VALUES ('hw', 'p', 'homework', 'ДЗ 1', 0)`,
+        `INSERT INTO "SharedDocument" (id, title, studentCabinetId, createdByCabinetId, planItemId, updatedAt) VALUES ('d', 'ДЗ 1', 1001, 1001, 'hw', '2026-12-03 14:00:00')`,
+        `INSERT INTO "PlanItemSubmission" (id, planItemId, documentId, state, byCabinetId, createdAt) VALUES ('s1', 'hw', 'd', 'submitted', 1001, '2026-12-03 14:08:00')`,
+        `INSERT INTO "PlanItemSubmission" (id, planItemId, documentId, state, byCabinetId, createdAt) VALUES ('s2', 'hw', 'd', 'accepted', 1010, '2026-12-03 14:20:00')`,
+      ])
+        await db.$executeRawUnsafe(sql);
+    });
+    prisma(["migrate", "deploy"], url);
+    await withDb(url, async (db) => {
+      expect((await db.planItemSubmission.findMany({ orderBy: { id: "asc" } })).map((r) => [r.id, r.state, r.byCabinetId, r.contentKey])).toEqual([
+        ["s1", "submitted", 1001, null],
+        ["s2", "accepted", 1010, null],
+      ]);
+    });
+  }, 120_000);
 
   it("upgrade: every document keeps its id, title, text, dates, mentors and comments; none is under a homework", async () => {
     const url = `file:${path.join(dir, "upgrade.db")}`;

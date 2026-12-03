@@ -21,6 +21,7 @@
 // hand-in and review is kept with who and when.
 // Real server actions, real SQLite; the backend is a fake in the contract's
 // shapes; translations return the key, so a refusal names its reason.
+import * as Y from "yjs";
 import { PrismaClient } from "@prisma/client";
 
 const ctx = await vi.hoisted(async () => {
@@ -60,6 +61,8 @@ import { getMyPlans, getStudentPlans, type PlanView } from "@/actions/plan.actio
 import { reviewHomework, startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
 import { assignPlan } from "@/skillklan/plans/assignPlan";
 import type { PlanItemView } from "@/skillklan/plans/tree";
+import type { DocumentHub } from "@/skillklan/documents/hub";
+import { documentHub } from "@/skillklan/documents/server";
 
 const prisma = new PrismaClient({ datasources: { db: { url: ctx.url } } });
 const ANNA = 1001; // the student
@@ -132,6 +135,7 @@ beforeEach(async () => {
   g.skillklanSharedMentorLists?.clear();
   g.skillklanSharedAccessChecks?.clear();
   g.skillklanDocumentGrants?.clear();
+  await documentHub.reset();
   await prisma.sharedDocument.deleteMany();
   await prisma.plan.deleteMany();
   await prisma.featureToggle.deleteMany();
@@ -148,6 +152,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await documentHub.reset();
   await prisma.$disconnect();
 });
 
@@ -276,15 +281,76 @@ describe("D143–D146 — handing in and the mentor's review", () => {
     expect((await mentorView(hw)).homework?.state).toBe("submitted");
   });
 
-  it("D146: an edit after handing in shows «змінено після здачі» (paired: none before)", async () => {
-    const { hw } = await annasRows();
-    as(ANNA);
-    const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
-    await submitHomework(hw);
-    expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(false);
-    await new Promise((r) => setTimeout(r, 15));
-    await prisma.sharedDocument.update({ where: { id: data.id }, data: { state: Buffer.from([1, 2, 3]) } });
-    expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(true);
+  // D146 — «змінено після здачі» means the WORK changed: its text, structure or
+  // formatting. A comment is a mark in the same Y.Doc (CommentMark), so adding one,
+  // or a mentor's «Виправлено», is not an edit of the work (found on production
+  // 2026-12-03: a student's comment after hand-in lit the mark up).
+  describe("D146 — «змінено після здачі» is an edit of the work, not a comment", () => {
+    // The document as the editor keeps it: Collaboration's «default» fragment,
+    // a paragraph with text; written to the row the way the hub saves it.
+    async function written(docId: string, doc: Y.Doc) {
+      await prisma.sharedDocument.update({ where: { id: docId }, data: { state: Buffer.from(Y.encodeStateAsUpdate(doc)) } });
+    }
+    function work(text: string) {
+      const doc = new Y.Doc();
+      const p = new Y.XmlElement("paragraph");
+      const t = new Y.XmlText();
+      t.insert(0, text);
+      p.insert(0, [t]);
+      doc.getXmlFragment("default").insert(0, [p]);
+      return { doc, text: t };
+    }
+    async function handedIn(content: string) {
+      const { hw } = await annasRows();
+      as(ANNA);
+      const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
+      const w = work(content);
+      await written(data.id, w.doc);
+      expect(await submitHomework(hw)).toEqual({ success: true });
+      return { hw, id: data.id, ...w };
+    }
+
+    it("nothing changed — no mark", async () => {
+      const { hw } = await handedIn("Етапи SDLC: вимоги, проєктування");
+      expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(false);
+    });
+
+    it("a comment added after hand-in is not an edit", async () => {
+      const { hw, id, doc, text } = await handedIn("Етапи SDLC: вимоги, проєктування");
+      // As the editor stores it: overlapping marks (CommentMark has `excludes: ""`)
+      // get a key «comment--<hash>» from y-prosemirror — taken from a real document.
+      text.format(0, 10, { "comment--h6Y6e4O5": { id: "11111111-1111-4111-8111-111111111111" } });
+      text.format(5, 10, { "comment--Zq81xPaA": { id: "22222222-2222-4222-8222-222222222222" } });
+      await written(id, doc);
+      expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(false);
+    });
+
+    it("text added after hand-in is an edit (paired with the comment)", async () => {
+      const { hw, id, doc, text } = await handedIn("Етапи SDLC: вимоги, проєктування");
+      text.insert(text.length, ", розробка");
+      await written(id, doc);
+      expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(true);
+    });
+
+    it("formatting other than a comment (bold) is an edit", async () => {
+      const { hw, id, doc, text } = await handedIn("Етапи SDLC: вимоги, проєктування");
+      text.format(0, 10, { bold: {} });
+      await written(id, doc);
+      expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(true);
+    });
+
+    it("text typed just before «Здати», not yet saved by the hub, counts as handed in, not as an edit after", async () => {
+      const { hw } = await annasRows();
+      as(ANNA);
+      const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
+      // The student types; the hub has it in memory and saves it a second later.
+      const typed = work("Відповідь, набрана за мить до здачі");
+      const hub = (globalThis as { skillklanDocumentHub?: DocumentHub }).skillklanDocumentHub!;
+      await hub.applyUpdate(data.id, { key: "s", clientId: 7, name: "Анна" }, Y.encodeStateAsUpdate(typed.doc));
+      expect(await submitHomework(hw)).toEqual({ success: true });
+      await hub.flush();
+      expect((await mentorView(hw)).homework?.changedAfterSubmit).toBe(false);
+    });
   });
 
   it("every hand-in and review is kept, with who and in order", async () => {

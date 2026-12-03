@@ -834,6 +834,9 @@ model PlanItemSubmission {
   state       String
   // cabinetUserId of the student or the mentor.
   byCabinetId Int
+  // On «submitted»: the fingerprint of the work handed in (text, structure,
+  // formatting — not comments), so «змінено після здачі» means the work changed (D146).
+  contentKey  String?
   createdAt   DateTime        @default(now())
 
   @@index([planItemId, createdAt])
