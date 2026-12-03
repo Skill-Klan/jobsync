@@ -119,5 +119,41 @@
     "applications": "Applications",
     "applicationsHint": "How many jobs the student applied for, over time",
     "applied": { "today": "Today", "last7": "Last 7 days", "last30": "Last 30 days" }
+  },
+  "homework": {
+    "addDocument": "Add a document",
+    "openDocument": "Open the document",
+    "submit": "Hand in",
+    "submitConfirmTitle": "Hand in this homework for review?",
+    "submitConfirmDescription": "Your mentor will see the «Under review» tag and open the document. You can still edit it — the mentor will see it changed after hand-in.",
+    "accept": "Accepted",
+    "return": "Needs rework",
+    "acceptConfirmTitle": "Accept this homework?",
+    "acceptConfirmDescription": "Every task of this homework will be marked done.",
+    "returnConfirmTitle": "Send back for rework?",
+    "returnConfirmDescription": "The student will fix the work and hand it in again.",
+    "returnAcceptedDescription": "It is already accepted: the ticks of its tasks will be taken off.",
+    "cancel": "Cancel",
+    "noMentor": "No mentor yet — nobody to hand it in to.",
+    "changedAfterSubmit": "changed after hand-in",
+    "submittedAt": "handed in {date}",
+    "noAccess": "only the student and their mentor see the document",
+    "tag": {
+      "work": "Work started",
+      "submitted": "Under review",
+      "accepted": "Accepted",
+      "returned": "Needs rework"
+    },
+    "errors": {
+      "unavailable": "Documents are not available now.",
+      "notHomework": "A document with the work goes only under a homework of your plan.",
+      "mentorsFailed": "Could not find out your mentor. Try again.",
+      "noDocument": "Add a document with the work first.",
+      "noMentor": "No mentor yet — nobody to hand it in to.",
+      "alreadySubmitted": "This homework is already under review.",
+      "alreadyAccepted": "This homework is already accepted.",
+      "notMentor": "The mentor the document is attached to reviews it.",
+      "notSubmitted": "This homework has not been handed in yet."
+    }
   }
 }

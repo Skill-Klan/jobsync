@@ -814,7 +814,29 @@ model PlanItem {
   doneAt DateTime?
   note   String?
 
+  // A homework's document with the work and its hand-ins (D141–D148).
+  document    SharedDocument?
+  submissions PlanItemSubmission[]
+
   @@index([planId, parentId, position])
+}
+
+// A homework handed in and reviewed (D143): «submitted» by the student, then
+// «accepted» or «returned» by their mentor. Every step is a row — the history of
+// who and when; the tag is the newest row. Goes with the plan item.
+model PlanItemSubmission {
+  id          String          @id @default(uuid())
+  planItemId  String
+  planItem    PlanItem        @relation(fields: [planItemId], references: [id], onDelete: Cascade)
+  documentId  String?
+  document    SharedDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  // submitted | accepted | returned — checked in code.
+  state       String
+  // cabinetUserId of the student or the mentor.
+  byCabinetId Int
+  createdAt   DateTime        @default(now())
+
+  @@index([planItemId, createdAt])
 }
 
 // Transcripts of the interview recordings (owner 2026-11-20, D104–D106): one per
@@ -866,6 +888,11 @@ model SharedDocument {
   updatedAt          DateTime               @updatedAt
   mentors            SharedDocumentMentor[]
   comments           SharedDocumentComment[]
+  // The homework of the student's plan it is the work for (D141), one per
+  // homework (D142). Taking the plan back keeps the document, without it.
+  planItemId         String?                @unique
+  planItem           PlanItem?              @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+  submissions        PlanItemSubmission[]
 
   @@index([studentCabinetId])
 }

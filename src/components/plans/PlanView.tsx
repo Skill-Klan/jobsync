@@ -18,6 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { setPlanItemDone, setPlanItemNote, setPlanSectionDone, type PlanView as PlanData } from "@/actions/plan.actions";
+import { startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
+import HomeworkBar, { type HomeworkWriter } from "./HomeworkBar";
 
 // Where a tick or a note goes: the student's own actions by default; a mentor
 // (or the admin) looking at a student's plan passes actions bound to that student.
@@ -26,8 +28,15 @@ export type PlanWriter = {
   note: (itemId: string, note: string) => ReturnType<typeof setPlanItemNote>;
   // A whole topic or group at once (SKD-73).
   section: (sectionId: string, done: boolean) => ReturnType<typeof setPlanSectionDone>;
+  // A homework's document (D141–D148): the student starts and hands in; a mentor reviews.
+  homework?: HomeworkWriter;
 };
-const OWN_WRITER: PlanWriter = { done: setPlanItemDone, note: setPlanItemNote, section: setPlanSectionDone };
+const OWN_WRITER: PlanWriter = {
+  done: setPlanItemDone,
+  note: setPlanItemNote,
+  section: setPlanSectionDone,
+  homework: { start: startHomeworkDocument, submit: submitHomework },
+};
 import { useTranslations } from "@/i18n/client";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -235,6 +244,9 @@ function Topic({ topic, edit, writer }: { topic: PlanItemView; edit: Edit; write
                 {child.children.map((task) => (
                   <Point key={task.id} item={task} edit={edit} writer={writer} />
                 ))}
+                {child.homework && (
+                  <HomeworkBar item={child} writer={writer.homework ?? {}} onChange={(change) => edit(child.id, change)} />
+                )}
               </div>
             );
           }

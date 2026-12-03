@@ -41,6 +41,10 @@ Read the area's doc before the first edit — it holds the owner's decisions and
 - **Documents:** edits are Yjs updates over SSE + POST (no WebSocket — nginx on Server2 passes plain HTTP); POST is
   JSON, same-origin, ≤ 512 KB; a document belongs to the student's `cabinetUserId` with no foreign key to `User`
   (D124).
+- **A homework's document** (D141–D148): only under a `homework`, one per homework; «Здати завдання» needs a mentor
+  attached to the document; «Прийнято» / «На доопрацювання» — only that mentor, «Прийнято» ticks the homework's tasks;
+  the admin and the QA moderator see tags only. Needs both `plans` and `documents` on. A plan-template migration must keep
+  a homework with a document or hand-ins.
 - **Document comments** (D134–D136, D140): both the mentor and the student start threads and reply; «Виправлено» and
   «Повернути» — the mentor only; nobody in the document deletes, not even their own (D140) — don't add a delete action
   for participants; the admin's and QA moderator's deleting, with a confirmation, comes with their view (D121). Every action in `document-comment.actions.ts` re-checks
