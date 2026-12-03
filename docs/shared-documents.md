@@ -30,6 +30,24 @@ decisions D119–D126 in [decisions.md](./decisions.md)). Behind the `documents`
   `src/components/documents/CommentsPanel.tsx`. Tests: `__tests__/skillklan/documentsComments.spec.ts`,
   `documentsCommentsPanel.spec.tsx`.
 
+## A homework's document in the study plan (D141–D148)
+
+- Under a homework («ДЗ») of their own plan the student presses «Додати документ»: a shared document named after the
+  homework and its topic, attached to their mentors as any of their documents (D126; none — only they see it). One per
+  homework (D142, a unique `SharedDocument.planItemId`). Only under a homework (D141).
+- «Здати завдання» (asks first) → the tag «На перевірці»; only when the document is attached to a mentor (D147). The
+  document stays editable; the mentor sees «змінено після здачі» (D146).
+- The mentor attached to the document, of the student in the backend's list for them, marks «Прийнято» — every task of
+  the homework is ticked (D144, D145) — or «На доопрацювання»; the student hands it in again (D143). Taking «Прийнято»
+  back unticks the tasks. The admin and the QA moderator see the tag only (D148).
+- Tags: «Є робота» (a document), then the newest row of `PlanItemSubmission` (submitted / accepted / returned, with who
+  and when). Both the «Навчальний план» and the «Документи» switches must be on; with «Документи» off the plan shows no
+  homework part. Taking a plan back keeps the document, without its homework; its hand-ins go with the plan.
+- `src/actions/plan-homework.actions.ts`, `src/skillklan/plans/homework.ts`, `src/components/plans/HomeworkBar.tsx`.
+  Tests: `__tests__/skillklan/planHomeworkDocuments.spec.ts`, `planHomeworkUi.spec.tsx`, `planHomeworkMigration.spec.ts`.
+- A future migration of the plan templates must keep a homework that has a document or hand-ins, as it keeps ticks and
+  notes — otherwise the link is lost.
+
 Not yet: BPMN (D122), the admin's and the QA moderator's view (D121), attaching documents to a new mentor (D125),
 export.
 

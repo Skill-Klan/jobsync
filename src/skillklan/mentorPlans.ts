@@ -11,6 +11,7 @@ import {
 } from "./cabinetApi";
 import { ACCESS_SHARE_MS } from "./accessRecheck";
 import { buildPlanTree } from "./plans/tree";
+import { withHomework } from "./plans/homework";
 import { getLocalDayRange } from "@/actions/dashboard/shared";
 
 // «Навчальний план» for the admin, the QA moderator and a mentor: mentor → their
@@ -146,6 +147,10 @@ export async function loadStudentPlans(viewer: number, entry: MentorEntry, stude
     name: student.name,
     hasAccount: true,
     applications,
-    plans: plans.map((p) => ({ id: p.id, track: p.track, title: p.title, modules: buildPlanTree(p.items) })),
+    // Homework tags; the document and the review only for a mentor attached to it (D148).
+    plans: await withHomework(
+      plans.map((p) => ({ id: p.id, track: p.track, title: p.title, modules: buildPlanTree(p.items) })),
+      { as: "viewer", viewer },
+    ),
   };
 }

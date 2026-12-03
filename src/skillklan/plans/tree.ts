@@ -12,6 +12,25 @@ export interface PlanItemView {
   done: boolean;
   note: string | null;
   children: PlanItemView[];
+  // A homework's document and hand-ins (D141–D148); absent while «Документи» is off.
+  homework?: HomeworkView;
+}
+
+// The tag of a homework: no document, a document («work»), or its newest hand-in.
+export type HomeworkState = "none" | "work" | "submitted" | "accepted" | "returned";
+
+export interface HomeworkView {
+  state: HomeworkState;
+  // The document — null when there is none or this viewer may not open it (D148).
+  documentId: string | null;
+  // The newest «Здати завдання».
+  submittedAt: Date | null;
+  // The document changed after it was handed in (D146).
+  changedAfterSubmit: boolean;
+  // The document is attached to at least one mentor — someone to hand it to (D147).
+  hasMentor: boolean;
+  canSubmit: boolean;
+  canReview: boolean;
 }
 
 export interface PlanRow {

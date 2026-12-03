@@ -8,6 +8,7 @@ import { isFeatureOff } from "@/skillklan/featureFlags";
 import { assignPlan } from "@/skillklan/plans/assignPlan";
 import { PLAN_TRACKS, getPlanTemplate, TICKABLE_KINDS } from "@/skillklan/plans/template";
 import { PLAN_NOTE_MAX, buildPlanTree, type PlanItemView } from "@/skillklan/plans/tree";
+import { withHomework } from "@/skillklan/plans/homework";
 import type { MentorStudent } from "@/skillklan/cabinetApi";
 import {
   type MentorEntry,
@@ -57,10 +58,9 @@ export async function getMyPlans(): Promise<Result<PlanView[]>> {
     orderBy: { createdAt: "asc" },
     include: { items: true },
   });
-  return {
-    success: true,
-    data: plans.map((p) => ({ id: p.id, track: p.track, title: p.title, modules: buildPlanTree(p.items) })),
-  };
+  const views = plans.map((p) => ({ id: p.id, track: p.track, title: p.title, modules: buildPlanTree(p.items) }));
+  // A homework's document and tag (D141–D148) — the student's own.
+  return { success: true, data: await withHomework(views, { as: "student" }) };
 }
 
 // A point or a homework task of the person's own plan; nothing else can be

@@ -110,6 +110,14 @@ Only decisions that matter for code are listed.
 | D136 | **Only the mentor marks a comment «Виправлено»** (2026-12-02: «Лише ментор») — the student fixes the text and may reply; a resolved comment leaves the text and stays in the list of closed ones. |
 | D137 | ~~**Each deletes only their own comments and replies** (2026-12-02: «Так, лише свій») — never another's.~~ → replaced by D140. |
 | D140 | **The mentor and the student delete no comments, not even their own; only the admin and the QA moderator delete, with a confirmation** (2026-12-03: «прибери можливість видаляти коментарі. ця можливість має бути тільки в адміна і модератора для тесутвальників і тільки з додатковим апрувом на видалення»; then «Спершу прибрати в учасників», «Підтвердження тим самим»). First step: nobody in the document can delete; the admin's and QA moderator's deleting comes with their view of documents (D121). |
+| D141 | **A document with the work goes only under a homework** of the student's plan (2026-12-03: «Лише «Домашнє завдання»») — not under a point, a topic or a pointer to a homework. |
+| D142 | **One document per homework** (2026-12-03: «Один»); «Здати завдання» hands in that one. |
+| D143 | **After «Здати завдання» the mentor marks «Прийнято» or «На доопрацювання»** (2026-12-03: «Прийняти / На допрацювання»); after rework the student hands it in again. |
+| D144 | **«Прийнято» counts as done** in the plan's progress, automatically (2026-12-03: «Так, автоматично»). |
+| D145 | **«Прийнято» ticks every task of that homework** (2026-12-03: «Так, усі підзавдання»); the homework itself has no tick. Taking «Прийнято» back to «На доопрацювання» unticks them (agent's default). |
+| D146 | **The student may still edit after handing in; the mentor sees «змінено після здачі»** (2026-12-03: «Так, ментор бачить дату правки»). |
+| D147 | **A student without a mentor adds the document but cannot hand it in** (2026-12-03: «Додати — так, здати — ні»); a hint says no mentor is assigned yet. |
+| D148 | **The admin and the QA moderator see the tags only** (2026-12-03: «Лише теги зараз»); opening the work comes with their view of documents (D121). |
 
 ## Engineering
 
