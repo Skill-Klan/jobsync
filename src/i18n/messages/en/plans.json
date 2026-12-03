@@ -123,6 +123,8 @@
   "homework": {
     "addDocument": "Add a document",
     "openDocument": "Open the document",
+    "collapse": "Collapse",
+    "opening": "Opening the document…",
     "submit": "Hand in",
     "submitConfirmTitle": "Hand in this homework for review?",
     "submitConfirmDescription": "Your mentor will see the «Under review» tag and open the document. You can still edit it — the mentor will see it changed after hand-in.",

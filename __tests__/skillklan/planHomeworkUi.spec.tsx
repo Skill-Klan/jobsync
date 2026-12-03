@@ -1,6 +1,7 @@
 // Requirement — owner 2026-12-03 (D141–D148), as the study plan shows a homework:
-//   · the student: no document — «Додати документ», which starts it and opens it;
-//     a document — its tag and «Відкрити документ»; «Здати завдання» asks first,
+//   · the student: no document — «Додати документ», which starts it (D149: and
+//     opens it in place — planHomeworkInlineUi.spec); a document — its tag, «Відкрити
+//     документ»; «Здати завдання» asks first,
 //     then the tag is «На перевірці» and the button is gone (D143);
 //   · a student whose document has no mentor sees no «Здати завдання», but
 //     «Ментора ще не призначено» (D147);
@@ -15,7 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { setTestLocale } from "../helpers/i18n";
 
 const plans = vi.hoisted(() => ({ setPlanItemDone: vi.fn(), setPlanItemNote: vi.fn(), setPlanSectionDone: vi.fn() }));
-const homework = vi.hoisted(() => ({ startHomeworkDocument: vi.fn(), submitHomework: vi.fn(), reviewHomework: vi.fn() }));
+const homework = vi.hoisted(() => ({ startHomeworkDocument: vi.fn(), submitHomework: vi.fn(), reviewHomework: vi.fn(), openHomeworkDocument: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 const toasts = vi.hoisted(() => ({ toastError: vi.fn(), toastSuccess: vi.fn() }));
 vi.mock("@/actions/plan.actions", () => plans);
@@ -55,14 +56,14 @@ beforeEach(() => {
 });
 
 describe("a homework in the student's own plan", () => {
-  it("no document: «Додати документ» starts it and opens it; no tag yet", async () => {
-    homework.startHomeworkDocument.mockResolvedValue({ success: true, data: { id: "doc-1" } });
+  it("no document: «Додати документ» starts it; no tag yet", async () => {
+    homework.startHomeworkDocument.mockResolvedValue({ success: true, data: { id: "doc-1", homework: hwView({ state: "work", documentId: "doc-1" }) } });
+    homework.openHomeworkDocument.mockResolvedValue({ success: false, message: "—" });
     render(<PlanView plans={planWith(hwView())} />);
     const box = await openTopic();
     expect(within(box).queryByText("Є робота")).not.toBeInTheDocument();
     await userEvent.click(within(box).getByRole("button", { name: "Додати документ" }));
     expect(homework.startHomeworkDocument).toHaveBeenCalledWith("hw");
-    expect(router.push).toHaveBeenCalledWith("/dashboard/documents/doc-1");
   });
 
   it("a document: the tag, the link, and «Здати завдання» — asked first, then «На перевірці»", async () => {
@@ -70,7 +71,7 @@ describe("a homework in the student's own plan", () => {
     render(<PlanView plans={planWith(hwView({ state: "work", documentId: "doc-1", canSubmit: true }))} />);
     const box = await openTopic();
     expect(within(box).getByText("Є робота")).toBeInTheDocument();
-    expect(within(box).getByRole("link", { name: /Відкрити документ/ })).toHaveAttribute("href", "/dashboard/documents/doc-1");
+    expect(within(box).getByRole("button", { name: "Відкрити документ" })).toBeInTheDocument();
     await userEvent.click(within(box).getByRole("button", { name: "Здати завдання" }));
     expect(homework.submitHomework).not.toHaveBeenCalled();
     await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Здати завдання" }));
@@ -140,7 +141,7 @@ describe("a homework in a student's plan, for the mentor and the admin", () => {
     render(<PlanView writer={adminWriter()} plans={planWith(hwView({ state: "submitted", documentId: null, canReview: false }))} />);
     const box = await openTopic();
     expect(within(box).getByText("На перевірці")).toBeInTheDocument();
-    expect(within(box).queryByRole("link", { name: /Відкрити документ/ })).not.toBeInTheDocument();
+    expect(within(box).queryByRole("button", { name: "Відкрити документ" })).not.toBeInTheDocument();
     expect(within(box).getByText("документ бачать студент і його ментор")).toBeInTheDocument();
     for (const name of ["Прийнято", "На доопрацювання", "Здати завдання", "Додати документ"]) {
       expect(within(box).queryByRole("button", { name })).not.toBeInTheDocument();

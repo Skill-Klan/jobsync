@@ -58,7 +58,7 @@ vi.mock("@/skillklan/cabinetApi", async (importOriginal) => ({
 }));
 
 import { getMyPlans, getStudentPlans, type PlanView } from "@/actions/plan.actions";
-import { reviewHomework, startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
+import { openHomeworkDocument, reviewHomework, startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
 import { assignPlan } from "@/skillklan/plans/assignPlan";
 import type { PlanItemView } from "@/skillklan/plans/tree";
 import type { DocumentHub } from "@/skillklan/documents/hub";
@@ -422,6 +422,61 @@ describe("D147 — a student without a mentor", () => {
     expect((await myView(hw)).homework).toMatchObject({ state: "work", canSubmit: false, hasMentor: false });
     expect(await submitHomework(hw)).toEqual({ success: false, message: "homework.errors.noMentor" });
     expect(await prisma.planItemSubmission.count()).toBe(0);
+  });
+});
+
+describe("D149 — the document opens right in the plan", () => {
+  // Owner 2026-12-03: «Відкрити документ» opens the editor under the homework,
+  // without leaving the plan. What the editor needs is asked with the same
+  // access as the document page: its student and an attached mentor who still
+  // has that student; nobody else.
+  it("the student gets what the editor needs: her own document, as the student", async () => {
+    const { hw } = await annasRows();
+    as(ANNA);
+    const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
+    const doc = await prisma.sharedDocument.findUniqueOrThrow({ where: { id: data.id } });
+    expect(await openHomeworkDocument(data.id)).toEqual({
+      success: true,
+      data: { id: data.id, title: doc.title, userName: "Анна", role: "student", studentName: null },
+    });
+  });
+
+  it("the attached mentor gets it as the mentor, with the student's name", async () => {
+    const { hw } = await annasRows();
+    as(ANNA);
+    const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
+    as(MENTOR);
+    expect(await openHomeworkDocument(data.id)).toMatchObject({ success: true, data: { role: "mentor", studentName: "Анна", userName: "Ментор" } });
+  });
+
+  it("not the admin, not another student, not signed out; the «Документи» switch off — nothing (paired: on — the student gets it)", async () => {
+    const { hw } = await annasRows();
+    as(ANNA);
+    const { data } = (await startHomeworkDocument(hw)) as { data: { id: string } };
+    as(ADMIN);
+    expect(await openHomeworkDocument(data.id)).toEqual({ success: false, message: "errors.notFound" });
+    as(BOHDAN);
+    expect(await openHomeworkDocument(data.id)).toEqual({ success: false, message: "errors.notFound" });
+    as(null);
+    expect(await openHomeworkDocument(data.id)).toEqual({ success: false, message: "errors.signedOut" });
+    await setSwitch("documents", false);
+    as(ANNA);
+    expect(await openHomeworkDocument(data.id)).toEqual({ success: false, message: "homework.errors.unavailable" });
+    await setSwitch("documents", true);
+    expect((await openHomeworkDocument(data.id)).success).toBe(true);
+  });
+
+  it("«Додати документ» gives back the homework's new tag, so the plan can open it in place", async () => {
+    const { hw } = await annasRows();
+    as(ANNA);
+    const res = (await startHomeworkDocument(hw)) as { data: { id: string; homework: unknown } };
+    expect(res.data.homework).toMatchObject({ state: "work", documentId: res.data.id, canSubmit: true, hasMentor: true });
+    ctx.mentorsOf.set(ANNA, []);
+    // the backend's answer is shared for 30 s — a new answer needs a fresh ask
+    (globalThis as unknown as Record<string, Map<unknown, unknown> | undefined>).skillklanSharedMentorLists?.clear();
+    const { hw2 } = await annasRows();
+    const alone = (await startHomeworkDocument(hw2)) as { data: { homework: unknown } };
+    expect(alone.data.homework).toMatchObject({ state: "work", canSubmit: false, hasMentor: false });
   });
 });
 

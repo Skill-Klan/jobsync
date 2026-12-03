@@ -18,8 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { setPlanItemDone, setPlanItemNote, setPlanSectionDone, type PlanView as PlanData } from "@/actions/plan.actions";
-import { startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
-import HomeworkBar, { type HomeworkWriter } from "./HomeworkBar";
+import { openHomeworkDocument, startHomeworkDocument, submitHomework } from "@/actions/plan-homework.actions";
+import HomeworkBar, { HomeworkOpenContext, type HomeworkWriter } from "./HomeworkBar";
 
 // Where a tick or a note goes: the student's own actions by default; a mentor
 // (or the admin) looking at a student's plan passes actions bound to that student.
@@ -35,7 +35,7 @@ const OWN_WRITER: PlanWriter = {
   done: setPlanItemDone,
   note: setPlanItemNote,
   section: setPlanSectionDone,
-  homework: { start: startHomeworkDocument, submit: submitHomework },
+  homework: { start: startHomeworkDocument, submit: submitHomework, open: openHomeworkDocument },
 };
 import { useTranslations } from "@/i18n/client";
 import { toastError, toastSuccess } from "@/lib/toast";
@@ -73,6 +73,8 @@ type Edit = (id: string, change: (item: PlanItemView) => PlanItemView) => void;
 export default function PlanView({ plans, writer = OWN_WRITER, title }: { plans: PlanData[]; writer?: PlanWriter; title?: string }) {
   const t = useTranslations("plans");
   const [state, setState] = useState(plans);
+  // One homework's document open at a time in this plan (D149).
+  const [openId, setOpenId] = useState<string | null>(null);
   const edit: Edit = (id, change) =>
     setState((prev) => prev.map((plan) => ({ ...plan, modules: patchTree(plan.modules, id, change) })));
 
@@ -80,12 +82,14 @@ export default function PlanView({ plans, writer = OWN_WRITER, title }: { plans:
     return <p className="py-10 text-center text-muted-foreground">{t("student.empty")}</p>;
   }
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">{title ?? t("student.title")}</h1>
-      {state.map((plan) => (
-        <PlanSection key={plan.id} plan={plan} edit={edit} writer={writer} />
-      ))}
-    </div>
+    <HomeworkOpenContext.Provider value={{ openId, setOpenId }}>
+      <div className="space-y-8">
+        <h1 className="text-2xl font-semibold">{title ?? t("student.title")}</h1>
+        {state.map((plan) => (
+          <PlanSection key={plan.id} plan={plan} edit={edit} writer={writer} />
+        ))}
+      </div>
+    </HomeworkOpenContext.Provider>
   );
 }
 
