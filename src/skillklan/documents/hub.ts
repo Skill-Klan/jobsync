@@ -23,7 +23,12 @@ export type DocumentStore = {
   save(id: string, state: Uint8Array): Promise<void>;
 };
 
-export type HubEvent = { type: "update"; data: Uint8Array } | { type: "awareness"; data: Uint8Array };
+export type HubEvent =
+  | { type: "update"; data: Uint8Array }
+  | { type: "awareness"; data: Uint8Array }
+  // The comments of the document changed (stored in the database, not in the
+  // Y.Doc): the browsers load them again.
+  | { type: "comments" };
 export type Listener = (event: HubEvent) => void;
 
 // A person in one browser tab: `${userId}:${clientId}`.
@@ -242,6 +247,14 @@ export function createDocumentHub(store: DocumentStore) {
       clients.add(who.clientId);
       applyAwarenessUpdate(room.awareness, clean, who.key);
       scheduleUnload(room);
+    },
+
+    // Tell everyone who has the document open that its comments changed. A
+    // document nobody has open is not loaded for it.
+    notify(id: string, event: { type: "comments" }) {
+      const pending = rooms.get(id);
+      if (!pending) return;
+      void pending.then((room) => broadcast(room, event, null)).catch(() => {});
     },
 
     // Save everything now (tests; a graceful stop).

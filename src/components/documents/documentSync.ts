@@ -59,6 +59,9 @@ export class DocumentSync {
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
+  // Called when the document's comments changed (another participant, or a
+  // reconnect that may have missed the signal): the panel loads them again.
+  onComments: (() => void) | null = null;
 
   constructor(
     private readonly docId: string,
@@ -108,6 +111,7 @@ export class DocumentSync {
       const update = fromBase64(event.data);
       if (update) Y.applyUpdate(this.doc, update, REMOTE_ORIGIN);
     });
+    source.addEventListener("comments", () => this.onComments?.());
     source.addEventListener("awareness", (event) => {
       const update = fromBase64(event.data);
       if (update) applyAwarenessUpdate(this.awareness, update, REMOTE_ORIGIN);
@@ -160,6 +164,8 @@ export class DocumentSync {
     this.retryMs = 0;
     this.set({ synced: true, status: this.queue.length ? "saving" : "saved" });
     this.flushSoon(0);
+    // A signal sent while the stream was closed is lost; ask again.
+    this.onComments?.();
   }
 
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {

@@ -24,7 +24,13 @@ async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   }
   return (
     <div className="col-span-3">
-      <DocumentEditor id={id} title={opened.title} userName={opened.viewer.name} studentName={studentName} />
+      <DocumentEditor
+        id={id}
+        title={opened.title}
+        userName={opened.viewer.name}
+        studentName={studentName}
+        role={opened.role}
+      />
     </div>
   );
 }

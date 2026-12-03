@@ -105,6 +105,10 @@ Only decisions that matter for code are listed.
 | D128 | **The live part stays inside SkillKlan Job** (2026-12-02: «Усе в Job»): no separate server and no change on Server2 — a stream and POSTs, not WebSocket ([shared-documents.md](./shared-documents.md)). |
 | D129 | **The first release: the mentor starts documents** (2026-12-02: «Спершу створює ментор»); a student's own came in stage 1b with the backend's «mentors of a student». |
 | D133 | **A student without a mentor starts a document too, and only they see it** (2026-12-02: «Створюємо, бачить лише він»); a mentor named later gets it when the admin attaches it (D125). |
+| D134 | **Comments on a fragment are started by both the mentor and the student** (2026-12-02: «Так, обоє починають») — a student may ask, e.g. «Не зрозумів, що тут писати». |
+| D135 | **Both reply under a comment** (2026-12-02: «Так, обоє відповідають») — one thread of replies, as in Google Docs. |
+| D136 | **Only the mentor marks a comment «Виправлено»** (2026-12-02: «Лише ментор») — the student fixes the text and may reply; a resolved comment leaves the text and stays in the list of closed ones. |
+| D137 | **Each deletes only their own comments and replies** (2026-12-02: «Так, лише свій») — never another's. |
 
 ## Engineering
 

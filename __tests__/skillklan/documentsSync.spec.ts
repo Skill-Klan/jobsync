@@ -48,11 +48,11 @@ type Server = { hub: DocumentHub };
 class FakeStream {
   readyState = 0;
   onerror: ((ev: Event) => unknown) | null = null;
-  received = { update: 0, awareness: 0 };
+  received = { update: 0, awareness: 0, comments: 0 };
   private handlers = new Map<string, ((ev: MessageEvent) => void)[]>();
   private listener = (event: HubEvent) => {
     this.received[event.type]++;
-    this.emit(event.type, toBase64(event.data));
+    this.emit(event.type, event.type === "comments" ? "1" : toBase64(event.data));
   };
   private subscribedTo: DocumentHub | null = null;
 
