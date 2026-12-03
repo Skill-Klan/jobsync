@@ -70,6 +70,9 @@ const FLOORS: Floor[] = [
   // command is not a plain name or path.
   { pkg: "cross-spawn", min: "7.1.0", advisories: ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh"] },
   { pkg: "cross-spawn", min: "7.1.1", advisories: ["GHSA-w3gc-668g-rf8f"] },
+  // jsdom's WebSocket (the vitest environment): a peer flooding Ping frames
+  // while not reading made it buffer automatic Pongs until out of memory.
+  { pkg: "ws", min: "8.23.0", advisories: ["GHSA-37g9-w4hg-h9qr"] },
   // Arbitrary file read through a redirect mock path.
   { pkg: "vitest", min: "4.1.11", advisories: ["GHSA-82fw-gwwq-j7x9"] },
   { pkg: "@vitest/mocker", min: "4.1.11", advisories: ["GHSA-82fw-gwwq-j7x9"] },
