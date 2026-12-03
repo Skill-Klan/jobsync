@@ -36,7 +36,9 @@ decisions D119–D126 in [decisions.md](./decisions.md)). Behind the `documents`
   homework and its topic, attached to their mentors as any of their documents (D126; none — only they see it). One per
   homework (D142, a unique `SharedDocument.planItemId`). Only under a homework (D141).
 - «Здати завдання» (asks first) → the tag «На перевірці»; only when the document is attached to a mentor (D147). The
-  document stays editable; the mentor sees «змінено після здачі» (D146).
+  document stays editable; the mentor sees «змінено після здачі» (D146) when the work itself changed — its text, structure
+  or formatting, compared by a fingerprint taken at hand-in (`src/skillklan/documents/workKey.ts`); a comment (a mark in the
+  same document) is not an edit. Hand-ins from before the fingerprint show no mark.
 - The mentor attached to the document, of the student in the backend's list for them, marks «Прийнято» — every task of
   the homework is ticked (D144, D145) — or «На доопрацювання»; the student hands it in again (D143). Taking «Прийнято»
   back unticks the tasks. The admin and the QA moderator see the tag only (D148).

@@ -1,6 +1,7 @@
 import "server-only";
 import prisma from "@/lib/db";
 import { isFeatureOff } from "@/skillklan/featureFlags";
+import { workKey } from "@/skillklan/documents/workKey";
 import type { HomeworkState, HomeworkView, PlanItemView } from "./tree";
 
 // A homework's document with the work and its hand-ins (owner 2026-12-03,
@@ -11,7 +12,8 @@ import type { HomeworkState, HomeworkView, PlanItemView } from "./tree";
 //   · a viewer of a student's plan (mentor, admin, QA moderator) sees the tag; the
 //     document and «Прийнято / На доопрацювання» only if they are attached to it
 //     as a mentor (D148: the admin and the QA moderator see the tag only);
-//   · «змінено після здачі» — the document changed after the newest hand-in (D146);
+//   · «змінено після здачі» — the work (text, structure, formatting; not comments)
+//     differs from what was handed in (D146);
 //   · the «Документи» switch off — no homework part at all.
 
 export const SUBMISSION_STATES = ["submitted", "accepted", "returned"] as const;
@@ -24,7 +26,7 @@ type DocRow = {
   planItemId: string | null;
   updatedAt: Date;
   mentors: { mentorCabinetId: number }[];
-  submissions: { state: string; createdAt: Date }[];
+  submissions: { state: string; createdAt: Date; contentKey: string | null }[];
 };
 
 // The newest hand-in row of a document, if any.
@@ -32,7 +34,7 @@ export function latestSubmission(doc: Pick<DocRow, "submissions">) {
   return doc.submissions[0] ?? null;
 }
 
-export function homeworkView(doc: DocRow | null, seen: Seen): HomeworkView {
+export function homeworkView(doc: DocRow | null, seen: Seen, currentKey: string | null = null): HomeworkView {
   const none: HomeworkView = {
     state: "none",
     documentId: null,
@@ -52,7 +54,8 @@ export function homeworkView(doc: DocRow | null, seen: Seen): HomeworkView {
     state,
     documentId: seen.as === "student" || attached ? doc.id : null,
     submittedAt: handedIn?.createdAt ?? null,
-    changedAfterSubmit: state === "submitted" && handedIn !== null && doc.updatedAt > handedIn.createdAt,
+    changedAfterSubmit:
+      state === "submitted" && handedIn?.contentKey != null && currentKey !== null && currentKey !== handedIn.contentKey,
     hasMentor,
     canSubmit: seen.as === "student" && hasMentor && (state === "work" || state === "returned"),
     canReview: attached && (state === "submitted" || state === "accepted"),
@@ -80,7 +83,7 @@ export const DOC_SELECT = {
   planItemId: true,
   updatedAt: true,
   mentors: { select: { mentorCabinetId: true } },
-  submissions: { select: { state: true, createdAt: true }, orderBy: { createdAt: "desc" as const } },
+  submissions: { select: { state: true, createdAt: true, contentKey: true }, orderBy: { createdAt: "desc" as const } },
 };
 
 // Adds the homework part to every homework of these plans — nothing when the
@@ -91,6 +94,17 @@ export async function withHomework<P extends { modules: PlanItemView[] }>(plans:
   if (ids.length === 0) return plans;
   const docs = await prisma.sharedDocument.findMany({ where: { planItemId: { in: ids } }, select: DOC_SELECT });
   const byItem = new Map(docs.map((d) => [d.planItemId as string, d]));
-  const views = new Map(ids.map((id) => [id, homeworkView(byItem.get(id) ?? null, seen)]));
+  // The work's fingerprint now — only for what waits for review.
+  const waiting = docs.filter((d) => latestSubmission(d)?.state === "submitted").map((d) => d.id);
+  const states = waiting.length
+    ? await prisma.sharedDocument.findMany({ where: { id: { in: waiting } }, select: { id: true, state: true } })
+    : [];
+  const keys = new Map(states.map((d) => [d.id, workKey(d.state)]));
+  const views = new Map(
+    ids.map((id) => {
+      const doc = byItem.get(id) ?? null;
+      return [id, homeworkView(doc, seen, doc ? keys.get(doc.id) ?? null : null)];
+    }),
+  );
   return plans.map((p) => ({ ...p, modules: attach(p.modules, views) }));
 }

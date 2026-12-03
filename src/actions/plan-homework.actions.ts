@@ -8,6 +8,8 @@ import { studentMentors } from "@/skillklan/documents/access";
 import { TITLE_MAX } from "@/skillklan/documents/protocol";
 import { parseEntry, resolveStudent, viewerCabinetId } from "@/skillklan/mentorPlans";
 import { DOC_SELECT, latestSubmission } from "@/skillklan/plans/homework";
+import { documentHub } from "@/skillklan/documents/server";
+import { workKey } from "@/skillklan/documents/workKey";
 
 // A homework of the study plan and its shared document (owner 2026-12-03, D141–D148):
 //   · the student starts the document under a homework of their own plan — only a
@@ -108,8 +110,18 @@ export async function submitHomework(itemId: unknown): Promise<Result> {
   const latest = latestSubmission(doc)?.state;
   if (latest === "submitted") return { success: false, message: t("homework.errors.alreadySubmitted") };
   if (latest === "accepted") return { success: false, message: t("homework.errors.alreadyAccepted") };
+  // What is handed in is what the student sees now: the hub saves typing a
+  // second later, so it saves now, then the work's fingerprint is taken (D146).
+  await documentHub.flush();
+  const saved = await prisma.sharedDocument.findUnique({ where: { id: doc.id }, select: { state: true } });
   await prisma.planItemSubmission.create({
-    data: { planItemId: own.item.id, documentId: doc.id, state: "submitted", byCabinetId: own.cabinetId },
+    data: {
+      planItemId: own.item.id,
+      documentId: doc.id,
+      state: "submitted",
+      byCabinetId: own.cabinetId,
+      contentKey: workKey(saved?.state ?? null),
+    },
   });
   revalidate();
   return { success: true };
