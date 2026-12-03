@@ -53,7 +53,8 @@
       "codeBlock": "Code block",
       "horizontalRule": "Divider",
       "undo": "Undo",
-      "redo": "Redo"
+      "redo": "Redo",
+      "comment": "Comment on the selection"
     }
   },
   "errors": {
@@ -65,5 +66,30 @@
     "invalidTitle": "The title must be 1 to {max} characters.",
     "notFound": "Document not found.",
     "saveFailed": "Could not save. Try again."
+  },
+  "comments": {
+    "title": "Comments",
+    "empty": "No comments yet. Select a fragment of the text and press “Comment”.",
+    "noOpen": "No open comments.",
+    "selectFirst": "Select a fragment of the text first.",
+    "placeholder": "Your comment",
+    "replyPlaceholder": "Reply…",
+    "submit": "Add",
+    "reply": "Reply",
+    "cancel": "Cancel",
+    "resolve": "Resolved",
+    "reopen": "Reopen",
+    "delete": "Delete",
+    "deleted": "Comment deleted",
+    "resolvedLabel": "Resolved",
+    "showResolved": "Resolved ({count})",
+    "hideResolved": "Hide resolved",
+    "loadFailed": "Could not load the comments.",
+    "errors": {
+      "invalidBody": "A comment must be 1 to {max} characters.",
+      "notFound": "Comment not found — it may have been deleted.",
+      "mentorOnly": "Only the mentor marks a comment resolved.",
+      "notYours": "You can delete only your own comments."
+    }
   }
 }

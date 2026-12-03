@@ -865,6 +865,7 @@ model SharedDocument {
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   mentors            SharedDocumentMentor[]
+  comments           SharedDocumentComment[]
 
   @@index([studentCabinetId])
 }
@@ -881,4 +882,35 @@ model SharedDocumentMentor {
 
   @@id([documentId, mentorCabinetId])
   @@index([mentorCabinetId])
+}
+
+// A comment on a shared document (owner 2026-12-02, D134–D137): a thread starts
+// on a fragment of the text — the editor marks that fragment with the thread's
+// id — and holds replies. The mentor and the student both start threads and
+// reply (D134, D135); only a mentor marks a thread «Виправлено» (D136); each
+// deletes only their own (D137). Authorship is the server's, from the session.
+model SharedDocumentComment {
+  id                  String                  @id
+  documentId          String
+  document            SharedDocument          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  // null — the first comment of a thread; otherwise the thread it replies to.
+  threadId            String?
+  thread              SharedDocumentComment?  @relation("CommentThread", fields: [threadId], references: [id], onDelete: Cascade)
+  replies             SharedDocumentComment[] @relation("CommentThread")
+  // cabinetUserId and the name as it was when written.
+  authorCabinetId     Int
+  authorName          String
+  // Empty once deleted: a thread whose first comment is deleted keeps the
+  // others' replies (D137 — nobody deletes someone else's words).
+  body                String
+  deletedAt           DateTime?
+  // The thread's fragment as it was when the thread started, for context.
+  quote               String?
+  // Threads only: «Виправлено», by a mentor (D136).
+  resolvedAt          DateTime?
+  resolvedByCabinetId Int?
+  createdAt           DateTime                @default(now())
+
+  @@index([documentId, createdAt])
+  @@index([threadId])
 }

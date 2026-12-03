@@ -15,8 +15,22 @@ decisions D119–D126 in [decisions.md](./decisions.md)). Behind the `documents`
 - The editor: headings, lists, quotes, code, dividers, undo of one's own edits; who is in the document now, with
   their cursors; «Збережено» / «Немає звʼязку» / «Документ недоступний» under the title.
 
-Not yet: comments (D122), BPMN (D122), the admin's and the QA moderator's view (D121), attaching documents to a new
-mentor (D125), export.
+## Comments (stage 2, D134–D137)
+
+- Select a fragment and press «Коментар до виділеного»: the fragment is marked and a thread starts. The mentor and the
+  student both start threads (D134) and both reply (D135).
+- «Виправлено» — the mentor only (D136), and «Повернути» to open it again. A resolved thread leaves the text and the
+  open list and stays behind «Закриті (n)».
+- Each deletes only their own comments and replies (D137). A thread's first comment deleted under others' replies keeps
+  the replies; its own text is gone.
+- Who may do any of it is the editor's own check (the table below), asked again by every action; the author is the
+  signed-in person. A change tells everyone in the document to load the comments again.
+- `SharedDocumentComment` (a reply points to its thread with `threadId`), `src/actions/document-comment.actions.ts`,
+  `src/components/documents/CommentsPanel.tsx`. Tests: `__tests__/skillklan/documentsComments.spec.ts`,
+  `documentsCommentsPanel.spec.tsx`.
+
+Not yet: BPMN (D122), the admin's and the QA moderator's view (D121), attaching documents to a new mentor (D125),
+export.
 
 ## Who opens a document
 

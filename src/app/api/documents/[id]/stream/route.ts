@@ -12,7 +12,8 @@ import {
 
 // Shared documents (D119–D126): the stream of one document for one browser tab
 // (Server-Sent Events, see protocol.ts). First the whole document and who is
-// in it («sync»), then the others' edits («update») and cursors («awareness»).
+// in it («sync»), then the others' edits («update») and cursors («awareness»),
+// and «comments» when the comments changed (the browser loads them again).
 // The access is checked afresh on every opening, and the stream ends after
 // STREAM_MAX_MS so the browser opens it — and the check — again. Refused →
 // an HTTP error, after which the browser's EventSource gives up.
@@ -49,7 +50,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           stop();
         }
       };
-      const listener: Listener = (event) => send(formatEvent(event.type, toBase64(event.data)));
+      const listener: Listener = (event) =>
+        send(event.type === "comments" ? formatEvent("comments", "1") : formatEvent(event.type, toBase64(event.data)));
       const beat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
       const end = setTimeout(() => stop(), STREAM_MAX_MS);
       stop = () => {
