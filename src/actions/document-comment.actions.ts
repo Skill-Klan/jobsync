@@ -13,12 +13,14 @@ import {
   loadThreads,
 } from "@/skillklan/documents/comments";
 
-// Comments on a shared document (owner 2026-12-02, D134–D137):
+// Comments on a shared document (owner 2026-12-02/03, D134–D136, D140):
 //   · the mentor and the student both start a thread on a fragment (D134) and
 //     both reply (D135);
 //   · only a mentor marks a thread «Виправлено» or opens it again (D136);
-//   · each deletes only their own (D137); a thread's first comment deleted while
-//     others replied keeps the replies, its own text gone.
+//   · nobody in the document deletes, not even their own (D140, replaces D137):
+//     deleting is the admin's and the QA moderator's, with a confirmation, and
+//     comes with their view of documents. No delete action here on purpose — a
+//     server action is callable from any browser.
 // Who may open the document is the same check as the editor's (session.ts);
 // the author is the signed-in person, never something the browser sends.
 // Every change tells the others in the document to load the comments again.
@@ -121,45 +123,6 @@ export async function setCommentResolved(documentId: unknown, threadId: unknown,
     data: resolved
       ? { resolvedAt: new Date(), resolvedByCabinetId: opened.doc.viewer.cabinetId }
       : { resolvedAt: null, resolvedByCabinetId: null },
-  });
-  changed(opened.id);
-  return { success: true };
-}
-
-// One's own comment or reply (D137). A thread's first comment that has
-// replies loses its text but stays, so the others' replies stay too; a
-// thread with nothing left in it goes.
-export async function deleteComment(documentId: unknown, commentId: unknown): Promise<Result> {
-  const t = await getTranslations("documents");
-  const opened = await open(documentId);
-  if (!opened.ok) return { success: false, message: opened.message };
-  const comment =
-    typeof commentId === "string"
-      ? await prisma.sharedDocumentComment.findFirst({
-          where: { id: commentId, documentId: opened.id, deletedAt: null },
-          select: { id: true, threadId: true, authorCabinetId: true, _count: { select: { replies: true } } },
-        })
-      : null;
-  if (!comment) return { success: false, message: t("comments.errors.notFound") };
-  if (comment.authorCabinetId !== opened.doc.viewer.cabinetId) {
-    return { success: false, message: t("comments.errors.notYours") };
-  }
-  await prisma.$transaction(async (tx) => {
-    if (comment.threadId === null && comment._count.replies > 0) {
-      await tx.sharedDocumentComment.update({ where: { id: comment.id }, data: { body: "", deletedAt: new Date() } });
-      return;
-    }
-    await tx.sharedDocumentComment.delete({ where: { id: comment.id } });
-    if (comment.threadId !== null) {
-      // the last reply under a deleted first comment: nothing is left in the thread
-      const root = await tx.sharedDocumentComment.findUnique({
-        where: { id: comment.threadId },
-        select: { deletedAt: true, _count: { select: { replies: true } } },
-      });
-      if (root?.deletedAt && root._count.replies === 0) {
-        await tx.sharedDocumentComment.delete({ where: { id: comment.threadId } });
-      }
-    }
   });
   changed(opened.id);
   return { success: true };

@@ -79,7 +79,6 @@
     "cancel": "Cancel",
     "resolve": "Resolved",
     "reopen": "Reopen",
-    "delete": "Delete",
     "deleted": "Comment deleted",
     "resolvedLabel": "Resolved",
     "showResolved": "Resolved ({count})",
@@ -88,8 +87,7 @@
     "errors": {
       "invalidBody": "A comment must be 1 to {max} characters.",
       "notFound": "Comment not found — it may have been deleted.",
-      "mentorOnly": "Only the mentor marks a comment resolved.",
-      "notYours": "You can delete only your own comments."
+      "mentorOnly": "Only the mentor marks a comment resolved."
     }
   }
 }

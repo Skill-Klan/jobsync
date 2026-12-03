@@ -1,18 +1,19 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Check, RotateCcw, Trash2 } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { deleteComment, replyToComment, setCommentResolved } from "@/actions/document-comment.actions";
+import { replyToComment, setCommentResolved } from "@/actions/document-comment.actions";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import { DATE_PATTERNS } from "@/i18n/dates";
 import { toastError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { CommentView, ThreadView } from "@/skillklan/documents/comments";
 
-// The comments of one document (D134–D137): open threads first, the resolved
-// ones behind «Закриті». Everyone replies; a mentor marks «Виправлено» and opens
-// again; each deletes only their own. A new thread's composer is shown here
+// The comments of one document (D134–D136, D140): open threads first, the
+// resolved ones behind «Закриті». Everyone replies; a mentor marks «Виправлено»
+// and opens again; nobody here deletes (D140 — the admin's, later). A comment
+// deleted before D140 still shows as «Коментар видалено». A new thread's composer is shown here
 // while the fragment it is about is selected in the editor.
 
 export type Draft = { id: string; quote: string };
@@ -135,10 +136,10 @@ function Thread({ thread, documentId, canResolve, activeId, onSelect, onChanged 
         </blockquote>
       )}
       {thread.resolved && <p className="text-xs font-medium text-muted-foreground">{t("comments.resolvedLabel")}</p>}
-      <Comment comment={thread} onDelete={() => run(() => deleteComment(documentId, thread.id))} pending={pending} />
+      <Comment comment={thread} />
       {thread.replies.map((r) => (
         <div key={r.id} className="border-l pl-3">
-          <Comment comment={r} onDelete={() => run(() => deleteComment(documentId, r.id))} pending={pending} />
+          <Comment comment={r} />
         </div>
       ))}
       <form
@@ -189,7 +190,7 @@ function Thread({ thread, documentId, canResolve, activeId, onSelect, onChanged 
   );
 }
 
-function Comment({ comment, onDelete, pending }: { comment: CommentView; onDelete: () => void; pending: boolean }) {
+function Comment({ comment }: { comment: CommentView }) {
   const t = useTranslations("documents");
   const formatDate = useFormatDate();
   return (
@@ -202,22 +203,6 @@ function Comment({ comment, onDelete, pending }: { comment: CommentView; onDelet
         <p className="italic text-muted-foreground">{t("comments.deleted")}</p>
       ) : (
         <p className="whitespace-pre-wrap break-words">{comment.body}</p>
-      )}
-      {comment.mine && !comment.deleted && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="h-7 px-2 text-xs text-muted-foreground"
-          disabled={pending}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-        >
-          <Trash2 className="mr-1 h-3 w-3" aria-hidden />
-          {t("comments.delete")}
-        </Button>
       )}
     </div>
   );

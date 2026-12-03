@@ -1,11 +1,13 @@
 // @vitest-environment node
-// Requirement — owner 2026-12-02, comments on a shared document (stage 2,
-// docs/decisions.md D134–D137):
+// Requirement — owner 2026-12-02/03, comments on a shared document (stage 2,
+// docs/decisions.md D134–D136, D140):
 //   · D134 — a thread on a fragment is started by the mentor and by the student;
 //   · D135 — both reply under a thread;
 //   · D136 — only the mentor marks a thread «Виправлено» (and opens it again);
 //     a resolved thread stays in the list of closed ones;
-//   · D137 — each deletes only their own comments and replies, never another's.
+//   · D140 (replaces D137, 2026-12-03) — the mentor and the student delete
+//     nothing, not even their own; deleting is for the admin and the QA
+//     moderator only, with a confirmation — a later step, with the admin's view.
 // And what follows from the document's access (rules §5.2, D119–D126): a person
 // who is not in the document, a signed-out one, and anyone while the
 // «Документи» switch is off can do none of it; the author is the signed-in
@@ -41,7 +43,6 @@ vi.mock("@/skillklan/cabinetApi", async (importOriginal) => ({
 }));
 
 import {
-  deleteComment,
   listDocumentComments,
   replyToComment,
   setCommentResolved,
@@ -221,52 +222,49 @@ describe("D136 — «Виправлено» only by the mentor", () => {
   });
 });
 
-describe("D137 — each deletes only their own", () => {
-  it("the student deletes their own reply; the mentor deletes their own thread", async () => {
-    const { id: annas } = await startAs(ANNA);
-    as(ANNA);
-    await replyToComment(docId, annas, "Моя відповідь");
-    expect(await deleteComment(docId, await replyId(annas, "Моя відповідь"))).toEqual({ success: true });
-    const { id: mentors } = await startAs(MENTOR, "Тут бракує прикладу");
-    as(MENTOR);
-    expect(await deleteComment(docId, mentors)).toEqual({ success: true });
-    expect((await threads(ANNA)).map((t) => [t.id, t.replies.length])).toEqual([[annas, 0]]);
-  });
-
-  it("the student cannot delete the mentor's thread or reply, nor the mentor the student's", async () => {
-    const { id: mentors } = await startAs(MENTOR, "Тут бракує прикладу");
-    as(MENTOR);
-    await replyToComment(docId, mentors, "Від ментора");
-    const { id: annas } = await startAs(ANNA);
-    as(ANNA);
-    expect(await deleteComment(docId, mentors)).toEqual({ success: false, message: "comments.errors.notYours" });
-    expect(await deleteComment(docId, await replyId(mentors, "Від ментора"))).toEqual({ success: false, message: "comments.errors.notYours" });
-    as(MENTOR);
-    expect(await deleteComment(docId, annas)).toEqual({ success: false, message: "comments.errors.notYours" });
-    const left = await threads(ANNA);
-    expect(left.map((t) => [t.id, t.deleted, t.replies.length])).toEqual([
-      [mentors, false, 1],
-      [annas, false, 0],
+describe("D140 — nobody in the document deletes comments", () => {
+  // A server action is callable from any browser by its id, so «no delete» means
+  // no such action exists, not a hidden button: the module offers exactly
+  // reading, starting, replying and resolving.
+  it("the comment actions offer no way to delete — not even one's own", async () => {
+    const actions = await import("@/actions/document-comment.actions");
+    expect(Object.keys(actions).sort()).toEqual([
+      "listDocumentComments",
+      "replyToComment",
+      "setCommentResolved",
+      "startCommentThread",
     ]);
   });
 
-  it("deleting one's first comment keeps the others' replies; its own text is gone", async () => {
-    const { id } = await startAs(ANNA, "Мій початковий текст");
-    as(MENTOR);
-    await replyToComment(docId, id, "Відповідь ментора");
-    as(ANNA);
-    expect(await deleteComment(docId, id)).toEqual({ success: true });
-    const [t] = await threads(MENTOR);
-    expect(t).toMatchObject({ id, deleted: true, body: "" });
-    expect(t.replies.map((r) => r.body)).toEqual(["Відповідь ментора"]);
-    expect(JSON.stringify(await threads(MENTOR))).not.toContain("Мій початковий текст");
+  it("the document API has no DELETE either", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const routes: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name === "route.ts") routes.push(p);
+      }
+    };
+    walk(path.join(process.cwd(), "src/app/api/documents"));
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) expect(fs.readFileSync(r, "utf8"), r).not.toMatch(/export\s+(async\s+)?function\s+DELETE|export\s+const\s+DELETE/);
   });
 
-  it("someone outside the document deletes nothing", async () => {
-    const { id } = await startAs(ANNA);
-    as(BOHDAN);
-    expect(await deleteComment(docId, id)).toEqual({ success: false, message: "errors.notFound" });
-    expect(await prisma.sharedDocumentComment.count()).toBe(1);
+  it("a mentor's and a student's comments and replies stay after everything they may do", async () => {
+    const { id: annas } = await startAs(ANNA, "Мій початковий текст");
+    const { id: mentors } = await startAs(MENTOR, "Тут бракує прикладу");
+    as(MENTOR);
+    await replyToComment(docId, annas, "Відповідь ментора");
+    await setCommentResolved(docId, mentors, true);
+    as(ANNA);
+    await replyToComment(docId, mentors, "Відповідь студентки");
+    const all = await threads(MENTOR);
+    expect(all.map((t) => [t.id, t.deleted, t.body, t.replies.map((r) => r.body)])).toEqual([
+      [annas, false, "Мій початковий текст", ["Відповідь ментора"]],
+      [mentors, false, "Тут бракує прикладу", ["Відповідь студентки"]],
+    ]);
   });
 });
 

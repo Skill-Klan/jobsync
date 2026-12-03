@@ -108,7 +108,8 @@ Only decisions that matter for code are listed.
 | D134 | **Comments on a fragment are started by both the mentor and the student** (2026-12-02: «Так, обоє починають») — a student may ask, e.g. «Не зрозумів, що тут писати». |
 | D135 | **Both reply under a comment** (2026-12-02: «Так, обоє відповідають») — one thread of replies, as in Google Docs. |
 | D136 | **Only the mentor marks a comment «Виправлено»** (2026-12-02: «Лише ментор») — the student fixes the text and may reply; a resolved comment leaves the text and stays in the list of closed ones. |
-| D137 | **Each deletes only their own comments and replies** (2026-12-02: «Так, лише свій») — never another's. |
+| D137 | ~~**Each deletes only their own comments and replies** (2026-12-02: «Так, лише свій») — never another's.~~ → replaced by D140. |
+| D140 | **The mentor and the student delete no comments, not even their own; only the admin and the QA moderator delete, with a confirmation** (2026-12-03: «прибери можливість видаляти коментарі. ця можливість має бути тільки в адміна і модератора для тесутвальників і тільки з додатковим апрувом на видалення»; then «Спершу прибрати в учасників», «Підтвердження тим самим»). First step: nobody in the document can delete; the admin's and QA moderator's deleting comes with their view of documents (D121). |
 
 ## Engineering
 
