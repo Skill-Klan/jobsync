@@ -1,9 +1,10 @@
-// Requirement — owner 2026-12-02, comments on a shared document (D134–D137),
-// as the panel shows them:
+// Requirement — owner 2026-12-02/03, comments on a shared document (D134–D136,
+// D140), as the panel shows them:
 //   · D136 — «Виправлено» is offered to the mentor only; a resolved thread
 //     leaves the open list and stays behind «Закриті», where only the mentor
 //     may open it again («Повернути»);
-//   · D137 — «Видалити» only under one's own comments and replies;
+//   · D140 (replaces D137) — no «Видалити» for the mentor or the student, not
+//     even under their own comments and replies;
 //   · the panel does not say "no comments yet" when there are closed ones: the
 //     person would think the mentor's remarks are gone (found in the live run,
 //     2026-12-03).
@@ -12,7 +13,6 @@ import userEvent from "@testing-library/user-event";
 import { setTestLocale } from "../helpers/i18n";
 
 vi.mock("@/actions/document-comment.actions", () => ({
-  deleteComment: vi.fn(),
   replyToComment: vi.fn(),
   setCommentResolved: vi.fn(),
 }));
@@ -61,17 +61,18 @@ describe("the comments panel", () => {
     expect(screen.queryByRole("button", { name: /Виправлено/ })).not.toBeInTheDocument();
   });
 
-  it("D137: «Видалити» under one's own comment, not under the other's reply", () => {
-    const own = show([thread()], false);
-    expect(screen.getAllByRole("button", { name: /Видалити/ })).toHaveLength(1);
-    own.unmount();
-    // paired: the other's comment and reply — none; both one's own — two
-    const other = show([thread({ mine: false })], false);
-    expect(screen.queryAllByRole("button", { name: /Видалити/ })).toHaveLength(0);
-    other.unmount();
+  it("D140: no «Видалити» for the student or the mentor, even under their own comment and reply", () => {
     const t = thread();
-    show([{ ...t, replies: [{ ...t.replies[0], mine: true }] }], true);
-    expect(screen.getAllByRole("button", { name: /Видалити/ })).toHaveLength(2);
+    const ownAll = { ...t, replies: [{ ...t.replies[0], mine: true }] };
+    const student = show([ownAll], false);
+    expect(screen.queryAllByRole("button", { name: /Видалити/ })).toHaveLength(0);
+    // paired: the thread is there and answerable — not an empty render
+    expect(screen.getByText("Не зрозумів, що тут писати")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Відповісти" })).toBeInTheDocument();
+    student.unmount();
+    show([ownAll], true);
+    expect(screen.queryAllByRole("button", { name: /Видалити/ })).toHaveLength(0);
+    expect(screen.getByRole("button", { name: /Виправлено/ })).toBeInTheDocument();
   });
 
   it("D136: a resolved thread is behind «Закриті»; only the mentor gets «Повернути»", async () => {

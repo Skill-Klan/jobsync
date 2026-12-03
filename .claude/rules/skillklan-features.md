@@ -41,8 +41,9 @@ Read the area's doc before the first edit — it holds the owner's decisions and
 - **Documents:** edits are Yjs updates over SSE + POST (no WebSocket — nginx on Server2 passes plain HTTP); POST is
   JSON, same-origin, ≤ 512 KB; a document belongs to the student's `cabinetUserId` with no foreign key to `User`
   (D124).
-- **Document comments** (D134–D137): both the mentor and the student start threads and reply; «Виправлено» and
-  «Повернути» — the mentor only; each deletes only their own. Every action in `document-comment.actions.ts` re-checks
+- **Document comments** (D134–D136, D140): both the mentor and the student start threads and reply; «Виправлено» and
+  «Повернути» — the mentor only; nobody in the document deletes, not even their own (D140) — don't add a delete action
+  for participants; the admin's and QA moderator's deleting, with a confirmation, comes with their view (D121). Every action in `document-comment.actions.ts` re-checks
   the document's access and takes the author from the session, never from the browser — keep it so in a new action,
   with a negative test (`documentsComments.spec.ts`, `documentsCommentsPanel.spec.tsx`).
 - **Recordings: listening only** (D58, D63) — no download anywhere, `inline`, Drive read-only; transcripts cost
