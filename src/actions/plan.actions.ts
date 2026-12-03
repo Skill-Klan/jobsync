@@ -8,7 +8,7 @@ import { isFeatureOff } from "@/skillklan/featureFlags";
 import { assignPlan } from "@/skillklan/plans/assignPlan";
 import { PLAN_TRACKS, getPlanTemplate, TICKABLE_KINDS } from "@/skillklan/plans/template";
 import { PLAN_NOTE_MAX, buildPlanTree, type PlanItemView } from "@/skillklan/plans/tree";
-import { withHomework } from "@/skillklan/plans/homework";
+import { pendingReviews, withHomework } from "@/skillklan/plans/homework";
 import type { MentorStudent } from "@/skillklan/cabinetApi";
 import {
   type MentorEntry,
@@ -259,7 +259,12 @@ async function mentorViewer() {
   return viewer === null ? ({ ok: false, message: t("errors.signedOut") } as const) : ({ ok: true, viewer, t } as const);
 }
 
-export async function getEntryStudents(entry: unknown): Promise<Result<{ students: MentorStudent[] }>> {
+// A student on the mentor's list, with how many homeworks wait for review (D150).
+export type EntryStudent = MentorStudent & { pending: number };
+
+// The students of an entry, most homeworks waiting for review first; equal counts
+// keep the backend's order (D151: the first one is opened at once).
+export async function getEntryStudents(entry: unknown): Promise<Result<{ students: EntryStudent[] }>> {
   if (await isFeatureOff("plans")) return unavailable();
   const who = await mentorViewer();
   if (!who.ok) return { success: false, message: who.message };
@@ -267,7 +272,10 @@ export async function getEntryStudents(entry: unknown): Promise<Result<{ student
   if (!parsed) return { success: false, message: who.t("errors.invalid") };
   const students = await loadEntryStudents(who.viewer, parsed);
   if (students === null) return { success: false, message: who.t("mentor.listFailed") };
-  return { success: true, data: { students } };
+  const pending = await pendingReviews(students.map((s) => s.userId));
+  const withPending = students.map((s) => ({ ...s, pending: pending.get(s.userId) ?? 0 }));
+  // Array.prototype.sort is stable: equal counts stay in the backend's order.
+  return { success: true, data: { students: withPending.sort((a, b) => b.pending - a.pending) } };
 }
 
 export async function getStudentPlans(entry: unknown, studentId: unknown): Promise<Result<StudentPlans>> {

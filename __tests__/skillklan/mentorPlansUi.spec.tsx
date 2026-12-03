@@ -10,7 +10,10 @@
 //   · a student who never signed in: no plan, said so; a student with no name
 //     is shown by number;
 //   · the page: a student sees their own plan only; the admin / QA moderator /
-//     a mentor get the mentor screen; the switch off → 404.
+//     a mentor get the mentor screen; the switch off → 404;
+//   · D150–D151 (owner 2026-12-03): a mentor's own students are asked for at once,
+//     the first student's plan opens by itself, and another student is picked in
+//     the bar above the plan (mentorStudentBarUi.spec.tsx has the bar itself).
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -70,6 +73,16 @@ const plan = {
   }],
 };
 
+// jsdom lacks scrollIntoView, which cmdk calls when it highlights an item
+window.HTMLElement.prototype.scrollIntoView = vi.fn();
+
+// Picks a student in the bar above the plan (D150).
+async function pickStudent(u: ReturnType<typeof userEvent.setup>, name: string) {
+  await u.click(screen.getByRole("combobox", { name: "Student" }));
+  const option = (await screen.findAllByRole("option")).find((o) => o.textContent?.startsWith(name));
+  await u.click(option!);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   flags.plans = true;
@@ -77,7 +90,7 @@ beforeEach(() => {
   lookup.viewer = 42;
   lookup.value = { canPick: false, mentors: [], me: null };
   vi.mocked(getMyPlans).mockResolvedValue({ success: true, data: [] });
-  vi.mocked(getEntryStudents).mockResolvedValue({ success: true, data: { students: [{ userId: 1001, name: "Марія Бондар" }, { userId: 1002, name: "" }] } });
+  vi.mocked(getEntryStudents).mockResolvedValue({ success: true, data: { students: [{ userId: 1001, name: "Марія Бондар", pending: 0 }, { userId: 1002, name: "", pending: 0 }] } });
   vi.mocked(getStudentPlans).mockResolvedValue({ success: true, data: { name: "Марія Бондар", hasAccount: true, applications: null, plans: [plan] as never } });
 });
 
@@ -91,12 +104,13 @@ describe("the screen", () => {
     expect(getEntryStudents).not.toHaveBeenCalled();
   });
 
-  it("a mentor who cannot pick: only «My students»", () => {
+  it("a mentor who cannot pick: their own students at once (D151), no mentor to pick and no button to press", async () => {
     render(<MentorPlans mentors={[]} me={{ mentorId: 1004, name: "Test Mentor", direction: "QA" }} canPick={false} />);
-    expect(screen.getByRole("button", { name: "My students" })).toBeInTheDocument();
+    await waitFor(() => expect(getEntryStudents).toHaveBeenCalledWith({ kind: "mentor", mentorId: 1004 }));
+    expect(screen.queryByRole("button", { name: "My students" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Without a mentor" })).not.toBeInTheDocument();
-    expect(screen.getByText("Press «My students».")).toBeInTheDocument();
     expect(screen.queryByText(/Pick a mentor or/)).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Plan of Марія Бондар" })).toBeInTheDocument();
   });
 
   it("an admin who mentors: «My students» once, not twice in the list", () => {
@@ -116,11 +130,13 @@ describe("the screen", () => {
   });
 
   it("a mentor → their students; a student with no name is shown by number", async () => {
+    const u = userEvent.setup();
     render(<MentorPlans mentors={mentors} me={null} canPick />);
-    await userEvent.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
+    await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
     expect(getEntryStudents).toHaveBeenCalledWith({ kind: "mentor", mentorId: 1004 });
-    expect(await screen.findByRole("button", { name: "Марія Бондар" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "No name (no. 1002)" })).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Plan of Марія Бондар" });
+    await u.click(screen.getByRole("combobox", { name: "Student" }));
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Марія Бондар", "No name (no. 1002)"]);
   });
 
   it("«Without a mentor» asks for that list; «My students» asks for the viewer's own mentor id", async () => {
@@ -148,8 +164,8 @@ describe("the screen", () => {
     render(<MentorPlans mentors={mentors} me={null} canPick />);
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
-    await u.click(await screen.findByRole("button", { name: "Марія Бондар" }));
-    expect(getStudentPlans).toHaveBeenCalledWith({ kind: "mentor", mentorId: 1004 }, 1001);
+    // D151: the first student's plan opens by itself
+    await waitFor(() => expect(getStudentPlans).toHaveBeenCalledWith({ kind: "mentor", mentorId: 1004 }, 1001));
 
     expect(await screen.findByRole("heading", { name: "Plan of Марія Бондар" })).toBeInTheDocument();
     await u.click(await screen.findByText("Тема 1"));
@@ -184,19 +200,18 @@ describe("the screen", () => {
   it("a student who never signed in, a student with no plan, a plan that cannot be opened — each said, none an empty page", async () => {
     render(<MentorPlans mentors={mentors} me={null} canPick />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
-
+    // the first student opens by itself (D151)
     vi.mocked(getStudentPlans).mockResolvedValueOnce({ success: true, data: { name: "Марія", hasAccount: false, applications: null, plans: [] } });
-    await u.click(await screen.findByRole("button", { name: "Марія Бондар" }));
+    await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
     expect(await screen.findByText(/has not signed in/i)).toBeInTheDocument();
 
     vi.mocked(getStudentPlans).mockResolvedValueOnce({ success: true, data: { name: "Марія", hasAccount: true, applications: null, plans: [] } });
-    await u.click(screen.getByRole("button", { name: "No name (no. 1002)" }));
+    await pickStudent(u, "No name (no. 1002)");
     expect(await screen.findByText(/no plan yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/has not signed in/i)).not.toBeInTheDocument();
 
     vi.mocked(getStudentPlans).mockResolvedValueOnce({ success: false, message: "This student's plan is not available." });
-    await u.click(screen.getByRole("button", { name: "Марія Бондар" }));
+    await pickStudent(u, "Марія Бондар");
     expect(await screen.findByRole("alert")).toHaveTextContent("not available");
   });
 
@@ -210,7 +225,6 @@ describe("the screen", () => {
     render(<MentorPlans mentors={mentors} me={null} canPick />);
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
-    await u.click(await screen.findByRole("button", { name: "Марія Бондар" }));
     const group = (await screen.findByText("Today")).closest("dl")!;
     expect(group).toHaveAccessibleName("Applications");
     // the box says what it is and what it counts — visible, not only for a screen reader
@@ -224,9 +238,8 @@ describe("the screen", () => {
   it("a student with no account has no applications box (and zero is shown as 0, not hidden)", async () => {
     render(<MentorPlans mentors={mentors} me={null} canPick />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
     vi.mocked(getStudentPlans).mockResolvedValueOnce({ success: true, data: { name: "Марія", hasAccount: false, applications: null, plans: [] } });
-    await u.click(await screen.findByRole("button", { name: "Марія Бондар" }));
+    await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
     expect(await screen.findByText(/has not signed in/i)).toBeInTheDocument();
     expect(screen.queryByText("Last 7 days")).not.toBeInTheDocument();
 
@@ -234,7 +247,7 @@ describe("the screen", () => {
       success: true,
       data: { name: "Марія", hasAccount: true, applications: { today: 0, last7: 0, last30: 0 }, plans: [] },
     });
-    await u.click(screen.getByRole("button", { name: "No name (no. 1002)" }));
+    await pickStudent(u, "No name (no. 1002)");
     expect(await screen.findByText("Last 7 days")).toBeInTheDocument();
     expect(screen.getByText("Last 7 days").previousSibling).toHaveTextContent("0");
   });
@@ -243,11 +256,10 @@ describe("the screen", () => {
     render(<MentorPlans mentors={mentors} me={null} canPick />);
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "Олена Коваль · QA" }));
-    await u.click(await screen.findByRole("button", { name: "Марія Бондар" }));
     await screen.findByRole("heading", { name: "Plan of Марія Бондар" });
     let release: (v: never) => void = () => {};
     vi.mocked(getStudentPlans).mockReturnValueOnce(new Promise((r) => (release = r as never)));
-    await u.click(screen.getByRole("button", { name: "No name (no. 1002)" }));
+    await pickStudent(u, "No name (no. 1002)");
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Plan of Марія Бондар" })).not.toBeInTheDocument());
     release({ success: true, data: { name: "", hasAccount: true, plans: [] } } as never);
   });
@@ -271,11 +283,11 @@ describe("the page", () => {
     expect(screen.getByRole("button", { name: "Without a mentor" })).toBeInTheDocument();
   });
 
-  it("a mentor who is not an admin: «My students» only, and their own plan under it when they have one", async () => {
+  it("a mentor who is not an admin: their own students at once (D151), and their own plan under it when they have one", async () => {
     lookup.value = { canPick: false, mentors: [], me: { mentorId: 1004, name: "Test Mentor", direction: "QA" } };
     vi.mocked(getMyPlans).mockResolvedValue({ success: true, data: [plan] as never });
     render(await PlanPage());
-    expect(screen.getByRole("button", { name: "My students" })).toBeInTheDocument();
+    await waitFor(() => expect(getEntryStudents).toHaveBeenCalledWith({ kind: "mentor", mentorId: 1004 }));
     expect(screen.queryByRole("button", { name: "Without a mentor" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "My own plan" })).toBeInTheDocument();
   });

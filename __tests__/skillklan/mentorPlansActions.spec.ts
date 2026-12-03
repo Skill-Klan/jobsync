@@ -101,7 +101,8 @@ afterAll(async () => {
 describe("a list of students", () => {
   it("is the backend's answer for the signed-in viewer's cabinet id", async () => {
     const result = await getEntryStudents(mentorEntry);
-    expect(result).toEqual({ success: true, data: { students: [{ userId: 1001, name: "Анна" }] } });
+    // D150: each with how many homeworks wait for review (none here)
+    expect(result).toEqual({ success: true, data: { students: [{ userId: 1001, name: "Анна", pending: 0 }] } });
     expect(ctx.students).toHaveBeenCalledWith(42, 1004);
 
     expect(await getEntryStudents(NONE)).toMatchObject({ success: true, data: { students: [{ userId: 1002 }] } });
