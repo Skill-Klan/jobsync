@@ -92,9 +92,10 @@ A test proves the code does the **right** thing — not that it does what it doe
   render path or a session callback.
 - `/signup` and password sign-in are upstream code switched off in production builds; the only way in is
   the cabinet's one-time code (`src/app/auth/cabinet/route.ts`). Don't switch them back on.
-- **Feature switches** (`src/skillklan/features.ts`): Automations, Activities and the Library are **off**.
-  Off means hidden from menus **and** refused by every server action that changes that area — a new action
-  there must check its switch too.
+- **Feature switches** (`src/skillklan/features.ts`): most parts are **off** by default — the list and the
+  defaults are in [`docs/feature-switches.md`](docs/feature-switches.md); what production has on, only the
+  admin's «Функції» page knows. Off means hidden from menus **and** refused by every server action that changes
+  that area — a new action there must check its switch too.
 - `.claude/` in a clone may hold other checkouts (agent worktrees): vitest, eslint and tsc exclude it.
 
 ## More
@@ -103,8 +104,10 @@ A test proves the code does the **right** thing — not that it does what it doe
   changing one is the owner's call.
 - [`docs/glossary.md`](docs/glossary.md) — how the interface is translated.
 - [`docs/contracts/`](docs/contracts/README.md) — every contract with the backend, and how to ask for a new one.
+- [`docs/`](docs/README.md) — one page per SkillKlan feature: switches, shared documents, interview recordings,
+  onboarding, backups.
 - `.claude/rules/` — rules that load when you work in their folders: integration, database, AI, automations,
-  translations, tests.
+  translations, tests, SkillKlan features (switches, plans, documents, recordings, onboarding).
 
 <!-- sk-sdlc:begin v1 — generated from the SkillKlan knowledge base (_meta/sdlc/repo-layer); edit it there -->
 ## SkillKlan development process: Jira issue + knowledge base (required)
