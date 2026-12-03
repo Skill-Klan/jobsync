@@ -118,7 +118,7 @@ Only decisions that matter for code are listed.
 | D146 | **The student may still edit after handing in; the mentor sees «змінено після здачі»** (2026-12-03: «Так, ментор бачить дату правки»). |
 | D147 | **A student without a mentor adds the document but cannot hand it in** (2026-12-03: «Додати — так, здати — ні»); a hint says no mentor is assigned yet. |
 | D148 | **The admin and the QA moderator see the tags only** (2026-12-03: «Лише теги зараз»); opening the work comes with their view of documents (D121). |
-| D149 | **A homework's document opens right under the homework in the plan** (2026-12-03: «реалізуй відкривання документу відразу в поточному вікні і можливіть згортати відображення і розгортати» → «Під ДЗ прямо в плані»): «Відкрити документ» shows the editor with its comments there, «Згорнути» hides it; for the student and the mentor; one at a time; «На всю сторінку» keeps the document's own page. |
+| D149 | **A homework's document opens right under the homework in the plan** (2026-12-03: «реалізуй відкривання документу відразу в поточному вікні і можливіть згортати відображення і розгортати» → «Під ДЗ прямо в плані»): «Відкрити документ» shows the editor with its comments there, «Згорнути» hides it; for the student and the mentor; one at a time; no «На всю сторінку» link (2026-12-03, after looking at it: «прибери На всю сторінку»). |
 
 ## Engineering
 

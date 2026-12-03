@@ -46,8 +46,8 @@ decisions D119–D126 in [decisions.md](./decisions.md)). Behind the `documents`
   and when). Both the «Навчальний план» and the «Документи» switches must be on; with «Документи» off the plan shows no
   homework part. Taking a plan back keeps the document, without its homework; its hand-ins go with the plan.
 - The document opens right under the homework (D149): «Відкрити документ» shows the editor with its comments in the
-  plan, «Згорнути» hides it; one at a time; «Додати документ» opens the new one there too; «На всю сторінку» is its own
-  page. What the editor needs is asked with the document's own access (`openHomeworkDocument`): the student and an
+  plan, «Згорнути» hides it; one at a time; «Додати документ» opens the new one there too; no link to another page
+  under the homework (the document's own page stays in «Документи»). What the editor needs is asked with the document's own access (`openHomeworkDocument`): the student and an
   attached mentor — not the admin.
 - `src/actions/plan-homework.actions.ts`, `src/skillklan/plans/homework.ts`, `src/components/plans/HomeworkBar.tsx`.
   Tests: `__tests__/skillklan/planHomeworkDocuments.spec.ts`, `planHomeworkUi.spec.tsx`, `planHomeworkMigration.spec.ts`.

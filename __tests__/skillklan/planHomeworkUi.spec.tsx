@@ -1,7 +1,7 @@
 // Requirement — owner 2026-12-03 (D141–D148), as the study plan shows a homework:
 //   · the student: no document — «Додати документ», which starts it (D149: and
 //     opens it in place — planHomeworkInlineUi.spec); a document — its tag, «Відкрити
-//     документ» and «На всю сторінку»; «Здати завдання» asks first,
+//     документ»; «Здати завдання» asks first,
 //     then the tag is «На перевірці» and the button is gone (D143);
 //   · a student whose document has no mentor sees no «Здати завдання», but
 //     «Ментора ще не призначено» (D147);
@@ -72,7 +72,6 @@ describe("a homework in the student's own plan", () => {
     const box = await openTopic();
     expect(within(box).getByText("Є робота")).toBeInTheDocument();
     expect(within(box).getByRole("button", { name: "Відкрити документ" })).toBeInTheDocument();
-    expect(within(box).getByRole("link", { name: /На всю сторінку/ })).toHaveAttribute("href", "/dashboard/documents/doc-1");
     await userEvent.click(within(box).getByRole("button", { name: "Здати завдання" }));
     expect(homework.submitHomework).not.toHaveBeenCalled();
     await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Здати завдання" }));

@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useTransition } from "react";
-import Link from "next/link";
-import { ChevronUp, ExternalLink, FilePlus2, FileText } from "lucide-react";
+import { ChevronUp, FilePlus2, FileText } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +27,7 @@ import DocumentEditor from "@/components/documents/DocumentEditor";
 // document accepts it or sends it back. What may be done is the server's answer
 // (`canSubmit`, `canReview`); every action is checked again there.
 // D149: the document opens right here, under the homework — «Відкрити документ»
-// / «Згорнути»; one at a time in the plan; «На всю сторінку» is its own page.
+// / «Згорнути»; one at a time in the plan; no link to another page (owner).
 
 type ActionResult = { success: true } | { success: false; message: string };
 
@@ -170,13 +169,6 @@ export default function HomeworkBar({
               {t(expanded ? "homework.collapse" : "homework.openDocument")}
             </Button>
           )}
-          <Link
-            href={`/dashboard/documents/${hw.documentId}`}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
-          >
-            <ExternalLink className="h-3 w-3" aria-hidden />
-            {t("homework.fullPage")}
-          </Link>
         </>
       ) : (
         hw.state !== "none" && !writer.start && <span className="text-xs text-muted-foreground">{t("homework.noAccess")}</span>

@@ -6,7 +6,7 @@
 //     «Згорнути» hides it again;
 //   · one document open at a time: opening another closes the first;
 //   · «Додати документ» starts the document and opens it in place (no other page);
-//   · «На всю сторінку» still leads to the document's own page;
+//   · no «На всю сторінку» under the homework (owner, after looking at it: «прибери На всю сторінку»);
 //   · the admin and the QA moderator have nothing to open (D148);
 //   · a refusal says why and opens nothing.
 import { render, screen, within } from "@testing-library/react";
@@ -109,10 +109,12 @@ describe("D149 — the document opens right under the homework", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("«На всю сторінку» still leads to the document's own page", async () => {
+  it("no «На всю сторінку»: nothing under the homework leads to another page (paired: «Відкрити документ» is there)", async () => {
     render(<PlanView plans={planOf(homeworkNode("hw", hwView({ documentId: "doc-1" })))} />);
     await openTopic();
-    expect(within(box("hw")).getByRole("link", { name: /На всю сторінку/ })).toHaveAttribute("href", "/dashboard/documents/doc-1");
+    expect(within(box("hw")).getByRole("button", { name: "Відкрити документ" })).toBeInTheDocument();
+    expect(within(box("hw")).queryByText(/На всю сторінку/)).not.toBeInTheDocument();
+    expect(within(box("hw")).queryAllByRole("link").map((a) => a.getAttribute("href"))).not.toContain("/dashboard/documents/doc-1");
   });
 
   it("the mentor opens it in place too, as the mentor", async () => {
