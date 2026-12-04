@@ -123,6 +123,12 @@ Only decisions that matter for code are listed.
 | D151 | **A mentor sees their students and the first plan at once** (2026-12-03: «при вході на навчальні плани для ментора, відразу відображай список стужентів для вибору» → «Список і план першого»): «Мої студенти» load with no click and the first student's plan opens; the list goes from most homeworks waiting to none, equal counts in the backend's order. |
 | D152 | **Tables first, then BPMN** (2026-12-04, asked «чи є можливість малювати схеми як роблять бізнес аналітики і створювати різні таблиці?» → «Таблиці, далі BPMN»): a text document gets tables in its own PR; BPMN (D122) comes after. Mermaid and a free-form board stay in the requirements for later. |
 | D153 | **The four TipTap table packages are approved** (2026-12-04: «Так, додати»): `@tiptap/extension-table`, `-table-row`, `-table-cell`, `-table-header`, 2.27.3 like the rest of TipTap, MIT, no dependencies of their own (D87). |
+| D154 | **A BPMN diagram is a kind of shared document** (2026-12-04, «Окремий вид документа»): «Новий документ» offers «Текст» or «Схема BPMN»; the diagram opens full width with the palette, in the same list, under the same access (D120–D126). |
+| D155 | **The first BPMN release has no comments** (2026-12-04, «Без коментарів»): create, edit with the pencil (D122), others see it live, download BPMN XML and PNG, open a `.bpmn` file; mentor comments on elements come later. |
+| D156 | **The pencil comes free after 5 minutes without an edit** (2026-12-04, «Через 5 хвилин»); a closed tab or a lost connection — in about a minute. |
+| D157 | **`bpmn-js` 18.33.1 is approved** (2026-12-04, «Так, додати»; D87): 18 dependencies, MIT / Apache-2.0 / ISC, no install scripts; the bpmn.io logo stays visible (its licence). |
+| D158 | **«Попросити правку» — the holder decides** (2026-12-04, «Той вирішує»): the holder sees who asks and «Віддати»; otherwise D156; nobody takes the pencil from its holder. |
+| D159 | **Homework documents stay text** (2026-12-04, «Ні, поки лише текст»): «Додати документ» under a homework starts a text, as now. |
 
 ## Engineering
 

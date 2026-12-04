@@ -1,5 +1,5 @@
 import { documentHub } from "@/skillklan/documents/server";
-import { DocumentTooLargeError, InvalidUpdateError, type Subscriber } from "@/skillklan/documents/hub";
+import { DocumentTooLargeError, InvalidUpdateError, NotHolderError, type Subscriber } from "@/skillklan/documents/hub";
 import { isCrossSite, openDocument } from "@/skillklan/documents/session";
 import {
   MAX_AWARENESS_BYTES,
@@ -13,7 +13,8 @@ import {
 // A route handler, not a server action: it has its own size limit and is
 // called many times a minute. JSON only — a cross-site page cannot send it
 // without a CORS preflight, which nothing here answers; the access is the
-// stream's, reused for up to GRANT_MS (session.ts).
+// stream's, reused for up to GRANT_MS (session.ts). In a BPMN schema only the
+// pencil's holder edits (D122): anyone else's edit — 409, and nothing changes.
 export const dynamic = "force-dynamic";
 
 const LIMIT = base64Length(MAX_UPDATE_BYTES) + base64Length(MAX_AWARENESS_BYTES) + 256;
@@ -54,10 +55,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const who: Subscriber = { key: `${opened.viewer.userId}:${clientId}`, clientId, name: opened.viewer.name };
   try {
-    if (update) await documentHub.applyUpdate(id, who, update);
+    if (update) await documentHub.applyUpdate(id, who, update, { pencil: opened.kind === "bpmn" });
     if (awareness) await documentHub.applyAwareness(id, who, awareness);
   } catch (error) {
     if (error instanceof DocumentTooLargeError) return status(413);
+    if (error instanceof NotHolderError) return status(409);
     if (error instanceof InvalidUpdateError) return status(400);
     console.error("[documents] update failed", id);
     return status(500);

@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { getViewerMentor, listStudentMentors, type Mentor, type MentorStudent } from "@/skillklan/cabinetApi";
 import { recheckCabinetAccess } from "@/skillklan/accessRecheck";
 import { loadEntryStudents, sharedAnswer } from "@/skillklan/mentorPlans";
+import { parseKind, type DocumentKind } from "./protocol";
 
 // Who may open a shared document (owner 2026-12-02, D120–D126; stage 1):
 //   · the student it belongs to — while the backend still lets them in;
@@ -50,16 +51,18 @@ export async function documentRole(viewer: number, doc: DocumentRow): Promise<Do
   return students?.some((s) => s.userId === doc.studentCabinetId) ? "mentor" : null;
 }
 
-export async function findDocument(id: unknown): Promise<(DocumentRow & { title: string }) | null> {
+export async function findDocument(id: unknown): Promise<(DocumentRow & { title: string; kind: DocumentKind }) | null> {
   if (typeof id !== "string" || id.length === 0 || id.length > 64) return null;
   const row = await prisma.sharedDocument.findUnique({
     where: { id },
-    select: { id: true, title: true, studentCabinetId: true, mentors: { select: { mentorCabinetId: true } } },
+    select: { id: true, title: true, kind: true, studentCabinetId: true, mentors: { select: { mentorCabinetId: true } } },
   });
   if (!row) return null;
   return {
     id: row.id,
     title: row.title,
+    // A kind this version does not know is opened as a text — never as a schema.
+    kind: parseKind(row.kind) ?? "text",
     studentCabinetId: row.studentCabinetId,
     mentors: row.mentors.map((m) => m.mentorCabinetId),
   };

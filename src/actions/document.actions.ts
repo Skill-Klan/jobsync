@@ -5,7 +5,7 @@ import { getTranslations } from "@/i18n/server";
 import { isFeatureOff } from "@/skillklan/featureFlags";
 import { myStudents, studentMentors } from "@/skillklan/documents/access";
 import { currentViewer, openDocument } from "@/skillklan/documents/session";
-import { TITLE_MAX } from "@/skillklan/documents/protocol";
+import { TITLE_MAX, parseKind, type DocumentKind } from "@/skillklan/documents/protocol";
 
 // Shared documents (owner 2026-12-02, D119–D129). A document belongs to one
 // student and is attached to ALL of the student's current mentors — the
@@ -27,13 +27,16 @@ function cleanTitle(raw: unknown): string | null {
   return title.length >= 1 && title.length <= TITLE_MAX ? title : null;
 }
 
-export async function createDocument(studentId: unknown, rawTitle: unknown): Promise<Result<{ id: string }>> {
+// `kind` — «Текст» or «Схема BPMN» (D154); none — a text.
+export async function createDocument(studentId: unknown, rawTitle: unknown, rawKind?: unknown): Promise<Result<{ id: string }>> {
   const t = await getTranslations("documents");
   if (await isFeatureOff("documents")) return { success: false, message: t("errors.unavailable") };
   const viewer = await currentViewer();
   if (!viewer) return { success: false, message: t("errors.signedOut") };
   const title = cleanTitle(rawTitle);
   if (!title) return { success: false, message: t("errors.invalidTitle", { max: TITLE_MAX }) };
+  const kind = parseKind(rawKind);
+  if (!kind) return { success: false, message: t("errors.invalidKind") };
   if (!Number.isSafeInteger(studentId) || (studentId as number) <= 0) {
     return { success: false, message: t("errors.notYourStudent") };
   }
@@ -45,26 +48,29 @@ export async function createDocument(studentId: unknown, rawTitle: unknown): Pro
   // The creator is the student's mentor by the list above; kept even if the two
   // answers disagree for a moment.
   const attach = new Set([viewer.cabinetId, ...mentors.map((m) => m.mentorId)]);
-  return save(t, title, studentId as number, viewer.cabinetId, attach);
+  return save(t, title, kind, studentId as number, viewer.cabinetId, attach);
 }
 
 // A student starts their own document (D120); attached to their mentors, if any.
-export async function createOwnDocument(rawTitle: unknown): Promise<Result<{ id: string }>> {
+export async function createOwnDocument(rawTitle: unknown, rawKind?: unknown): Promise<Result<{ id: string }>> {
   const t = await getTranslations("documents");
   if (await isFeatureOff("documents")) return { success: false, message: t("errors.unavailable") };
   const viewer = await currentViewer();
   if (!viewer) return { success: false, message: t("errors.signedOut") };
   const title = cleanTitle(rawTitle);
   if (!title) return { success: false, message: t("errors.invalidTitle", { max: TITLE_MAX }) };
+  const kind = parseKind(rawKind);
+  if (!kind) return { success: false, message: t("errors.invalidKind") };
   const mentors = await studentMentors(viewer.cabinetId, viewer.cabinetId);
   if (!mentors) return { success: false, message: t("errors.mentorsFailed") };
   const attach = new Set(mentors.map((m) => m.mentorId).filter((id) => id !== viewer.cabinetId));
-  return save(t, title, viewer.cabinetId, viewer.cabinetId, attach);
+  return save(t, title, kind, viewer.cabinetId, viewer.cabinetId, attach);
 }
 
 async function save(
   t: Awaited<ReturnType<typeof getTranslations<"documents">>>,
   title: string,
+  kind: DocumentKind,
   studentCabinetId: number,
   createdByCabinetId: number,
   mentors: Set<number>,
@@ -73,6 +79,7 @@ async function save(
     const doc = await prisma.sharedDocument.create({
       data: {
         title,
+        kind,
         studentCabinetId,
         createdByCabinetId,
         mentors: { create: [...mentors].map((mentorCabinetId) => ({ mentorCabinetId })) },

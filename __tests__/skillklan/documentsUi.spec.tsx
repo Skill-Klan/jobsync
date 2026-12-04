@@ -83,7 +83,7 @@ describe("the list, in Ukrainian", () => {
         overview={{
           own: [],
           students: [
-            { userId: 1001, name: "Анна Коваль", documents: [{ id: "d1", title: "Вимоги до застосунку", updatedAt: when }] },
+            { userId: 1001, name: "Анна Коваль", documents: [{ id: "d1", title: "Вимоги до застосунку", kind: "text", updatedAt: when }] },
             { userId: 1002, name: "Богдан Мельник", documents: [] },
           ],
         }}
@@ -115,7 +115,8 @@ describe("the list, in Ukrainian", () => {
     expect(within(dialog).getByText("Для студента: Богдан Мельник")).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText("Назва"), "Глосарій");
     await userEvent.click(within(dialog).getByRole("button", { name: "Створити" }));
-    expect(actions.create).toHaveBeenCalledWith(1002, "Глосарій");
+    // D154: the kind is said — a text unless «Схема BPMN» is chosen
+    expect(actions.create).toHaveBeenCalledWith(1002, "Глосарій", "text");
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/documents/new-doc"));
   });
 
@@ -127,7 +128,7 @@ describe("the list, in Ukrainian", () => {
     expect(within(dialog).getByText("Документ бачитимете ви і ваші ментори.")).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText("Назва"), "Мій BRD");
     await userEvent.click(within(dialog).getByRole("button", { name: "Створити" }));
-    expect(actions.createOwn).toHaveBeenCalledWith("Мій BRD");
+    expect(actions.createOwn).toHaveBeenCalledWith("Мій BRD", "text");
     expect(actions.create).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/documents/own-doc"));
   });
@@ -139,7 +140,7 @@ describe("the list, in Ukrainian", () => {
     const { unmount: u2 } = render(<DocumentsOverview overview={{ own: [], students: null }} />);
     expect(screen.getByText(/Документів поки немає/)).toBeInTheDocument();
     u2();
-    render(<DocumentsOverview overview={{ own: [{ id: "d2", title: "Мій BRD", updatedAt: when }], students: null }} />);
+    render(<DocumentsOverview overview={{ own: [{ id: "d2", title: "Мій BRD", kind: "text", updatedAt: when }], students: null }} />);
     expect(screen.getByRole("link", { name: /Мій BRD/ })).toHaveAttribute("href", "/dashboard/documents/d2");
   });
 });

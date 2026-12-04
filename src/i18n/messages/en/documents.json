@@ -21,7 +21,8 @@
     "label": "Title",
     "placeholder": "For example, “Delivery app requirements”",
     "submit": "Create",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "kind": "What to create"
   },
   "editor": {
     "back": "Back to documents",
@@ -77,7 +78,8 @@
     "mentorsFailed": "Could not check your mentors. Try again later.",
     "invalidTitle": "The title must be 1 to {max} characters.",
     "notFound": "Document not found.",
-    "saveFailed": "Could not save. Try again."
+    "saveFailed": "Could not save. Try again.",
+    "invalidKind": "Unknown kind of document."
   },
   "comments": {
     "title": "Comments",
@@ -99,7 +101,34 @@
     "errors": {
       "invalidBody": "A comment must be 1 to {max} characters.",
       "notFound": "Comment not found — it may have been deleted.",
-      "mentorOnly": "Only the mentor marks a comment resolved."
+      "mentorOnly": "Only the mentor marks a comment resolved.",
+      "notOnSchema": "Comments on a BPMN schema come in a later release."
     }
+  },
+  "kind": {
+    "text": "Text",
+    "bpmn": "BPMN diagram"
+  },
+  "bpmn": {
+    "pencil": {
+      "free": "Nobody is editing the diagram.",
+      "mine": "You are editing the diagram.",
+      "other": "{name} is editing now.",
+      "asks": "{name} asks to edit.",
+      "asked": "Request sent — {name} decides.",
+      "take": "Edit",
+      "release": "Finish editing",
+      "request": "Ask to edit",
+      "give": "Hand over"
+    },
+    "exportXml": "Download BPMN",
+    "exportPng": "Download PNG",
+    "importFile": "Open a .bpmn file",
+    "importFailed": "The file does not look like a BPMN diagram.",
+    "tooLarge": "The file is too large — up to {max} KB.",
+    "renderFailed": "The diagram could not be shown.",
+    "loading": "Loading the diagram…",
+    "phone": "Editing a diagram is easier on a computer.",
+    "empty": "The diagram is empty. Press «Edit» to start."
   }
 }

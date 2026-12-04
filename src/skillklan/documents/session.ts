@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { isFeatureOff } from "@/skillklan/featureFlags";
 import { type DocumentRole, documentRole, findDocument } from "./access";
-import { STREAM_MAX_MS } from "./protocol";
+import { STREAM_MAX_MS, type DocumentKind } from "./protocol";
 
 // The person behind a request to a shared document, and whether they may have
 // it. The stream asks the backend afresh each time it opens (every
@@ -14,7 +14,7 @@ import { STREAM_MAX_MS } from "./protocol";
 export type DocumentViewer = { userId: string; cabinetId: number; name: string };
 
 export type OpenedDocument =
-  | { ok: true; viewer: DocumentViewer; role: DocumentRole; title: string; studentCabinetId: number }
+  | { ok: true; viewer: DocumentViewer; role: DocumentRole; title: string; kind: DocumentKind; studentCabinetId: number }
   | { ok: false; status: 401 | 404 };
 
 export const GRANT_MS = STREAM_MAX_MS;
@@ -57,7 +57,7 @@ export async function openDocument(id: unknown, { fresh }: { fresh: boolean }): 
     else grants.delete(key);
   }
   if (!role) return { ok: false, status: 404 };
-  return { ok: true, viewer, role, title: doc.title, studentCabinetId: doc.studentCabinetId };
+  return { ok: true, viewer, role, title: doc.title, kind: doc.kind, studentCabinetId: doc.studentCabinetId };
 }
 
 // A request from a page of another site (app. and jobs. are one site for the
