@@ -9,7 +9,9 @@ import { isMentor, myStudents } from "./access";
 // A person can be both (a mentor who studies). Fail closed: the students' list
 // that could not be loaded is said so, and no student's documents are shown.
 
-export type DocumentSummary = { id: string; title: string; updatedAt: Date };
+import { parseKind, type DocumentKind } from "./protocol";
+
+export type DocumentSummary = { id: string; title: string; kind: DocumentKind; updatedAt: Date };
 export type StudentDocuments = { userId: number; name: string; documents: DocumentSummary[] };
 
 export type DocumentsOverview = {
@@ -18,7 +20,13 @@ export type DocumentsOverview = {
   students: StudentDocuments[] | "failed" | null;
 };
 
-const summary = { id: true, title: true, updatedAt: true } as const;
+const summary = { id: true, title: true, kind: true, updatedAt: true } as const;
+const asSummary = (r: { id: string; title: string; kind: string; updatedAt: Date }): DocumentSummary => ({
+  id: r.id,
+  title: r.title,
+  kind: parseKind(r.kind) ?? "text",
+  updatedAt: r.updatedAt,
+});
 
 export async function loadDocumentsOverview(viewer: number): Promise<DocumentsOverview> {
   const [own, mentor] = await Promise.all([
@@ -29,9 +37,10 @@ export async function loadDocumentsOverview(viewer: number): Promise<DocumentsOv
     }),
     isMentor(viewer),
   ]);
-  if (!mentor) return { own, students: null };
+  const mine = own.map(asSummary);
+  if (!mentor) return { own: mine, students: null };
   const list = await myStudents(viewer);
-  if (!list) return { own, students: "failed" };
+  if (!list) return { own: mine, students: "failed" };
   const ids = list.map((s) => s.userId);
   const rows = ids.length
     ? await prisma.sharedDocument.findMany({
@@ -41,13 +50,13 @@ export async function loadDocumentsOverview(viewer: number): Promise<DocumentsOv
       })
     : [];
   return {
-    own,
+    own: mine,
     students: list.map((s) => ({
       userId: s.userId,
       name: s.name,
       documents: rows
         .filter((r) => r.studentCabinetId === s.userId)
-        .map(({ id, title, updatedAt }) => ({ id, title, updatedAt })),
+        .map(asSummary),
     })),
   };
 }

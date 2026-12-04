@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import DocumentEditor from "@/components/documents/DocumentEditor";
+import BpmnEditor from "@/components/documents/BpmnEditor";
 import { myStudents } from "@/skillklan/documents/access";
 import { openDocument } from "@/skillklan/documents/session";
 import { getTranslations } from "@/i18n/server";
@@ -22,9 +23,11 @@ async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
     const students = await myStudents(opened.viewer.cabinetId);
     studentName = students?.find((s) => s.userId === opened.studentCabinetId)?.name || null;
   }
+  // A BPMN schema (D154) — its own editor with the pencil (D122).
+  const Editor = opened.kind === "bpmn" ? BpmnEditor : DocumentEditor;
   return (
     <div className="col-span-3">
-      <DocumentEditor
+      <Editor
         id={id}
         title={opened.title}
         userName={opened.viewer.name}

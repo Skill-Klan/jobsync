@@ -62,6 +62,11 @@ export class DocumentSync {
   // Called when the document's comments changed (another participant, or a
   // reconnect that may have missed the signal): the panel loads them again.
   onComments: (() => void) | null = null;
+  // A BPMN schema (D122): who holds the pencil, at once and on every change.
+  onPencil: ((pencil: NonNullable<SyncMessage["pencil"]>) => void) | null = null;
+  // An edit the server refused because the pencil is not this tab's (409): the
+  // tab's copy now differs from the server's — the caller starts it again.
+  onRejected: (() => void) | null = null;
 
   constructor(
     private readonly docId: string,
@@ -112,6 +117,13 @@ export class DocumentSync {
       if (update) Y.applyUpdate(this.doc, update, REMOTE_ORIGIN);
     });
     source.addEventListener("comments", () => this.onComments?.());
+    source.addEventListener("pencil", (event) => {
+      try {
+        this.onPencil?.(JSON.parse(event.data));
+      } catch {
+        // a malformed message changes nothing
+      }
+    });
     source.addEventListener("awareness", (event) => {
       const update = fromBase64(event.data);
       if (update) applyAwarenessUpdate(this.awareness, update, REMOTE_ORIGIN);
@@ -158,12 +170,13 @@ export class DocumentSync {
     // What this tab has and the server does not: edits made while offline, or
     // lost when the server restarted before saving them.
     const missing = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVectorFromUpdate(state));
-    if (!isEmptyUpdate(missing)) this.queue.push(missing);
+    if (!isEmptyUpdate(missing) && addsToServer(missing, state)) this.queue.push(missing);
     // The server forgot this tab's cursor when the previous stream ended.
     this.awarenessPending = this.awareness.getLocalState() !== null;
     this.retryMs = 0;
     this.set({ synced: true, status: this.queue.length ? "saving" : "saved" });
     this.flushSoon(0);
+    if (message.pencil) this.onPencil?.(message.pencil);
     // A signal sent while the stream was closed is lost; ask again.
     this.onComments?.();
   }
@@ -228,6 +241,15 @@ export class DocumentSync {
       else if (!this.isClosed()) this.set({ status: "saved" });
       return;
     }
+    if (status === 409) {
+      // Not this tab's pencil (D122): the edit will never be taken — dropped,
+      // and the tab starts again from the server's copy.
+      this.queue = [];
+      this.retryMs = 0;
+      if (!this.isClosed()) this.set({ status: "saved" });
+      this.onRejected?.();
+      return;
+    }
     // Not sent: back to the front of the queue, in order.
     if (update) this.queue.unshift(update);
     if (sendAwareness) this.awarenessPending = true;
@@ -242,4 +264,26 @@ export class DocumentSync {
     this.retryMs = Math.min(RETRY_MAX_MS, Math.max(1000, this.retryMs * 2));
     this.flushSoon(this.retryMs);
   }
+}
+
+// Whether `missing` holds anything the server's `state` lacks. Yjs puts the whole
+// delete set into every diff, deletions the server already has included: sent back,
+// they change nothing in a text, but in a BPMN schema they are an edit from someone
+// without the pencil — refused (D122), and the tab would start again forever.
+function addsToServer(missing: Uint8Array, state: Uint8Array): boolean {
+  const { structs, ds } = Y.decodeUpdate(missing);
+  if (structs.length > 0) return true;
+  const known = Y.decodeUpdate(state).ds.clients;
+  for (const [client, items] of ds.clients) {
+    const have = [...(known.get(client) ?? [])].sort((a, b) => a.clock - b.clock);
+    for (const { clock, len } of items) {
+      let at = clock;
+      for (const h of have) {
+        if (h.clock <= at && h.clock + h.len > at) at = h.clock + h.len;
+        if (at >= clock + len) break;
+      }
+      if (at < clock + len) return true;
+    }
+  }
+  return false;
 }

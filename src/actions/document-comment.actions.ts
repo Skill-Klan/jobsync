@@ -62,6 +62,8 @@ export async function startCommentThread(
   const t = await getTranslations("documents");
   const opened = await open(documentId);
   if (!opened.ok) return { success: false, message: opened.message };
+  // D155: no comments on a BPMN schema in its first release.
+  if (opened.doc.kind !== "text") return { success: false, message: t("comments.errors.notOnSchema") };
   const body = cleanBody(rawBody);
   if (!body) return { success: false, message: t("comments.errors.invalidBody", { max: COMMENT_MAX }) };
   if (typeof id !== "string" || !COMMENT_ID.test(id)) return { success: false, message: t("errors.saveFailed") };

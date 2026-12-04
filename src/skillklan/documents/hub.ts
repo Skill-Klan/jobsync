@@ -28,7 +28,9 @@ export type HubEvent =
   | { type: "awareness"; data: Uint8Array }
   // The comments of the document changed (stored in the database, not in the
   // Y.Doc): the browsers load them again.
-  | { type: "comments" };
+  | { type: "comments" }
+  // Who holds the pencil of a schema, and who asks for it, changed.
+  | { type: "pencil"; pencil: PencilState };
 export type Listener = (event: HubEvent) => void;
 
 // A person in one browser tab: `${userId}:${clientId}`.
@@ -56,11 +58,38 @@ type Room = {
   saveTimer: ReturnType<typeof setTimeout> | null;
   unloadTimer: ReturnType<typeof setTimeout> | null;
   saving: Promise<void>;
+  pencil: PencilState;
+  pencilIdle: ReturnType<typeof setTimeout> | null;
+  // A holder's or an asker's stream ended: they are forgotten unless it comes back.
+  goneTimers: Map<string, ReturnType<typeof setTimeout>>;
 };
 
 export type DocumentHub = ReturnType<typeof createDocumentHub>;
 
 export class DocumentTooLargeError extends Error {}
+export class NotHolderError extends Error {}
+
+// A BPMN schema (D122, D154–D158) is edited by one tab at a time — whoever holds
+// the «pencil». The hub keeps it in memory with the room: who holds it, who asks
+// for it. Free again after PENCIL_IDLE_MS with no edit by its holder (D156), or
+// PENCIL_GONE_MS after the holder's stream ended and did not come back (a stream
+// reopens every few minutes on purpose, within a second).
+export const PENCIL_IDLE_MS = 5 * 60 * 1000;
+export const PENCIL_GONE_MS = 60 * 1000;
+
+type PencilPerson = { key: string; name: string };
+export type PencilState = { holder: PencilPerson | null; request: PencilPerson | null };
+// What a browser is told: names, and whether it is this tab — never the keys.
+export type PencilView = { holder: string | null; mine: boolean; request: string | null; requestMine: boolean };
+
+export function pencilView(state: PencilState, key: string): PencilView {
+  return {
+    holder: state.holder?.name ?? null,
+    mine: state.holder?.key === key,
+    request: state.request?.name ?? null,
+    requestMine: state.request?.key === key,
+  };
+}
 export class InvalidUpdateError extends Error {}
 
 export function createDocumentHub(store: DocumentStore) {
@@ -95,6 +124,9 @@ export function createDocumentHub(store: DocumentStore) {
       saveTimer: null,
       unloadTimer: null,
       saving: Promise.resolve(),
+      pencil: { holder: null, request: null },
+      pencilIdle: null,
+      goneTimers: new Map(),
     };
     doc.on("update", (update: Uint8Array, origin: unknown) => {
       broadcast(room, { type: "update", data: update }, origin);
@@ -164,9 +196,48 @@ export function createDocumentHub(store: DocumentStore) {
     if (room.listeners.size > 0) return;
     await save(room);
     if (room.listeners.size > 0 || room.dirty) return;
+    stopPencilTimers(room);
     room.awareness.destroy();
     room.doc.destroy();
     rooms.delete(room.id);
+  }
+
+  function pencilChanged(room: Room) {
+    const pencil = { holder: room.pencil.holder, request: room.pencil.request };
+    broadcast(room, { type: "pencil", pencil }, null);
+  }
+
+  function setHolder(room: Room, holder: PencilPerson | null) {
+    if (room.pencilIdle) clearTimeout(room.pencilIdle);
+    room.pencilIdle = null;
+    room.pencil = { holder, request: holder && room.pencil.request?.key !== holder.key ? room.pencil.request : null };
+    if (!holder) room.pencil.request = null;
+    if (holder) restartIdle(room);
+    pencilChanged(room);
+  }
+
+  function restartIdle(room: Room) {
+    if (room.pencilIdle) clearTimeout(room.pencilIdle);
+    room.pencilIdle = setTimeout(() => {
+      room.pencilIdle = null;
+      if (room.pencil.holder) setHolder(room, null);
+    }, PENCIL_IDLE_MS);
+  }
+
+  // A free pencil — or the same person's own from a tab that is gone (a reload):
+  // taken back at once; anyone else waits (D158). A key is `${userId}:${clientId}`.
+  function mayTake(room: Room, who: Subscriber): boolean {
+    const holder = room.pencil.holder;
+    if (!holder) return true;
+    const samePerson = holder.key.split(":")[0] === who.key.split(":")[0];
+    return samePerson && !room.listeners.has(holder.key);
+  }
+
+  function stopPencilTimers(room: Room) {
+    if (room.pencilIdle) clearTimeout(room.pencilIdle);
+    room.pencilIdle = null;
+    for (const timer of room.goneTimers.values()) clearTimeout(timer);
+    room.goneTimers.clear();
   }
 
   // A subscriber's cursor and name: only for their own client id, with the
@@ -202,11 +273,15 @@ export function createDocumentHub(store: DocumentStore) {
     async subscribe(id: string, who: Subscriber, listener: Listener) {
       const room = await openRoom(id);
       room.listeners.set(who.key, listener);
+      const gone = room.goneTimers.get(who.key);
+      if (gone) clearTimeout(gone);
+      room.goneTimers.delete(who.key);
       scheduleUnload(room);
       const present = [...room.awareness.getStates().keys()];
       return {
         state: Y.encodeStateAsUpdate(room.doc),
         awareness: encodeAwarenessUpdate(room.awareness, present),
+        pencil: { holder: room.pencil.holder, request: room.pencil.request } as PencilState,
       };
     },
 
@@ -218,13 +293,30 @@ export function createDocumentHub(store: DocumentStore) {
       const clients = room.clientsOf.get(who.key);
       room.clientsOf.delete(who.key);
       if (clients && clients.size > 0) removeAwarenessStates(room.awareness, [...clients], who.key);
+      if (room.pencil.holder?.key === who.key || room.pencil.request?.key === who.key) {
+        room.goneTimers.set(
+          who.key,
+          setTimeout(() => {
+            room.goneTimers.delete(who.key);
+            if (room.listeners.has(who.key)) return;
+            if (room.pencil.holder?.key === who.key) setHolder(room, null);
+            else if (room.pencil.request?.key === who.key) {
+              room.pencil = { ...room.pencil, request: null };
+              pencilChanged(room);
+            }
+          }, PENCIL_GONE_MS),
+        );
+      }
       scheduleUnload(room);
     },
 
     // An edit from a subscriber. Throws on a malformed update or a document
     // that is already too large.
-    async applyUpdate(id: string, who: Subscriber, update: Uint8Array) {
+    // `pencil` — a schema: only the pencil's holder edits (D122), and each edit
+    // starts the holder's 5 minutes again (D156).
+    async applyUpdate(id: string, who: Subscriber, update: Uint8Array, options: { pencil: boolean } = { pencil: false }) {
       const room = await openRoom(id);
+      if (options.pencil && room.pencil.holder?.key !== who.key) throw new NotHolderError(id);
       if (room.size + update.length > MAX_DOCUMENT_BYTES) {
         room.size = Y.encodeStateAsUpdate(room.doc).length;
         if (room.size + update.length > MAX_DOCUMENT_BYTES) throw new DocumentTooLargeError(id);
@@ -235,6 +327,7 @@ export function createDocumentHub(store: DocumentStore) {
         throw new InvalidUpdateError("malformed update");
       }
       room.size += update.length;
+      if (options.pencil) restartIdle(room);
       scheduleUnload(room);
     },
 
@@ -269,10 +362,53 @@ export function createDocumentHub(store: DocumentStore) {
         if (!room) continue;
         if (room.saveTimer) clearTimeout(room.saveTimer);
         if (room.unloadTimer) clearTimeout(room.unloadTimer);
+        stopPencilTimers(room);
         room.awareness.destroy();
         room.doc.destroy();
       }
       rooms.clear();
+    },
+
+    async pencil(id: string): Promise<PencilState> {
+      const room = await openRoom(id);
+      return { holder: room.pencil.holder, request: room.pencil.request };
+    },
+
+    // «Правити»: only a free pencil is taken — nobody takes it from its holder (D158).
+    async takePencil(id: string, who: Subscriber): Promise<boolean> {
+      const room = await openRoom(id);
+      if (room.pencil.holder?.key === who.key) return true;
+      if (!mayTake(room, who)) return false;
+      setHolder(room, { key: who.key, name: who.name });
+      return true;
+    },
+
+    // «Завершити правку» — by its holder only.
+    async releasePencil(id: string, who: Subscriber) {
+      const room = await openRoom(id);
+      if (room.pencil.holder?.key === who.key) setHolder(room, null);
+    },
+
+    // «Попросити правку»: the holder is told who asks (D158); a free pencil is
+    // simply taken instead.
+    async requestPencil(id: string, who: Subscriber) {
+      const room = await openRoom(id);
+      if (room.pencil.holder?.key !== who.key && mayTake(room, who)) {
+        setHolder(room, { key: who.key, name: who.name });
+        return;
+      }
+      if (!room.pencil.holder || room.pencil.holder.key === who.key || room.pencil.request?.key === who.key) return;
+      room.pencil = { ...room.pencil, request: { key: who.key, name: who.name } };
+      pencilChanged(room);
+    },
+
+    // «Віддати»: the holder hands the pencil to the one who asked — if they are
+    // still here; otherwise it is simply free.
+    async givePencil(id: string, who: Subscriber) {
+      const room = await openRoom(id);
+      if (room.pencil.holder?.key !== who.key) return;
+      const next = room.pencil.request && room.listeners.has(room.pencil.request.key) ? room.pencil.request : null;
+      setHolder(room, next);
     },
 
     isOpen(id: string) {

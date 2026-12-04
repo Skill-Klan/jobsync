@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ import { createDocument, createOwnDocument } from "@/actions/document.actions";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import { DATE_PATTERNS } from "@/i18n/dates";
 import { toastError } from "@/lib/toast";
-import { TITLE_MAX } from "@/skillklan/documents/protocol";
+import { DOCUMENT_KINDS, TITLE_MAX, type DocumentKind } from "@/skillklan/documents/protocol";
 import type { DocumentSummary, DocumentsOverview as Overview } from "@/skillklan/documents/list";
 
 // The «Документи» page (D119–D126, stage 1): a student's own documents, and for
@@ -35,8 +35,15 @@ function DocumentList({ documents }: { documents: DocumentSummary[] }) {
             href={`/dashboard/documents/${doc.id}`}
             className="flex items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2"
           >
-            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            {doc.kind === "bpmn" ? (
+              <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            ) : (
+              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            )}
             <span className="min-w-0 flex-1 truncate font-medium">{doc.title}</span>
+            {doc.kind === "bpmn" && (
+              <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{t("kind.bpmn")}</span>
+            )}
             <span className="shrink-0 text-sm text-muted-foreground">
               {t("updated", { date: formatDate(doc.updatedAt, DATE_PATTERNS.dateTime) })}
             </span>
@@ -54,17 +61,20 @@ function CreateDialog({ target, onClose }: { target: Target | null; onClose: () 
   const t = useTranslations("documents");
   const router = useRouter();
   const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<DocumentKind>("text");
   const [pending, startTransition] = useTransition();
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!target) return;
     startTransition(async () => {
-      const result = target.kind === "own" ? await createOwnDocument(title) : await createDocument(target.userId, title);
+      const result =
+        target.kind === "own" ? await createOwnDocument(title, kind) : await createDocument(target.userId, title, kind);
       if (!result.success) {
         toastError(result.message);
         return;
       }
       setTitle("");
+      setKind("text");
       onClose();
       router.push(`/dashboard/documents/${result.data.id}`);
     });
@@ -79,6 +89,18 @@ function CreateDialog({ target, onClose }: { target: Target | null; onClose: () 
               {target?.kind === "student" ? t("create.for", { name: target.name }) : t("create.own")}
             </DialogDescription>
           </DialogHeader>
+          {/* D154: a text written together, or a BPMN schema edited by one at a time. */}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t("create.kind")}</legend>
+            <div className="flex flex-wrap gap-4">
+              {DOCUMENT_KINDS.map((k) => (
+                <label key={k} className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="document-kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+                  {t(`kind.${k}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="space-y-2">
             <Label htmlFor="document-title">{t("create.label")}</Label>
             <Input

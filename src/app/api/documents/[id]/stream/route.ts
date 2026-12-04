@@ -1,5 +1,5 @@
 import { documentHub } from "@/skillklan/documents/server";
-import type { Listener, Subscriber } from "@/skillklan/documents/hub";
+import { pencilView, type Listener, type Subscriber } from "@/skillklan/documents/hub";
 import { isCrossSite, openDocument } from "@/skillklan/documents/session";
 import {
   HEARTBEAT_MS,
@@ -13,7 +13,9 @@ import {
 // Shared documents (D119–D126): the stream of one document for one browser tab
 // (Server-Sent Events, see protocol.ts). First the whole document and who is
 // in it («sync»), then the others' edits («update») and cursors («awareness»),
-// and «comments» when the comments changed (the browser loads them again).
+// and «comments» when the comments changed (the browser loads them again). A BPMN
+// schema also says who holds its pencil — in «sync» and as «pencil» on every
+// change (D122, D158) — by name, and whether it is this tab.
 // The access is checked afresh on every opening, and the stream ends after
 // STREAM_MAX_MS so the browser opens it — and the check — again. Refused →
 // an HTTP error, after which the browser's EventSource gives up.
@@ -50,8 +52,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           stop();
         }
       };
-      const listener: Listener = (event) =>
-        send(event.type === "comments" ? formatEvent("comments", "1") : formatEvent(event.type, toBase64(event.data)));
+      const listener: Listener = (event) => {
+        if (event.type === "comments") send(formatEvent("comments", "1"));
+        else if (event.type === "pencil") {
+          if (opened.kind === "bpmn") send(formatEvent("pencil", JSON.stringify(pencilView(event.pencil, who.key))));
+        } else send(formatEvent(event.type, toBase64(event.data)));
+      };
       const beat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
       const end = setTimeout(() => stop(), STREAM_MAX_MS);
       stop = () => {
@@ -71,7 +77,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       try {
         const first = await documentHub.subscribe(id, who, listener);
         send(`retry: ${STREAM_RETRY_MS}\n\n`);
-        send(formatEvent("sync", JSON.stringify({ state: toBase64(first.state), awareness: toBase64(first.awareness) })));
+        send(
+          formatEvent(
+            "sync",
+            JSON.stringify({
+              state: toBase64(first.state),
+              awareness: toBase64(first.awareness),
+              ...(opened.kind === "bpmn" ? { pencil: pencilView(first.pencil, who.key) } : {}),
+            }),
+          ),
+        );
       } catch {
         console.error("[documents] stream could not open", id);
         stop();

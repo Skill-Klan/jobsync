@@ -28,6 +28,27 @@ export const MAX_AWARENESS_BYTES = 4 * 1024;
 // far above any real requirements document.
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
+// What a shared document is (D154): a text written together, or a BPMN schema
+// edited by one person at a time (D122). A schema keeps its BPMN XML in the Y.Doc's
+// «schema» map, under «xml» — a map value is replaced whole, so the old XML is not
+// kept around as deleted text.
+export const DOCUMENT_KINDS = ["text", "bpmn"] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+export const BPMN_MAP = "schema";
+export const BPMN_XML = "xml";
+// A .bpmn file opened from disk: well above a real diagram, within one edit.
+export const BPMN_FILE_MAX_BYTES = 400 * 1024;
+
+// No kind given — a text, as before; anything else unknown — `null`.
+export function parseKind(raw: unknown): DocumentKind | null {
+  if (raw === undefined) return "text";
+  return (DOCUMENT_KINDS as readonly unknown[]).includes(raw) ? (raw as DocumentKind) : null;
+}
+
+// What a POST to the pencil may ask (D122, D158).
+export const PENCIL_ACTIONS = ["take", "release", "request", "give"] as const;
+export type PencilAction = (typeof PENCIL_ACTIONS)[number];
+
 // The title a mentor gives a document.
 export const TITLE_MAX = 200;
 
@@ -72,7 +93,12 @@ export function isEmptyUpdate(update: Uint8Array): boolean {
 }
 
 // What the stream sends.
-export type SyncMessage = { state: string; awareness: string };
+// `pencil` — a schema only: who holds it (names, and whether it is this tab).
+export type SyncMessage = {
+  state: string;
+  awareness: string;
+  pencil?: { holder: string | null; mine: boolean; request: string | null; requestMine: boolean };
+};
 
 // What a POST carries: an edit, a cursor/presence change, or both.
 export type ClientMessage = { client: number; update?: string; awareness?: string };

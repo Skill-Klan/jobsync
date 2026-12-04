@@ -124,7 +124,7 @@ export default function DocumentEditor({ id, title, userName, studentName, role,
   );
 }
 
-function TitleLine({ id, title }: { id: string; title: string }) {
+export function TitleLine({ id, title }: { id: string; title: string }) {
   const t = useTranslations("documents");
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(title);
@@ -180,7 +180,7 @@ function TitleLine({ id, title }: { id: string; title: string }) {
   );
 }
 
-function Presence({ awareness }: { awareness: Awareness }) {
+export function Presence({ awareness }: { awareness: Awareness }) {
   const t = useTranslations("documents");
   const [names, setNames] = useState<string[]>([]);
   useEffect(() => {
@@ -204,7 +204,7 @@ function Presence({ awareness }: { awareness: Awareness }) {
   );
 }
 
-function SyncLine({ state }: { state: SyncState }) {
+export function SyncLine({ state }: { state: SyncState }) {
   const t = useTranslations("documents");
   const alert = state.status === "offline" || state.status === "closed";
   return (

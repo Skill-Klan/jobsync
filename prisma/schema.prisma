@@ -880,6 +880,9 @@ model RecordingTranscript {
 model SharedDocument {
   id                 String                 @id @default(uuid())
   title              String
+  // text | bpmn — checked in code (D154): a text written together, or a BPMN schema
+  // edited by one person at a time (D122). Its content is in `state` either way.
+  kind               String                 @default("text")
   // The student's cabinetUserId.
   studentCabinetId   Int
   // Who started it (a mentor in stage 1), cabinetUserId.
