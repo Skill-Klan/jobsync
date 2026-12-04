@@ -54,7 +54,19 @@
       "horizontalRule": "Роздільник",
       "undo": "Скасувати",
       "redo": "Повторити",
-      "comment": "Коментар до виділеного"
+      "comment": "Коментар до виділеного",
+      "table": "Таблиця"
+    },
+    "table": {
+      "label": "Дії з таблицею",
+      "addRowBefore": "Рядок вище",
+      "addRowAfter": "Рядок нижче",
+      "deleteRow": "Видалити рядок",
+      "addColumnBefore": "Стовпець ліворуч",
+      "addColumnAfter": "Стовпець праворуч",
+      "deleteColumn": "Видалити стовпець",
+      "mergeOrSplit": "Обʼєднати або розділити клітинки",
+      "deleteTable": "Видалити таблицю"
     }
   },
   "errors": {

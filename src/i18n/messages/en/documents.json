@@ -54,7 +54,19 @@
       "horizontalRule": "Divider",
       "undo": "Undo",
       "redo": "Redo",
-      "comment": "Comment on the selection"
+      "comment": "Comment on the selection",
+      "table": "Table"
+    },
+    "table": {
+      "label": "Table actions",
+      "addRowBefore": "Row above",
+      "addRowAfter": "Row below",
+      "deleteRow": "Delete row",
+      "addColumnBefore": "Column left",
+      "addColumnAfter": "Column right",
+      "deleteColumn": "Delete column",
+      "mergeOrSplit": "Merge or split cells",
+      "deleteTable": "Delete table"
     }
   },
   "errors": {

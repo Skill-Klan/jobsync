@@ -38,6 +38,7 @@ import type { ThreadView } from "@/skillklan/documents/comments";
 import { DocumentSync, type SyncState } from "./documentSync";
 import { CommentMark } from "./commentMark";
 import CommentsPanel, { type Draft } from "./CommentsPanel";
+import TableTools, { TABLE_EXTENSIONS } from "./tables";
 
 // One shared document (D119–D126): the editor, who is in it, and how saving
 // stands. The text lives in a Y.Doc that DocumentSync keeps in step with the
@@ -276,6 +277,8 @@ function CollaborativeEditor({
           user: { name: userName, color: colorFor(userName) },
         }),
         CommentMark,
+        // Tables (D152–D153).
+        ...TABLE_EXTENSIONS,
       ],
       editorProps: {
         attributes: {
@@ -352,6 +355,8 @@ function CollaborativeEditor({
             >
               <MessageSquarePlus className="h-4 w-4" aria-hidden />
             </Toggle>
+            {/* Last: inside a table its actions take a row of their own. */}
+            <TableTools editor={editor} disabled={!editable} />
           </Toolbar>
         )}
         <style>{css}</style>
