@@ -256,6 +256,13 @@
 .sk-document blockquote { border-left: 3px solid hsl(var(--border)); padding-left: 1rem; color: hsl(var(--muted-foreground)); }
 .sk-document pre { background: hsl(var(--muted)); border-radius: 0.375rem; padding: 0.75rem 1rem; font-family: ui-monospace, monospace; font-size: 0.875rem; }
 .sk-document hr { margin: 1rem 0; border-color: hsl(var(--border)); }
+/* Tables in a shared document (D152). */
+.sk-document .tableWrapper { overflow-x: auto; margin: 0.75rem 0; }
+.sk-document table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.sk-document th, .sk-document td { border: 1px solid hsl(var(--border)); padding: 0.375rem 0.5rem; vertical-align: top; min-width: 4rem; position: relative; }
+.sk-document th { background: hsl(var(--muted)); font-weight: 600; text-align: left; }
+.sk-document th p, .sk-document td p { margin: 0; }
+.sk-document .selectedCell::after { content: ""; position: absolute; inset: 0; background: hsl(var(--primary) / 0.15); pointer-events: none; }
 .collaboration-cursor__caret {
   position: relative;
   margin-left: -1px;
