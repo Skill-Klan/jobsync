@@ -53,7 +53,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         }
       };
       const listener: Listener = (event) => {
-        if (event.type === "comments") send(formatEvent("comments", "1"));
+        // Deleted (D161): the stream ends; reopening it is refused, and the tab stops.
+        if (event.type === "gone") stop();
+        else if (event.type === "comments") send(formatEvent("comments", "1"));
         else if (event.type === "pencil") {
           if (opened.kind === "bpmn") send(formatEvent("pencil", JSON.stringify(pencilView(event.pencil, who.key))));
         } else send(formatEvent(event.type, toBase64(event.data)));

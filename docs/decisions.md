@@ -129,6 +129,9 @@ Only decisions that matter for code are listed.
 | D157 | **`bpmn-js` 18.33.1 is approved** (2026-12-04, «Так, додати»; D87): 18 dependencies, MIT / Apache-2.0 / ISC, no install scripts; the bpmn.io logo stays visible (its licence). |
 | D158 | **«Попросити правку» — the holder decides** (2026-12-04, «Той вирішує»): the holder sees who asks and «Віддати»; otherwise D156; nobody takes the pencil from its holder. |
 | D159 | **Homework documents stay text** (2026-12-04, «Ні, поки лише текст»): «Додати документ» under a homework starts a text, as now. |
+| D160 | **A shared document is deleted by whoever created it** (2026-12-04, asked «а документ видалити не можна?» → «Той, хто створив»): the student their own, the mentor the ones they made for the student; nobody deletes someone else's. |
+| D161 | **Deleted documents wait 30 days in «Кошик»** (2026-12-04, «У кошик на 30 днів»): gone from every list and opens for nobody; the creator restores it within 30 days; then it is gone for good. |
+| D162 | **A homework's document is deleted only before it is handed in** (2026-12-04, «Ні, лише до здачі»): «Є робота» — yes; «На перевірці», «Прийнято», «На доопрацювання» — no. |
 
 ## Engineering
 

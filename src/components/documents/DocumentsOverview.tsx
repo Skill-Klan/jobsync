@@ -14,12 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { createDocument, createOwnDocument } from "@/actions/document.actions";
+import { createDocument, createOwnDocument, restoreDocument } from "@/actions/document.actions";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import { DATE_PATTERNS } from "@/i18n/dates";
-import { toastError } from "@/lib/toast";
+import { toastError, toastSuccess } from "@/lib/toast";
 import { DOCUMENT_KINDS, TITLE_MAX, type DocumentKind } from "@/skillklan/documents/protocol";
-import type { DocumentSummary, DocumentsOverview as Overview } from "@/skillklan/documents/list";
+import type { DocumentSummary, DocumentsOverview as Overview, TrashedDocument } from "@/skillklan/documents/list";
 
 // The «Документи» page (D119–D126, stage 1): a student's own documents, and for
 // a mentor each of their students with «Новий документ».
@@ -126,7 +126,50 @@ function CreateDialog({ target, onClose }: { target: Target | null; onClose: () 
   );
 }
 
-export default function DocumentsOverview({ overview }: { overview: Overview }) {
+// «Кошик» (D161): what this person deleted — when, and when it is gone for good —
+// with «Відновити». Nothing in it — no section.
+function Trash({ items }: { items: TrashedDocument[] }) {
+  const t = useTranslations("documents");
+  const formatDate = useFormatDate();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const restore = (id: string) =>
+    startTransition(async () => {
+      const result = await restoreDocument(id).catch(() => null);
+      if (!result?.success) {
+        toastError(result?.message);
+        return;
+      }
+      toastSuccess(t("trash.restored"));
+      router.refresh();
+    });
+  return (
+    <section className="space-y-3" aria-labelledby="documents-trash">
+      <div className="space-y-1">
+        <h2 id="documents-trash" className="text-lg font-semibold">
+          {t("trash.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("trash.hint", { days: 30 })}</p>
+      </div>
+      <ul className="divide-y rounded-md border">
+        {items.map((doc) => (
+          <li key={doc.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground">{doc.title}</span>
+            <span className="text-sm text-muted-foreground">
+              {t("trash.deletedAt", { date: formatDate(doc.deletedAt, DATE_PATTERNS.date) })} ·{" "}
+              {t("trash.goneAt", { date: formatDate(doc.goneAt, DATE_PATTERNS.date) })}
+            </span>
+            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => restore(doc.id)}>
+              {t("trash.restore")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function DocumentsOverview({ overview, trash = [] }: { overview: Overview; trash?: TrashedDocument[] }) {
   const t = useTranslations("documents");
   const [creatingFor, setCreatingFor] = useState<Target | null>(null);
   const isMentor = overview.students !== null;
@@ -191,6 +234,8 @@ export default function DocumentsOverview({ overview }: { overview: Overview }) 
           )}
         </section>
       )}
+
+      {trash.length > 0 && <Trash items={trash} />}
 
       <CreateDialog target={creatingFor} onClose={() => setCreatingFor(null)} />
     </div>

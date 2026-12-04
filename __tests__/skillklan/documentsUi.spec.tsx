@@ -18,15 +18,18 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("@/skillklan/featureFlags", () => ({ getFeatureFlags: vi.fn(async () => flags.value) }));
 vi.mock("@/skillklan/mentorPlans", () => ({ viewerCabinetId: reads.viewer }));
-vi.mock("@/skillklan/documents/list", () => ({ loadDocumentsOverview: reads.overview }));
+vi.mock("@/skillklan/documents/list", () => ({ loadDocumentsOverview: reads.overview, loadTrash: vi.fn(async () => []) }));
 vi.mock("@/skillklan/documents/session", () => ({ openDocument: reads.open }));
-vi.mock("@/skillklan/documents/access", () => ({ myStudents: vi.fn(async () => []) }));
+const deletable = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/skillklan/documents/access", () => ({ myStudents: vi.fn(async () => []), canDeleteDocument: deletable }));
 vi.mock("@/actions/document.actions", () => ({
   createDocument: actions.create,
   createOwnDocument: actions.createOwn,
   renameDocument: vi.fn(),
 }));
-vi.mock("@/components/documents/DocumentEditor", () => ({ default: () => <div data-testid="editor" /> }));
+vi.mock("@/components/documents/DocumentEditor", () => ({
+  default: (p: { canDelete?: boolean }) => <div data-testid="editor" data-can-delete={String(!!p.canDelete)} />,
+}));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -71,6 +74,19 @@ describe("documents switch — the pages", () => {
     reads.open.mockResolvedValue({ ok: true, role: "student", title: "Вимоги", studentCabinetId: 1001, viewer: { name: "Анна", cabinetId: 1001, userId: "u" } });
     render(await DocumentPage({ params: Promise.resolve({ id: "x" }) }));
     expect(screen.getByTestId("editor")).toBeInTheDocument();
+  });
+});
+
+describe("D160 — «Видалити» only for whoever may delete it", () => {
+  it("the page asks canDeleteDocument for this viewer and passes its answer to the editor", async () => {
+    deletable.mockResolvedValueOnce(true);
+    const { unmount } = render(await DocumentPage({ params: Promise.resolve({ id: "x" }) }));
+    expect(deletable).toHaveBeenLastCalledWith("x", 1001);
+    expect(screen.getByTestId("editor").dataset.canDelete).toBe("true");
+    unmount();
+    deletable.mockResolvedValueOnce(false);
+    render(await DocumentPage({ params: Promise.resolve({ id: "x" }) }));
+    expect(screen.getByTestId("editor").dataset.canDelete).toBe("false");
   });
 });
 

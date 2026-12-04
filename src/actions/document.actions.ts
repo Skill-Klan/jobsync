@@ -3,7 +3,9 @@ import { revalidatePath } from "next/cache";
 import prisma from "@/lib/db";
 import { getTranslations } from "@/i18n/server";
 import { isFeatureOff } from "@/skillklan/featureFlags";
-import { myStudents, studentMentors } from "@/skillklan/documents/access";
+import { canDeleteDocument, documentRole, myStudents, studentMentors } from "@/skillklan/documents/access";
+import { TRASH_DAYS } from "@/skillklan/documents/list";
+import { documentHub } from "@/skillklan/documents/server";
 import { currentViewer, openDocument } from "@/skillklan/documents/session";
 import { TITLE_MAX, parseKind, type DocumentKind } from "@/skillklan/documents/protocol";
 
@@ -109,5 +111,86 @@ export async function renameDocument(id: unknown, rawTitle: unknown): Promise<Re
   }
   revalidatePath("/dashboard/documents");
   revalidatePath(`/dashboard/documents/${id as string}`);
+  return { success: true };
+}
+
+// «Видалити» (D160–D162): only whoever created the document, while they still have
+// it; a homework's document only while it was never handed in — «Є робота». It
+// goes to «Кошик» (D161): gone from every list, opens for nobody, those who have it
+// open are dropped; a homework's document leaves its homework, which is empty again.
+export async function deleteDocument(id: unknown): Promise<Result> {
+  const t = await getTranslations("documents");
+  const opened = await openDocument(id, { fresh: true });
+  if (!opened.ok) {
+    if (await isFeatureOff("documents")) return { success: false, message: t("errors.unavailable") };
+    return { success: false, message: t(opened.status === 401 ? "errors.signedOut" : "errors.notFound") };
+  }
+  const row = await prisma.sharedDocument.findUniqueOrThrow({
+    where: { id: id as string },
+    select: { createdByCabinetId: true, planItemId: true },
+  });
+  if (row.createdByCabinetId !== opened.viewer.cabinetId) return { success: false, message: t("trash.errors.notCreator") };
+  if (!(await canDeleteDocument(id as string, opened.viewer.cabinetId))) return { success: false, message: t("trash.errors.handedIn") };
+  try {
+    await prisma.sharedDocument.update({
+      where: { id: id as string },
+      data: {
+        deletedAt: new Date(),
+        deletedByCabinetId: opened.viewer.cabinetId,
+        trashedFromPlanItemId: row.planItemId,
+        planItemId: null,
+      },
+    });
+  } catch {
+    return { success: false, message: t("errors.saveFailed") };
+  }
+  await documentHub.drop(id as string);
+  revalidatePath("/dashboard/documents");
+  revalidatePath("/dashboard/plan");
+  return { success: true };
+}
+
+// «Відновити» from «Кошик» (D161): its creator, within TRASH_DAYS, while the
+// student is still theirs (the same access as opening it). A homework's document
+// goes back on its homework if that is still empty; otherwise it stays a plain one.
+export async function restoreDocument(id: unknown): Promise<Result> {
+  const t = await getTranslations("documents");
+  if (await isFeatureOff("documents")) return { success: false, message: t("errors.unavailable") };
+  const viewer = await currentViewer();
+  if (!viewer) return { success: false, message: t("errors.signedOut") };
+  if (typeof id !== "string" || id.length === 0 || id.length > 64) return { success: false, message: t("errors.notFound") };
+  const row = await prisma.sharedDocument.findFirst({
+    where: { id, deletedAt: { not: null, gte: new Date(Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000) } },
+    select: {
+      id: true,
+      studentCabinetId: true,
+      createdByCabinetId: true,
+      trashedFromPlanItemId: true,
+      mentors: { select: { mentorCabinetId: true } },
+    },
+  });
+  if (!row || row.createdByCabinetId !== viewer.cabinetId) return { success: false, message: t("errors.notFound") };
+  const role = await documentRole(viewer.cabinetId, {
+    id: row.id,
+    studentCabinetId: row.studentCabinetId,
+    mentors: row.mentors.map((m) => m.mentorCabinetId),
+  });
+  if (!role) return { success: false, message: t("errors.notFound") };
+  const homework = row.trashedFromPlanItemId
+    ? await prisma.planItem.findFirst({
+        where: { id: row.trashedFromPlanItemId, kind: "homework", document: null },
+        select: { id: true },
+      })
+    : null;
+  try {
+    await prisma.sharedDocument.update({
+      where: { id },
+      data: { deletedAt: null, deletedByCabinetId: null, trashedFromPlanItemId: null, planItemId: homework?.id ?? null },
+    });
+  } catch {
+    return { success: false, message: t("errors.saveFailed") };
+  }
+  revalidatePath("/dashboard/documents");
+  revalidatePath("/dashboard/plan");
   return { success: true };
 }

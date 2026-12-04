@@ -51,10 +51,21 @@ export async function documentRole(viewer: number, doc: DocumentRow): Promise<Do
   return students?.some((s) => s.userId === doc.studentCabinetId) ? "mentor" : null;
 }
 
+// Whether the viewer may delete this document (D160, D162): they created it, and a
+// homework's document was never handed in. The access itself is checked by the caller.
+export async function canDeleteDocument(id: string, viewer: number): Promise<boolean> {
+  const row = await prisma.sharedDocument.findFirst({
+    where: { id, deletedAt: null },
+    select: { createdByCabinetId: true, planItemId: true, _count: { select: { submissions: true } } },
+  });
+  return !!row && row.createdByCabinetId === viewer && !(row.planItemId && row._count.submissions > 0);
+}
+
 export async function findDocument(id: unknown): Promise<(DocumentRow & { title: string; kind: DocumentKind }) | null> {
   if (typeof id !== "string" || id.length === 0 || id.length > 64) return null;
-  const row = await prisma.sharedDocument.findUnique({
-    where: { id },
+  // A document in «Кошик» opens for nobody (D161).
+  const row = await prisma.sharedDocument.findFirst({
+    where: { id, deletedAt: null },
     select: { id: true, title: true, kind: true, studentCabinetId: true, mentors: { select: { mentorCabinetId: true } } },
   });
   if (!row) return null;

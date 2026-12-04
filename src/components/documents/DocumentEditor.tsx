@@ -38,6 +38,7 @@ import type { ThreadView } from "@/skillklan/documents/comments";
 import { DocumentSync, type SyncState } from "./documentSync";
 import { CommentMark } from "./commentMark";
 import CommentsPanel, { type Draft } from "./CommentsPanel";
+import DeleteDocumentButton from "./DeleteDocumentButton";
 import TableTools, { TABLE_EXTENSIONS } from "./tables";
 
 // One shared document (D119–D126): the editor, who is in it, and how saving
@@ -66,11 +67,13 @@ type Props = {
   // Opened right under a homework in the study plan (D149): the homework's name is
   // already above it — no «До документів», no title line.
   embedded?: boolean;
+  // «Видалити» for whoever may delete it (D160, D162).
+  canDelete?: boolean;
 };
 
 type Session = { doc: Y.Doc; awareness: Awareness; sync: DocumentSync };
 
-export default function DocumentEditor({ id, title, userName, studentName, role, embedded = false }: Props) {
+export default function DocumentEditor({ id, title, userName, studentName, role, embedded = false, canDelete = false }: Props) {
   const t = useTranslations("documents");
   const [session, setSession] = useState<Session | null>(null);
   const [sync, setSync] = useState<SyncState>({ status: "connecting", synced: false });
@@ -100,7 +103,10 @@ export default function DocumentEditor({ id, title, userName, studentName, role,
             <ArrowLeft className="h-4 w-4" aria-hidden />
             {t("editor.back")}
           </Link>
-          <TitleLine id={id} title={title} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <TitleLine id={id} title={title} />
+            {canDelete && <DeleteDocumentButton id={id} />}
+          </div>
           {studentName && <p className="text-sm text-muted-foreground">{t("editor.of", { name: studentName })}</p>}
         </>
       )}
