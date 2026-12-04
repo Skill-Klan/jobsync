@@ -944,8 +944,12 @@ model SharedDocumentComment {
   // others' replies (D137 — nobody deletes someone else's words).
   body                String
   deletedAt           DateTime?
-  // The thread's fragment as it was when the thread started, for context.
+  // The thread's fragment as it was when the thread started, for context; on a
+  // BPMN schema — the element's name.
   quote               String?
+  // A BPMN schema's thread is about one element (D163): its BPMN id. Null on a
+  // text, and on replies.
+  elementId           String?
   // Threads only: «Виправлено», by a mentor (D136).
   resolvedAt          DateTime?
   resolvedByCabinetId Int?

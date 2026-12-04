@@ -28,6 +28,8 @@ type Props = {
   draft: Draft | null;
   onSubmitDraft: (body: string) => Promise<boolean>;
   onCancelDraft: () => void;
+  // A schema's threads whose element is no longer in it (D165).
+  goneElements?: Set<string>;
 };
 
 export default function CommentsPanel(props: Props) {
@@ -108,7 +110,7 @@ function DraftComposer({
   );
 }
 
-function Thread({ thread, documentId, canResolve, activeId, onSelect, onChanged }: Props & { thread: ThreadView }) {
+function Thread({ thread, documentId, canResolve, activeId, onSelect, onChanged, goneElements }: Props & { thread: ThreadView }) {
   const t = useTranslations("documents");
   const [reply, setReply] = useState("");
   const [pending, startTransition] = useTransition();
@@ -136,6 +138,9 @@ function Thread({ thread, documentId, canResolve, activeId, onSelect, onChanged 
         </blockquote>
       )}
       {thread.resolved && <p className="text-xs font-medium text-muted-foreground">{t("comments.resolvedLabel")}</p>}
+      {thread.elementId && goneElements?.has(thread.elementId) && (
+        <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{t("bpmn.comments.elementGone")}</p>
+      )}
       <Comment comment={thread} />
       {thread.replies.map((r) => (
         <div key={r.id} className="border-l pl-3">

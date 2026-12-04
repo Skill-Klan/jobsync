@@ -28,6 +28,8 @@ const thread = (over: Partial<ThreadView> = {}): ThreadView => ({
   deleted: false,
   mine: true,
   createdAt: at,
+  // a text's thread is about no element (D163)
+  elementId: null,
   quote: "Ментор: додай розділ",
   resolved: false,
   replies: [{ id: "r1", authorName: "Test Mentor", body: "Опиши, хто користувач", deleted: false, mine: false, createdAt: at }],

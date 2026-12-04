@@ -10,6 +10,10 @@ export const COMMENT_MAX = 2000;
 export const QUOTE_MAX = 300;
 // A thread's id is made by the browser that starts it (the editor marks the
 // fragment with it at once); only a v4 UUID is taken.
+// A BPMN element's id as bpmn-js makes it, or as a .bpmn file may carry it: an
+// XML name without a colon (NCName), kept short.
+export const ELEMENT_ID = /^[A-Za-z_][A-Za-z0-9_.-]{0,99}$/;
+
 export const COMMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export type CommentView = {
@@ -23,6 +27,8 @@ export type CommentView = {
 
 export type ThreadView = CommentView & {
   quote: string | null;
+  // A schema's thread: the element it is about (D163).
+  elementId: string | null;
   resolved: boolean;
   replies: CommentView[];
 };
@@ -57,6 +63,7 @@ export async function loadThreads(documentId: string, viewer: number): Promise<T
     .map((root) => ({
       ...view(root),
       quote: root.quote,
+      elementId: root.elementId,
       resolved: root.resolvedAt !== null,
       replies: rows.filter((row) => row.threadId === root.id).map(view),
     }));

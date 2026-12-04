@@ -11,7 +11,7 @@
 //     this site, only for a schema; what it says is names, never whose tab;
 //   · whoever opens the schema learns at once who holds the pencil, and the others
 //     learn of each change;
-//   · D155: no comments on a schema in the first release;
+//   · D155 (first release: no comments) → D163: a schema's comment is an element's;
 //   · the switch off refuses the pencil too (paired with on).
 // Real route handlers, real SQLite and hub; the backend is a fake.
 import * as Y from "yjs";
@@ -280,10 +280,11 @@ describe("the stream tells who holds the pencil", () => {
   });
 });
 
-describe("D155 — no comments on a schema yet", () => {
-  it("a comment on a schema is refused; on a text it is taken (paired)", async () => {
+describe("D155 → D163 — a comment on a schema is an element's", () => {
+  it("without an element — refused; on an element — taken; on a text — as before (paired)", async () => {
     as(MENTOR);
     expect(await startCommentThread(schema, crypto.randomUUID(), "Тут шлюз", "Задача")).toMatchObject({ success: false });
+    expect(await startCommentThread(schema, crypto.randomUUID(), "Тут шлюз", "Задача", "Activity_1")).toMatchObject({ success: true });
     expect(await startCommentThread(text, crypto.randomUUID(), "Тут уточнити", "Вимоги")).toMatchObject({ success: true });
   });
 });

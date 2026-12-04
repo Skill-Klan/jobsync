@@ -132,6 +132,10 @@ Only decisions that matter for code are listed.
 | D160 | **A shared document is deleted by whoever created it** (2026-12-04, asked «а документ видалити не можна?» → «Той, хто створив»): the student their own, the mentor the ones they made for the student; nobody deletes someone else's. |
 | D161 | **Deleted documents wait 30 days in «Кошик»** (2026-12-04, «У кошик на 30 днів»): gone from every list and opens for nobody; the creator restores it within 30 days; then it is gone for good. |
 | D162 | **A homework's document is deleted only before it is handed in** (2026-12-04, «Ні, лише до здачі»): «Є робота» — yes; «На перевірці», «Прийнято», «На доопрацювання» — no. |
+| D163 | **Both start comments on a BPMN diagram's elements** (2026-12-04, «наступне — коментарі ментора на елементах схеми» → «Обоє, як у тексті»): the mentor and the student pick an element and start a thread on it (as D134). Replaces D155's «no comments yet». |
+| D164 | **Diagram comments on the right, with «Сховати коментарі»** (2026-12-04, «Справа, з «Сховати»»): hiding gives the diagram the whole width; the element badges stay. |
+| D165 | **A thread on a removed element stays, marked** (2026-12-04, «Лишається з позначкою»): «Елемент видалено зі схеми»; the mentor closes it with «Виправлено»; the element brought back — the badge is on it again. |
+| D166 | **The rest as on a text** (2026-12-04, «Так, як у тексті»): both reply (D135), only a mentor marks «Виправлено» (D136), nobody in the document deletes (D140). |
 
 ## Engineering
 
