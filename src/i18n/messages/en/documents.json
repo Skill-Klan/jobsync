@@ -102,7 +102,7 @@
       "invalidBody": "A comment must be 1 to {max} characters.",
       "notFound": "Comment not found — it may have been deleted.",
       "mentorOnly": "Only the mentor marks a comment resolved.",
-      "notOnSchema": "Comments on a BPMN schema come in a later release."
+      "pickElement": "Pick an element of the diagram first."
     }
   },
   "kind": {
@@ -129,7 +129,14 @@
     "renderFailed": "The diagram could not be shown.",
     "loading": "Loading the diagram…",
     "phone": "Editing a diagram is easier on a computer.",
-    "empty": "The diagram is empty. Press «Edit» to start."
+    "empty": "The diagram is empty. Press «Edit» to start.",
+    "comments": {
+      "start": "Comment on element",
+      "hide": "Hide comments",
+      "show": "Show comments ({count})",
+      "elementGone": "The element was removed from the diagram",
+      "hint": "Click an element of the diagram, then «Comment on element»."
+    }
   },
   "trash": {
     "title": "Trash",

@@ -7,6 +7,7 @@ import { documentHub } from "@/skillklan/documents/server";
 import {
   COMMENT_ID,
   COMMENT_MAX,
+  ELEMENT_ID,
   type ThreadView,
   cleanBody,
   cleanQuote,
@@ -52,18 +53,23 @@ export async function listDocumentComments(documentId: unknown): Promise<Result<
 }
 
 // A new thread on a fragment. `id` is the one the editor marked the fragment
-// with; `quote` — the fragment's text, for context.
+// with; `quote` — the fragment's text, for context. On a BPMN schema (D163) a
+// thread is an element's: `elementId` is its BPMN id and `quote` its name; a
+// text's thread is never an element's.
 export async function startCommentThread(
   documentId: unknown,
   id: unknown,
   rawBody: unknown,
   rawQuote: unknown,
+  rawElementId?: unknown,
 ): Promise<Result> {
   const t = await getTranslations("documents");
   const opened = await open(documentId);
   if (!opened.ok) return { success: false, message: opened.message };
-  // D155: no comments on a BPMN schema in its first release.
-  if (opened.doc.kind !== "text") return { success: false, message: t("comments.errors.notOnSchema") };
+  const onSchema = opened.doc.kind === "bpmn";
+  const elementId = typeof rawElementId === "string" && ELEMENT_ID.test(rawElementId) ? rawElementId : null;
+  if (onSchema && !elementId) return { success: false, message: t("comments.errors.pickElement") };
+  if (!onSchema && rawElementId !== undefined) return { success: false, message: t("errors.saveFailed") };
   const body = cleanBody(rawBody);
   if (!body) return { success: false, message: t("comments.errors.invalidBody", { max: COMMENT_MAX }) };
   if (typeof id !== "string" || !COMMENT_ID.test(id)) return { success: false, message: t("errors.saveFailed") };
@@ -76,6 +82,7 @@ export async function startCommentThread(
         authorName: opened.doc.viewer.name,
         body,
         quote: cleanQuote(rawQuote),
+        elementId,
       },
     });
   } catch {
