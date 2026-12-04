@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import DocumentsOverview from "@/components/documents/DocumentsOverview";
 import { getFeatureFlags } from "@/skillklan/featureFlags";
 import { viewerCabinetId } from "@/skillklan/mentorPlans";
-import { loadDocumentsOverview } from "@/skillklan/documents/list";
+import { loadDocumentsOverview, loadTrash } from "@/skillklan/documents/list";
 import { getTranslations } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,10 +18,12 @@ async function Documents() {
   const t = await getTranslations("documents");
   const viewer = await viewerCabinetId();
   const overview = viewer === null ? { own: [], students: null } : await loadDocumentsOverview(viewer);
+  // «Кошик» (D161): what this person deleted and may still restore.
+  const trash = viewer === null ? [] : await loadTrash(viewer);
   return (
     <div className="col-span-3 space-y-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <DocumentsOverview overview={overview} />
+      <DocumentsOverview overview={overview} trash={trash} />
     </div>
   );
 }

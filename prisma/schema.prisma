@@ -883,6 +883,13 @@ model SharedDocument {
   // text | bpmn — checked in code (D154): a text written together, or a BPMN schema
   // edited by one person at a time (D122). Its content is in `state` either way.
   kind               String                 @default("text")
+  // In «Кошик» (D160–D162): deleted by its creator, restorable for 30 days, then
+  // removed for good. While set, nobody opens it and no list shows it.
+  deletedAt          DateTime?
+  deletedByCabinetId Int?
+  // A homework's document taken off its homework when deleted (the homework is
+  // empty again); put back on restore if the homework is still empty.
+  trashedFromPlanItemId String?
   // The student's cabinetUserId.
   studentCabinetId   Int
   // Who started it (a mentor in stage 1), cabinetUserId.

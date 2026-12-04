@@ -30,7 +30,9 @@ export type HubEvent =
   // Y.Doc): the browsers load them again.
   | { type: "comments" }
   // Who holds the pencil of a schema, and who asks for it, changed.
-  | { type: "pencil"; pencil: PencilState };
+  | { type: "pencil"; pencil: PencilState }
+  // The document was deleted: everyone who has it open is dropped.
+  | { type: "gone" };
 export type Listener = (event: HubEvent) => void;
 
 // A person in one browser tab: `${userId}:${clientId}`.
@@ -348,6 +350,24 @@ export function createDocumentHub(store: DocumentStore) {
       const pending = rooms.get(id);
       if (!pending) return;
       void pending.then((room) => broadcast(room, event, null)).catch(() => {});
+    },
+
+    // The document was deleted (D161): everyone who has it open is told and
+    // dropped; what it holds is saved first — it may be restored.
+    async drop(id: string) {
+      const pending = rooms.get(id);
+      if (!pending) return;
+      const room = await pending.catch(() => null);
+      if (!room) return;
+      broadcast(room, { type: "gone" }, null);
+      await save(room);
+      if (room.saveTimer) clearTimeout(room.saveTimer);
+      if (room.unloadTimer) clearTimeout(room.unloadTimer);
+      stopPencilTimers(room);
+      room.listeners.clear();
+      room.awareness.destroy();
+      room.doc.destroy();
+      rooms.delete(id);
     },
 
     // Save everything now (tests; a graceful stop).

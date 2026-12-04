@@ -15,6 +15,7 @@ import type { PencilView } from "@/skillklan/documents/hub";
 import { DocumentSync, type SyncState } from "./documentSync";
 import { Presence, SyncLine, TitleLine } from "./DocumentEditor";
 import PencilBar from "./PencilBar";
+import DeleteDocumentButton from "./DeleteDocumentButton";
 import { translateModule } from "./bpmnTranslate";
 
 // A BPMN schema (owner 2026-12-04, D154–D158): the same live document as a text —
@@ -32,6 +33,7 @@ type Props = {
   userName: string;
   studentName: string | null;
   role: "student" | "mentor";
+  canDelete?: boolean;
 };
 
 type Session = { doc: Y.Doc; awareness: Awareness; sync: DocumentSync };
@@ -49,7 +51,7 @@ type Diagram = {
   createDiagram?: () => Promise<unknown>;
 };
 
-export default function BpmnEditor({ id, title, studentName }: Props) {
+export default function BpmnEditor({ id, title, studentName, canDelete = false }: Props) {
   const t = useTranslations("documents");
   const [session, setSession] = useState<Session | null>(null);
   const [sync, setSync] = useState<SyncState>({ status: "connecting", synced: false });
@@ -100,7 +102,10 @@ export default function BpmnEditor({ id, title, studentName }: Props) {
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {t("editor.back")}
       </Link>
-      <TitleLine id={id} title={title} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TitleLine id={id} title={title} />
+        {canDelete && <DeleteDocumentButton id={id} />}
+      </div>
       {studentName && <p className="text-sm text-muted-foreground">{t("editor.of", { name: studentName })}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         {session ? <Presence awareness={session.awareness} /> : <span />}

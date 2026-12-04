@@ -52,7 +52,7 @@ class FakeStream {
   private handlers = new Map<string, ((ev: MessageEvent) => void)[]>();
   private listener = (event: HubEvent) => {
     // a text document has no pencil (D122 is about schemas)
-    if (event.type === "pencil") return;
+    if (event.type === "pencil" || event.type === "gone") return;
     this.received[event.type]++;
     this.emit(event.type, event.type === "comments" ? "1" : toBase64(event.data));
   };

@@ -130,5 +130,22 @@
     "loading": "Loading the diagram…",
     "phone": "Editing a diagram is easier on a computer.",
     "empty": "The diagram is empty. Press «Edit» to start."
+  },
+  "trash": {
+    "title": "Trash",
+    "hint": "Documents you deleted. You can restore them within {days} days, then they are gone for good.",
+    "empty": "The trash is empty.",
+    "deletedAt": "Deleted {date}",
+    "goneAt": "gone {date}",
+    "restore": "Restore",
+    "restored": "Document restored.",
+    "delete": "Delete",
+    "confirmTitle": "Delete the document?",
+    "confirmText": "The document disappears for everyone. For {days} days you can restore it from «Trash» on the Documents page; then it is gone for good, with its comments.",
+    "cancel": "Cancel",
+    "errors": {
+      "notCreator": "Only whoever created the document can delete it.",
+      "handedIn": "The homework document has been handed in — it cannot be deleted."
+    }
   }
 }

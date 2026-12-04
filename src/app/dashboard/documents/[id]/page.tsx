@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import DocumentEditor from "@/components/documents/DocumentEditor";
 import BpmnEditor from "@/components/documents/BpmnEditor";
-import { myStudents } from "@/skillklan/documents/access";
+import { canDeleteDocument, myStudents } from "@/skillklan/documents/access";
 import { openDocument } from "@/skillklan/documents/session";
 import { getTranslations } from "@/i18n/server";
 
@@ -25,6 +25,8 @@ async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   }
   // A BPMN schema (D154) — its own editor with the pencil (D122).
   const Editor = opened.kind === "bpmn" ? BpmnEditor : DocumentEditor;
+  // «Видалити» — only for whoever may (D160, D162).
+  const canDelete = await canDeleteDocument(id, opened.viewer.cabinetId);
   return (
     <div className="col-span-3">
       <Editor
@@ -33,6 +35,7 @@ async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
         userName={opened.viewer.name}
         studentName={studentName}
         role={opened.role}
+        canDelete={canDelete}
       />
     </div>
   );

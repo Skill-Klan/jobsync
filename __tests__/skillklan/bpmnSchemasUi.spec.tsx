@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
 vi.mock("@/skillklan/documents/session", () => ({ openDocument: reads.open }));
-vi.mock("@/skillklan/documents/access", () => ({ myStudents: vi.fn(async () => []) }));
+vi.mock("@/skillklan/documents/access", () => ({ myStudents: vi.fn(async () => []), canDeleteDocument: vi.fn(async () => false) }));
 vi.mock("@/components/documents/DocumentEditor", () => ({ default: () => <div data-testid="text-editor" /> }));
 vi.mock("@/components/documents/BpmnEditor", () => ({ default: () => <div data-testid="bpmn-editor" /> }));
 
