@@ -27,10 +27,12 @@ export function coerceResumeExportSettings(
   }
   const raw = stored as Record<string, unknown>;
 
-  // The template is read first: every other field falls back to that
+  // The template is read first (an own key only — `in` would also accept
+  // "toString" from the prototype): every other field falls back to that
   // template's own default rather than to Simple's.
   const template =
-    typeof raw.template === "string" && raw.template in RESUME_LAYOUT_LABELS
+    typeof raw.template === "string" &&
+    Object.hasOwn(RESUME_LAYOUT_LABELS, raw.template)
       ? (raw.template as ResumeLayout)
       : defaultResumeExportSettings.template;
   const next = { ...RESUME_TEMPLATE_DEFAULTS[template] };

@@ -17,7 +17,8 @@ import {
   type ResumeExportSettings,
   type ResumeNumericSetting,
 } from "@/models/resumeExport.model";
-import { useTranslations } from "@/i18n/client";
+import { RESUME_CATALOG } from "@/models/resumeCatalog.model";
+import { useLocale, useTranslations } from "@/i18n/client";
 
 type ExportSettingsPanelProps = {
   settings: ResumeExportSettings;
@@ -38,11 +39,17 @@ export function ExportSettingsPanel({
   singlePage,
 }: ExportSettingsPanelProps) {
   const t = useTranslations("profile");
+  const locale = useLocale();
   // Same keys and order as RESUME_LAYOUT_LABELS; the names follow the language.
+  // Catalog names are proper names kept with the catalog — several read the
+  // same in both languages, which the messages' parity test refuses.
   const templateLabels = {
     simple: t("resumeExport.templates.simple"),
     professional: t("resumeExport.templates.professional"),
-  } satisfies Record<ResumeExportSettings["template"], string>;
+    ...Object.fromEntries(
+      RESUME_CATALOG.map((tpl) => [tpl.id, locale === "uk" ? tpl.name.uk : tpl.name.en]),
+    ),
+  } as Record<ResumeExportSettings["template"], string>;
   const setNumber = (field: ResumeNumericSetting) => (value: number) =>
     onChange({ ...settings, [field]: value });
 
