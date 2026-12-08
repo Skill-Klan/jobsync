@@ -1,4 +1,23 @@
 {
+  "sharedBank": {
+    "title": "Shared job bank",
+    "students": "Student job banks",
+    "choose": "Choose a student",
+    "company": "Company",
+    "offers": "Offers only",
+    "filter": "Apply filters",
+    "empty": "No jobs found",
+    "applied": "Applied on {date}",
+    "previous": "Previous",
+    "next": "Next",
+    "personal": "My applications",
+    "shared": "Shared applications",
+    "today": "Applications today",
+    "telegram": "Contact on Telegram",
+    "own": "My job bank",
+    "studentTitle": "Job bank — {name}",
+    "unavailable": "The shared job bank is temporarily unavailable."
+  },
   "page": {
     "title": "My Jobs"
   },

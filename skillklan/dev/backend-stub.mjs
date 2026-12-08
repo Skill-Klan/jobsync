@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 
 // `direction` of a student: the track the school put them on (QA, BA, …), for the QA moderator's part.
 export const DEFAULT_PEOPLE = Object.freeze([
-  { id: 1001, role: "student", name: "Test Student", active: true, direction: "QA" },
+  { id: 1001, role: "student", name: "Test Student", active: true, direction: "QA", telegramUsername: "test_student" },
   { id: 1002, role: "admin", name: "Test Admin", active: true },
   { id: 1003, role: "qa_moderator", name: "Test QA Moderator", active: true },
   { id: 1004, role: "mentor", name: "Test Mentor", active: true },
@@ -248,6 +248,21 @@ export function createBackendStub({
       const refused = refuseUnlessSecret(req);
       if (refused) return refused;
       return studentMentors(decodeURIComponent(studentMentorsRoute[1]), decodeURIComponent(studentMentorsRoute[2]));
+    }
+    const directoryRoute = /^\/api\/jobsync\/users\/([^/]+)\/job-bank-directory$/.exec(url.pathname);
+    if (req.method === "GET" && directoryRoute) {
+      const refused = refuseUnlessSecret(req);
+      if (refused) return refused;
+      const viewer = viewerOf(directoryRoute[1]);
+      const canViewStudentBanks = !!viewer && mentors.some((mentor) => mentor.mentorId === viewer.id);
+      if (!viewer || (viewer.role !== "student" && !canViewStudentBanks)) {
+        return { status: 403, body: { error: "forbidden" } };
+      }
+      const students = [...byId.values()].filter((person) => activeStudent(person.id)).map((person) => ({
+        ...studentView(person),
+        telegramUsername: person.telegramUsername ?? null,
+      }));
+      return envelope({ canViewStudentBanks, students });
     }
     const mentorRoute =
       /^\/api\/jobsync\/users\/([^/]+)\/(mentors|students-without-mentor|mentor|mentors\/([^/]+)\/students)$/.exec(url.pathname);

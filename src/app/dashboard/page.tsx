@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { getLocalDayRange } from "@/actions/dashboard/shared";
+import SharedJobRows from "@/components/myjobs/SharedJobRows";
+import { loadJobBank } from "@/skillklan/jobBank";
 import { format } from "date-fns";
 import {
   getActivityCalendarData,
@@ -27,7 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: {
+  searchParams?: Promise<{ applications?: string }>;
+} = {}) {
+  const shared = (await searchParams)?.applications === "shared";
+  const [feed, jobsText] = await Promise.all([
+    loadJobBank({ personal: !shared, day: getLocalDayRange(0) }),
+    getTranslations("jobs"),
+  ]);
   const t = await getTranslations("dashboard");
   // Server-computed so server and browser agree on "today"
   const today = format(new Date(), "yyyy-MM-dd");
@@ -117,6 +128,23 @@ export default async function Dashboard() {
       <div className="w-full col-span-3">
         <RecentCardToggle jobs={recentJobs} activities={recentActivities} />
       </div>
+      {feed && (
+        <section id="applications" className="col-span-3 space-y-3 py-4">
+          <h2 className="text-lg font-semibold">{jobsText("sharedBank.today")}</h2>
+          <div className="flex gap-4">
+            <Link aria-current={!shared ? "page" : undefined} className="underline" href="/dashboard#applications">
+              {jobsText("sharedBank.personal")}
+            </Link>
+            <Link aria-current={shared ? "page" : undefined} className="underline" href="/dashboard?applications=shared#applications">
+              {jobsText("sharedBank.shared")}
+            </Link>
+          </div>
+          <SharedJobRows rows={feed.rows} />
+          <Link href={shared ? "/dashboard/myjobs/shared" : "/dashboard/myjobs"} className="inline-block underline">
+            {jobsText(shared ? "sharedBank.title" : "sharedBank.own")}
+          </Link>
+        </section>
+      )}
     </>
   );
 }

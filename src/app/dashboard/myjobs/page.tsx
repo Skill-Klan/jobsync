@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 
 import { getJobSourceList, getStatusList } from "@/actions/job.actions";
 import JobsContainer from "@/components/myjobs/JobsContainer";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function MyJobs() {
-  const [statuses, companies, titles, locations, sources, tags] =
+  const [statuses, companies, titles, locations, sources, tags, t] =
     await Promise.all([
       getStatusList(),
       getAllCompanies(),
@@ -22,9 +23,11 @@ async function MyJobs() {
       getAllJobLocations(),
       getJobSourceList(),
       getAllTags(),
+      getTranslations("jobs"),
     ]);
   return (
     <div className="col-span-3">
+      <Link href="/dashboard/myjobs/shared" className="my-3 inline-block underline">{t("sharedBank.title")}</Link>
       <JobsContainer
         companies={companies}
         titles={titles}

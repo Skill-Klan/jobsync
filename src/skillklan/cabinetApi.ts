@@ -186,3 +186,25 @@ export async function listStudentsWithoutMentor(viewerId: number): Promise<Mento
   if (!isId(viewerId)) return null;
   return studentsOf(await call(`/api/jobsync/users/${viewerId}/students-without-mentor`, { method: "GET" }));
 }
+
+export type JobBankStudent = MentorStudent & { telegramUsername: string | null };
+
+export async function getJobBankDirectory(viewerId: number) {
+  if (!isId(viewerId)) return null;
+  const data = (await call(`/api/jobsync/users/${viewerId}/job-bank-directory`, { method: "GET" })) as {
+    canViewStudentBanks?: unknown;
+    students?: unknown;
+  } | null;
+  if (typeof data?.canViewStudentBanks !== "boolean" || !Array.isArray(data.students)) return null;
+  const students = new Map<number, JobBankStudent>();
+  for (const student of data.students) {
+    if (!student || !isId(student.userId) || typeof student.name !== "string") continue;
+    const username = student.telegramUsername;
+    students.set(student.userId, {
+      userId: student.userId,
+      name: student.name,
+      telegramUsername: typeof username === "string" && /^[a-zA-Z0-9_]{5,32}$/.test(username) ? username : null,
+    });
+  }
+  return { canViewStudentBanks: data.canViewStudentBanks, students };
+}
