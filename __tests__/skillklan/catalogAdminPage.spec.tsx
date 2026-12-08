@@ -1,9 +1,9 @@
 // Requirement — product notes, 2026-11-03: «Каталог» is the admin's page.
 //   · switch off → 404, nothing read; a student (switch on) → 404, nothing read;
 //   · the admin sees the five lists and what the students created (owner
-//     2026-11-21, SKD-59): «Correct and add» sends the name the admin settled
+//     2026-11-21, SKD-59): «Add to catalog» sends the name the admin settled
 //     on, «Replace» sends the existing entry the admin picked (only entries of
-//     the same list are offered), «Leave as it is» closes it; each removes the
+//     the same list are offered), «Reject request» closes it; each removes the
 //     row; adding, renaming and removing change the list; a refusal of the
 //     server is shown;
 //   · taking an entry out asks first, and says jobs keep it.
@@ -121,12 +121,12 @@ describe("the screen", () => {
     const input = screen.getAllByLabelText("Name in the catalog")[0];
     await u.clear(input);
     await u.type(input, "Rust lang");
-    await u.click(screen.getAllByRole("button", { name: "Correct and add" })[0]);
+    await u.click(screen.getAllByRole("button", { name: "Add to catalog" })[0]);
 
     expect(approveCatalogItemRequest).toHaveBeenCalledWith("r1", "Rust lang");
     await waitFor(() => expect(screen.queryByText("from Olena")).not.toBeInTheDocument());
     expect(screen.getByText("from Ivan")).toBeInTheDocument();
-    expect(toastSuccess).toHaveBeenCalledWith("Added to the catalog; corrected for the students.");
+    expect(toastSuccess).toHaveBeenCalledWith("Added to the catalog.");
     await u.click(tab("Skills"));
     expect(screen.getByText("Rust lang")).toBeInTheDocument();
   });
@@ -134,10 +134,10 @@ describe("the screen", () => {
   it("rejecting removes the request and adds nothing", async () => {
     vi.mocked(rejectCatalogItemRequest).mockResolvedValue({ success: true });
     open();
-    await userEvent.setup().click(screen.getAllByRole("button", { name: "Leave as it is" })[1]);
+    await userEvent.setup().click(screen.getAllByRole("button", { name: "Reject request" })[1]);
     expect(rejectCatalogItemRequest).toHaveBeenCalledWith("r2");
     await waitFor(() => expect(screen.queryByText("from Ivan")).not.toBeInTheDocument());
-    expect(toastSuccess).toHaveBeenCalledWith("Left as it is.");
+    expect(toastSuccess).toHaveBeenCalledWith("Request rejected.");
   });
 
   it("replacing sends the entry picked from the same list, and the row goes", async () => {
@@ -164,7 +164,7 @@ describe("the screen", () => {
   it("a refusal of the server is shown and the request stays", async () => {
     vi.mocked(approveCatalogItemRequest).mockResolvedValue({ success: false, message: "Only the administrator can." });
     open();
-    await userEvent.setup().click(screen.getAllByRole("button", { name: "Correct and add" })[0]);
+    await userEvent.setup().click(screen.getAllByRole("button", { name: "Add to catalog" })[0]);
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Only the administrator can."));
     expect(screen.getByText("from Olena")).toBeInTheDocument();
   });

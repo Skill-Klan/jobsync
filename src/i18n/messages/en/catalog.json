@@ -35,15 +35,16 @@
   "requests": {
     "empty": "No new values from students.",
     "from": "from {name}",
-    "approve": "Correct and add",
-    "reject": "Leave as it is",
+    "approve": "Add to catalog",
+    "reject": "Reject request",
+    "rejectHint": "The name will stay in jobs that already use it.",
     "editLabel": "Name in the catalog",
     "replaceWith": "Replace with an existing one",
     "replacePick": "Pick from the catalog",
     "replace": "Replace",
-    "approved": "Added to the catalog; corrected for the students.",
+    "approved": "Added to the catalog.",
     "replaced": "Replaced for every student.",
-    "rejected": "Left as it is."
+    "rejected": "Request rejected."
   },
   "added": "Added to the catalog.",
   "renamed": "Renamed.",
