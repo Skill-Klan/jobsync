@@ -159,6 +159,47 @@ export const copyResume = async (
             });
           }
 
+          // R1 sections; createdAt is copied so the entries keep their order.
+          if (section.projects.length > 0) {
+            await tx.resumeProject.createMany({
+              data: section.projects.map((p) => ({
+                resumeSectionId: newSection.id,
+                createdAt: p.createdAt,
+                name: p.name,
+                role: p.role,
+                url: p.url,
+                startDate: p.startDate,
+                endDate: p.endDate,
+                description: p.description,
+              })),
+            });
+          }
+
+          if (section.languages.length > 0) {
+            await tx.resumeLanguage.createMany({
+              data: section.languages.map((l) => ({
+                resumeSectionId: newSection.id,
+                createdAt: l.createdAt,
+                name: l.name,
+                level: l.level,
+              })),
+            });
+          }
+
+          if (section.volunteering.length > 0) {
+            await tx.resumeVolunteering.createMany({
+              data: section.volunteering.map((v) => ({
+                resumeSectionId: newSection.id,
+                createdAt: v.createdAt,
+                organization: v.organization,
+                role: v.role,
+                startDate: v.startDate,
+                endDate: v.endDate,
+                description: v.description,
+              })),
+            });
+          }
+
           if (section.skills.length > 0) {
             await tx.skill.createMany({
               data: section.skills.map((s) => ({

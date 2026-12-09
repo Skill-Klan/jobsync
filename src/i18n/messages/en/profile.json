@@ -170,7 +170,8 @@
     "download": "Download {fileName}",
     "preview": "Preview",
     "previewDescription": "Read the attached resume file without downloading it.",
-    "previewFailed": "The file cannot be shown. You can still download it."
+    "previewFailed": "The file cannot be shown. You can still download it.",
+    "entryDeleted": "Entry has been deleted"
   },
   "resumeDialogs": {
     "replaceTitle": "Replace existing attachment?",
@@ -239,7 +240,10 @@
     "addExperience": "Add Experience",
     "addEducation": "Add Education",
     "addCertification": "Add Certification / License",
-    "sectionTitle": "Section Title"
+    "sectionTitle": "Section Title",
+    "addProject": "Add Project",
+    "addLanguage": "Add Language",
+    "addVolunteering": "Add Volunteering"
   },
   "contactInfo": {
     "editTitle": "Edit Contact Info",
@@ -378,6 +382,61 @@
     "skillsUpdateFailed": "Failed to update skills section.",
     "skillsDeleteFailed": "Failed to delete skills section.",
     "importSaveFailed": "Failed to save imported section.",
-    "noSkillsToImport": "No skills to import"
+    "noSkillsToImport": "No skills to import",
+    "resumeBuilderOff": "Resume templates are switched off. Reload the page.",
+    "resumeEntrySaveFailed": "Failed to save the entry.",
+    "resumeEntryNotFound": "Entry not found or access denied",
+    "resumeEntryDeleteFailed": "Failed to delete the entry."
+  },
+  "extras": {
+    "englishHint": "The resume is in English — write in English.",
+    "present": "Present",
+    "deleteDescription": "This will remove \"{title}\" from this resume.",
+    "project": {
+      "cardTitle": "Projects",
+      "addTitle": "Add Project",
+      "editTitle": "Edit Project",
+      "name": "Project name",
+      "role": "Your role (optional)",
+      "url": "Link (optional)",
+      "startDate": "Start date (optional)",
+      "endDate": "End date (optional)",
+      "description": "What you did and the result (optional)",
+      "added": "Project has been added",
+      "updated": "Project has been updated",
+      "deleteTitle": "Delete project?"
+    },
+    "language": {
+      "cardTitle": "Languages",
+      "addTitle": "Add Language",
+      "editTitle": "Edit Language",
+      "name": "Language",
+      "level": "Level",
+      "added": "Language has been added",
+      "updated": "Language has been updated",
+      "deleteTitle": "Delete language?",
+      "levels": {
+        "native": "Native",
+        "C2": "C2 — Proficient",
+        "C1": "C1 — Advanced",
+        "B2": "B2 — Upper-intermediate",
+        "B1": "B1 — Intermediate",
+        "A2": "A2 — Elementary",
+        "A1": "A1 — Beginner"
+      }
+    },
+    "volunteering": {
+      "cardTitle": "Volunteering",
+      "addTitle": "Add Volunteering",
+      "editTitle": "Edit Volunteering",
+      "organization": "Organization",
+      "role": "Role",
+      "startDate": "Start date",
+      "endDate": "End date (empty — still going)",
+      "description": "What you did (optional)",
+      "added": "Volunteering has been added",
+      "updated": "Volunteering has been updated",
+      "deleteTitle": "Delete volunteering?"
+    }
   }
 }

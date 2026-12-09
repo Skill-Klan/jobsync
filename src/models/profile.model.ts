@@ -53,6 +53,55 @@ export enum SectionType {
   PROJECT = "project",
   OTHER = "other",
   SKILLS = "skills",
+  LANGUAGE = "language",
+  VOLUNTEERING = "volunteering",
+}
+
+// Resume builder R1: projects, languages and volunteering, behind the «Шаблони
+// резюме» switch with the catalog. A resume is in English (D169), so each of
+// these sections has a fixed English heading rather than one the student types.
+export const LANGUAGE_LEVELS = ["native", "C2", "C1", "B2", "B1", "A2", "A1"] as const;
+export type LanguageLevel = (typeof LANGUAGE_LEVELS)[number];
+
+export const EXTRA_SECTION_TYPES: readonly SectionType[] = [
+  SectionType.PROJECT,
+  SectionType.LANGUAGE,
+  SectionType.VOLUNTEERING,
+];
+
+// What the profile and the PDF export show while the switch is off: the
+// sections stay in the database, they are only not shown.
+export function withoutExtraSections<T extends { ResumeSections?: { sectionType: SectionType }[] }>(resume: T): T {
+  if (!resume.ResumeSections?.some((s) => EXTRA_SECTION_TYPES.includes(s.sectionType))) return resume;
+  return {
+    ...resume,
+    ResumeSections: resume.ResumeSections.filter((s) => !EXTRA_SECTION_TYPES.includes(s.sectionType)),
+  };
+}
+
+export interface ResumeProject {
+  id?: string;
+  name: string;
+  role?: string | null;
+  url?: string | null;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  description?: string | null;
+}
+
+export interface ResumeLanguage {
+  id?: string;
+  name: string;
+  level: string;
+}
+
+export interface ResumeVolunteering {
+  id?: string;
+  organization: string;
+  role: string;
+  startDate: Date;
+  endDate?: Date | null;
+  description?: string | null;
 }
 
 export interface Skill {
@@ -97,6 +146,9 @@ export interface ResumeSection {
   educations?: Education[];
   licenseOrCertifications?: LicenseOrCertification[];
   skills?: Skill[];
+  projects?: ResumeProject[];
+  languages?: ResumeLanguage[];
+  volunteering?: ResumeVolunteering[];
 }
 
 export interface WorkExperience {

@@ -282,5 +282,29 @@
     "jobDescription": {
       "min": "jobDescription must be at least {min} characters"
     }
+  },
+  "project": {
+    "name": {
+      "required": "Project name is required."
+    }
+  },
+  "language": {
+    "name": {
+      "required": "Language is required."
+    },
+    "level": {
+      "required": "Choose a level."
+    }
+  },
+  "volunteering": {
+    "organization": {
+      "required": "Organization is required."
+    },
+    "role": {
+      "required": "Role is required."
+    },
+    "startDate": {
+      "required": "Start date is required."
+    }
   }
 }

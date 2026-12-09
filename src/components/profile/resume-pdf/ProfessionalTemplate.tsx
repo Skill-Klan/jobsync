@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
 import type { ProfessionalStyles } from "./styles/professional.styles";
 import { ResumeHtmlNodes } from "./generateResumePdf";
+import { extraBlocks } from "./extraEntries";
 
 function formatDate(date: Date | undefined | null): string {
   if (!date) return "Present";
@@ -318,6 +319,25 @@ export function ProfessionalResumeDocument({
             </View>
           </View>
         ) : null}
+
+        {/* Projects, volunteering, languages (R1), full width after the rest */}
+        {extraBlocks(ResumeSections).map((block) => (
+          <View key={block.heading}>
+            {block.entries.map((entry, i) => (
+              // The heading goes with the first entry, never alone at the foot of a page.
+              <View key={i} style={s.certBlock} wrap={false}>
+                {i === 0 && <SectionHeading title={block.heading} s={s} />}
+                <Text style={s.entryTitleBlock}>{entry.title}</Text>
+                {entry.meta.map((line, j) => (
+                  <Text key={`m${j}`} style={s.entryMeta}>{line}</Text>
+                ))}
+                {entry.body.map((line, j) => (
+                  <Text key={`b${j}`}>{line}</Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        ))}
         {showPageNumbers && (
           <Text
             fixed

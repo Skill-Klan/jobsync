@@ -20,6 +20,9 @@ export type BackupModel =
   | "LicenseOrCertification"
   | "OtherSection"
   | "Skill"
+  | "ResumeProject"
+  | "ResumeLanguage"
+  | "ResumeVolunteering"
   | "CoverLetter"
   | "Automation"
   | "Job"
@@ -120,6 +123,9 @@ export const MODEL_SPECS: Record<BackupModel, ModelSpec> = {
     fks: { tagId: "Tag", resumeSectionId: "ResumeSection" },
     scope: bySection,
   },
+  ResumeProject: { delegate: "resumeProject", fks: { resumeSectionId: "ResumeSection" }, scope: bySection },
+  ResumeLanguage: { delegate: "resumeLanguage", fks: { resumeSectionId: "ResumeSection" }, scope: bySection },
+  ResumeVolunteering: { delegate: "resumeVolunteering", fks: { resumeSectionId: "ResumeSection" }, scope: bySection },
   CoverLetter: { delegate: "coverLetter", fks: { profileId: "Profile" }, scope: byProfile },
   Automation: {
     delegate: "automation",
@@ -233,6 +239,9 @@ export const INSERT_ORDER: BackupModel[] = [
   "LicenseOrCertification",
   "OtherSection",
   "Skill",
+  "ResumeProject",
+  "ResumeLanguage",
+  "ResumeVolunteering",
   "CoverLetter",
   "Automation",
   "Job",

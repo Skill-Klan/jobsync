@@ -24,6 +24,10 @@ export const resumeDetailInclude = {
       },
       licenseOrCertifications: true,
       skills: { include: { Tag: true } },
+      // R1 sections, in the order the student added them.
+      projects: { orderBy: { createdAt: "asc" } },
+      languages: { orderBy: { createdAt: "asc" } },
+      volunteering: { orderBy: { createdAt: "asc" } },
     },
   },
 } as const;

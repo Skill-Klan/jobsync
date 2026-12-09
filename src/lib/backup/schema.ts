@@ -155,6 +155,42 @@ const OtherSection = z.object({
   resumeSectionId: optId,
 });
 
+// Resume builder R1. A backup taken before them has no such group: it
+// defaults to empty.
+const ResumeProject = z.object({
+  id,
+  createdAt: dt,
+  updatedAt: dt,
+  name: str,
+  role: optStr,
+  url: optStr,
+  startDate: optDt,
+  endDate: optDt,
+  description: optStr,
+  resumeSectionId: id,
+});
+
+const ResumeLanguage = z.object({
+  id,
+  createdAt: dt,
+  updatedAt: dt,
+  name: str,
+  level: str,
+  resumeSectionId: id,
+});
+
+const ResumeVolunteering = z.object({
+  id,
+  createdAt: dt,
+  updatedAt: dt,
+  organization: str,
+  role: str,
+  startDate: dt,
+  endDate: optDt,
+  description: optStr,
+  resumeSectionId: id,
+});
+
 const Skill = z.object({
   id,
   createdAt: dt,
@@ -384,6 +420,9 @@ export const BackupDataSchema = z.object({
   LicenseOrCertification: group(LicenseOrCertification),
   OtherSection: group(OtherSection),
   Skill: group(Skill),
+  ResumeProject: group(ResumeProject),
+  ResumeLanguage: group(ResumeLanguage),
+  ResumeVolunteering: group(ResumeVolunteering),
   CoverLetter: group(CoverLetter),
   Automation: group(Automation),
   Job: group(Job),

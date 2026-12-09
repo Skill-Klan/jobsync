@@ -5,6 +5,7 @@ import { Resume, SectionType } from "@/models/profile.model";
 import { buildContactParts } from "../pdf-contact-parts";
 import type { SimpleStyles } from "./styles/simple.styles";
 import { ResumeHtmlNodes } from "./generateResumePdf";
+import { extraBlocks } from "./extraEntries";
 
 function formatDate(date: Date | undefined | null): string {
   if (!date) return "Present";
@@ -211,6 +212,24 @@ export function SimpleResumeDocument({
               ))}
             </View>
           )}
+        {/* Projects, volunteering, languages (R1) */}
+        {extraBlocks(ResumeSections).map((block) => (
+          <View key={block.heading}>
+            {block.entries.map((entry, i) => (
+              // The heading goes with the first entry, never alone at the foot of a page.
+              <View key={i} style={styles.certBlock} wrap={false}>
+                {i === 0 && <SectionHeading title={block.heading} styles={styles} />}
+                <Text style={styles.entryTitle}>{entry.title}</Text>
+                {entry.meta.map((line, j) => (
+                  <Text key={`m${j}`} style={styles.entryMeta}>{line}</Text>
+                ))}
+                {entry.body.map((line, j) => (
+                  <Text key={`b${j}`}>{line}</Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        ))}
         {showPageNumbers && (
           <Text
             fixed
