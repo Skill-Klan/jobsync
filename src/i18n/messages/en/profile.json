@@ -442,5 +442,26 @@
   },
   "resumeEditor": {
     "livePreview": "Live preview"
+  },
+  "autosave": {
+    "idle": "Changes save by themselves.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "invalid": "Not saved: fix the fields marked in red.",
+    "failed": "Could not save. Check the connection and try again.",
+    "done": "Done"
+  },
+  "readiness": {
+    "title": "Resume readiness",
+    "percent": "Your resume is {percent}% ready",
+    "missingLead": "To finish it, add:",
+    "complete": "All required parts are filled in.",
+    "parts": {
+      "contacts": "contacts: first and last name, desired position, email and phone",
+      "summary": "a short summary about yourself",
+      "skills": "at least {min} skills",
+      "experience": "work experience or projects",
+      "education": "education"
+    }
   }
 }

@@ -5,7 +5,7 @@ import {
   SectionType,
   withoutExtraSections,
 } from "@/models/profile.model";
-import { ResumeExtrasCard, type ResumeExtraKind } from "./ResumeExtras";
+import { ResumeExtrasCard, type ResumeExtraEntry, type ResumeExtraKind } from "./ResumeExtras";
 import { deleteResumeEntry } from "@/actions/profile/resumeExtras";
 import { Card, CardHeader, CardTitle } from "../ui/card";
 import { AddResumeSectionRef } from "./AddResumeSection";
@@ -41,6 +41,12 @@ import { useResumeImport } from "./resume-container/useResumeImport";
 import { useResumePdfExport } from "./resume-container/useResumePdfExport";
 import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
 import { ResumeLivePreview } from "./resume-container/ResumeLivePreview";
+import { ResumeReadiness } from "./resume-container/ResumeReadiness";
+import {
+  ResumeInlineEditor,
+  inlineEditPlace,
+  type InlineEditTarget,
+} from "./resume-container/ResumeInlineEditor";
 import { useTranslations } from "@/i18n/client";
 import { useFeatures } from "@/context/FeaturesContext";
 
@@ -82,6 +88,20 @@ function ResumeContainer({
     }
   }, [resume.reviewData]);
   const resumeSectionRef = useRef<AddResumeSectionRef>(null);
+  // R2b: with «Шаблони резюме» on, an entry opens for editing in the page.
+  const [inlineEdit, setInlineEdit] = useState<InlineEditTarget | null>(null);
+  const edit = (target: InlineEditTarget, inDialog: () => void) =>
+    resumeTemplates ? setInlineEdit(target) : inDialog();
+  const inlinePlace = inlineEdit ? inlineEditPlace(inlineEdit) : null;
+  const editorUnder = (card: string) =>
+    inlineEdit && inlinePlace?.card === card ? (
+      <ResumeInlineEditor
+        key={inlinePlace.key}
+        resumeId={resume?.id}
+        target={inlineEdit}
+        onClose={() => setInlineEdit(null)}
+      />
+    ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [showDiscardImportConfirm, setShowDiscardImportConfirm] =
     useState(false);
@@ -166,9 +186,13 @@ function ResumeContainer({
   };
 
   const openContactInfoDialog = () =>
-    resumeSectionRef.current?.openContactInfoDialog(ContactInfo!);
+    edit({ kind: "contact", contactInfo: ContactInfo! }, () =>
+      resumeSectionRef.current?.openContactInfoDialog(ContactInfo!),
+    );
   const openSummaryDialogForEdit = () =>
-    resumeSectionRef.current?.openSummaryDialog(summarySection!);
+    edit({ kind: "summary", section: summarySection! }, () =>
+      resumeSectionRef.current?.openSummaryDialog(summarySection!),
+    );
   const openExperienceDialogForEdit = (experienceId: string) => {
     const section: ResumeSection = {
       ...experienceSection!,
@@ -176,7 +200,9 @@ function ResumeContainer({
         (exp) => exp.id === experienceId,
       ),
     };
-    resumeSectionRef.current?.openExperienceDialog(section);
+    edit({ kind: "experience", section }, () =>
+      resumeSectionRef.current?.openExperienceDialog(section),
+    );
   };
   const openEducationDialogForEdit = (educationId: string) => {
     const section: ResumeSection = {
@@ -185,10 +211,14 @@ function ResumeContainer({
         (edu) => edu.id === educationId,
       ),
     };
-    resumeSectionRef.current?.openEducationDialog(section);
+    edit({ kind: "education", section }, () =>
+      resumeSectionRef.current?.openEducationDialog(section),
+    );
   };
   const openSkillsDialogForEdit = () => {
-    resumeSectionRef.current?.openSkillsDialog(skillsSection!);
+    edit({ kind: "skills", section: skillsSection! }, () =>
+      resumeSectionRef.current?.openSkillsDialog(skillsSection!),
+    );
   };
   const handleDeleteSkillsSection = async () => {
     if (!skillsSection?.id) return;
@@ -207,7 +237,9 @@ function ResumeContainer({
           (cert) => cert.id === certificationId,
         ),
     };
-    resumeSectionRef.current?.openCertificationDialog(section);
+    edit({ kind: "certification", section }, () =>
+      resumeSectionRef.current?.openCertificationDialog(section),
+    );
   };
   const handleDeleteCertification = async (certificationId: string) => {
     const result = await deleteCertification(certificationId);
@@ -310,6 +342,7 @@ function ResumeContainer({
         }
       >
         <div className="min-w-0">
+          {resumeTemplates && <ResumeReadiness resume={resume} />}
           {/* SAVED SECTIONS */}
           {ContactInfo && (
             <ContactInfoCard
@@ -317,12 +350,14 @@ function ResumeContainer({
               openDialog={openContactInfoDialog}
             />
           )}
+          {editorUnder("contact")}
           {summarySection && (
             <SummarySectionCard
               summarySection={summarySection}
               openDialogForEdit={openSummaryDialogForEdit}
             />
           )}
+          {editorUnder("summary")}
           {skillsSection && (
             <SkillsSectionCard
               skillsSection={skillsSection}
@@ -330,18 +365,21 @@ function ResumeContainer({
               onDelete={handleDeleteSkillsSection}
             />
           )}
+          {editorUnder("skills")}
           {experienceSection && (
             <ExperienceCard
               experienceSection={experienceSection}
               openDialogForEdit={openExperienceDialogForEdit}
             />
           )}
+          {editorUnder("experience")}
           {educationSection && (
             <EducationCard
               educationSection={educationSection}
               openDialogForEdit={openEducationDialogForEdit}
             />
           )}
+          {editorUnder("education")}
           {certificationSection && (
             <CertificationCard
               certificationSection={certificationSection}
@@ -349,14 +387,22 @@ function ResumeContainer({
               onDelete={handleDeleteCertification}
             />
           )}
+          {editorUnder("certification")}
           {extraSections.map(({ kind, section }) => (
+            <div key={kind}>
             <ResumeExtrasCard
               key={kind}
               kind={kind}
               section={section}
-              onEdit={(target) => resumeSectionRef.current?.openExtraDialog(target)}
+              onEdit={(target: ResumeExtraEntry) =>
+                edit({ kind: "extra", target }, () =>
+                  resumeSectionRef.current?.openExtraDialog(target),
+                )
+              }
               onDelete={handleDeleteExtra}
             />
+            {editorUnder(kind)}
+            </div>
           ))}
         </div>
         {resumeTemplates && <ResumeLivePreview resume={resume} look={look} />}

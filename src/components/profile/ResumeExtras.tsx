@@ -25,7 +25,8 @@ import {
 } from "@/actions/profile/resumeExtras";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import { toastError, toastSuccess } from "@/lib/toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
@@ -44,7 +45,6 @@ import {
   AlertDialogTrigger,
 } from "../ui/alert-dialog";
 import { DatePicker } from "../DatePicker";
-import { FormDialogFooter } from "../FormDialogFooter";
 import { MONTH_YEAR } from "./dates";
 
 export type ResumeExtraKind = "project" | "language" | "volunteering";
@@ -101,7 +101,7 @@ function DateField({ name, label, form }: { name: string; label: string; form: a
   );
 }
 
-function ProjectForm({ resumeId, entry, onDone }: { resumeId: string; entry?: ResumeProject; onDone: () => void }) {
+function ProjectForm({ resumeId, entry, onDone, inline }: { resumeId: string; entry?: ResumeProject; onDone: () => void; inline?: boolean }) {
   const t = useTranslations("profile");
   const [isPending, startTransition] = useTransition();
   const form = useForm({
@@ -117,6 +117,7 @@ function ProjectForm({ resumeId, entry, onDone }: { resumeId: string; entry?: Re
       description: entry?.description ?? "",
     },
   });
+  const autosave = useInlineAutosave(form, (data) => saveResumeProject(data), !!inline && !!entry);
   const onSubmit = (data: unknown) =>
     startTransition(async () => {
       const res = await saveResumeProject(data);
@@ -137,13 +138,13 @@ function ProjectForm({ resumeId, entry, onDone }: { resumeId: string; entry?: Re
         <div className="md:col-span-2">
           <TextField form={form} name="description" label={t("extras.project.description")} multiline />
         </div>
-        <FormDialogFooter onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
+        <FormShellFooter inline={inline} autosave={autosave} onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
       </form>
     </Form>
   );
 }
 
-function LanguageForm({ resumeId, entry, onDone }: { resumeId: string; entry?: ResumeLanguage; onDone: () => void }) {
+function LanguageForm({ resumeId, entry, onDone, inline }: { resumeId: string; entry?: ResumeLanguage; onDone: () => void; inline?: boolean }) {
   const t = useTranslations("profile");
   const [isPending, startTransition] = useTransition();
   const form = useForm({
@@ -155,6 +156,7 @@ function LanguageForm({ resumeId, entry, onDone }: { resumeId: string; entry?: R
       level: (entry?.level as (typeof LANGUAGE_LEVELS)[number] | undefined) ?? undefined,
     },
   });
+  const autosave = useInlineAutosave(form, (data) => saveResumeLanguage(data), !!inline && !!entry);
   const onSubmit = (data: unknown) =>
     startTransition(async () => {
       const res = await saveResumeLanguage(data);
@@ -190,13 +192,13 @@ function LanguageForm({ resumeId, entry, onDone }: { resumeId: string; entry?: R
             </FormItem>
           )}
         />
-        <FormDialogFooter onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
+        <FormShellFooter inline={inline} autosave={autosave} onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
       </form>
     </Form>
   );
 }
 
-function VolunteeringForm({ resumeId, entry, onDone }: { resumeId: string; entry?: ResumeVolunteering; onDone: () => void }) {
+function VolunteeringForm({ resumeId, entry, onDone, inline }: { resumeId: string; entry?: ResumeVolunteering; onDone: () => void; inline?: boolean }) {
   const t = useTranslations("profile");
   const [isPending, startTransition] = useTransition();
   const form = useForm({
@@ -211,6 +213,7 @@ function VolunteeringForm({ resumeId, entry, onDone }: { resumeId: string; entry
       description: entry?.description ?? "",
     },
   });
+  const autosave = useInlineAutosave(form, (data) => saveResumeVolunteering(data), !!inline && !!entry);
   const onSubmit = (data: unknown) =>
     startTransition(async () => {
       const res = await saveResumeVolunteering(data);
@@ -228,13 +231,13 @@ function VolunteeringForm({ resumeId, entry, onDone }: { resumeId: string; entry
         <div className="md:col-span-2">
           <TextField form={form} name="description" label={t("extras.volunteering.description")} multiline />
         </div>
-        <FormDialogFooter onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
+        <FormShellFooter inline={inline} autosave={autosave} onCancel={onDone} isPending={isPending} saveDisabled={!form.formState.isDirty} />
       </form>
     </Form>
   );
 }
 
-export function ResumeExtraDialog({ resumeId, target, onOpenChange }: DialogProps) {
+export function ResumeExtraDialog({ resumeId, target, onOpenChange, inline }: DialogProps & { inline?: boolean }) {
   const t = useTranslations("profile");
   const close = () => onOpenChange(false);
   // A fresh form for every entry opened, so the previous one's values never leak in.
@@ -242,21 +245,20 @@ export function ResumeExtraDialog({ resumeId, target, onOpenChange }: DialogProp
   if (!target || !resumeId) return null;
   const editing = !!target.entry;
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="md:max-w-[40rem] max-h-screen overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {t(editing ? `extras.${target.kind}.editTitle` : `extras.${target.kind}.addTitle`)}
-          </DialogTitle>
-          <DialogDescription>{t("extras.englishHint")}</DialogDescription>
-        </DialogHeader>
-        {target.kind === "project" && <ProjectForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} />}
-        {target.kind === "language" && <LanguageForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} />}
-        {target.kind === "volunteering" && (
-          <VolunteeringForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} />
-        )}
-      </DialogContent>
-    </Dialog>
+    <FormShell
+      inline={inline}
+      open
+      onOpenChange={onOpenChange}
+      title={t(editing ? `extras.${target.kind}.editTitle` : `extras.${target.kind}.addTitle`)}
+      description={t("extras.englishHint")}
+      dialogClassName="md:max-w-[40rem] max-h-screen overflow-y-auto"
+    >
+      {target.kind === "project" && <ProjectForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} inline={inline} />}
+      {target.kind === "language" && <LanguageForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} inline={inline} />}
+      {target.kind === "volunteering" && (
+        <VolunteeringForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} inline={inline} />
+      )}
+    </FormShell>
   );
 }
 

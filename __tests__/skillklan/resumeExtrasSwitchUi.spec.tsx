@@ -5,7 +5,8 @@
 //     resume without those sections — they stay in the database, only hidden.
 //   · the other sections are not touched either way.
 //   · the add dialog tells the student to write in English (D169).
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { AUTOSAVE_DEBOUNCE_MS } from "@/components/profile/form-shell/useInlineAutosave";
 import userEvent from "@testing-library/user-event";
 import { FeaturesProvider } from "@/context/FeaturesContext";
 import { ALL_FEATURES_ON, type FeatureFlags } from "@/skillklan/features";
@@ -132,9 +133,70 @@ it("the add dialog asks for English and opens with an empty form", async () => {
   expect(within(dialog).getByLabelText("Project name")).toHaveValue("");
 });
 
-it("Edit on a card opens the form with that entry", async () => {
+// R2b (owner 2026-12-09): with the switch on, an entry is edited in the page
+// under its card — not in a dialog — beside the live preview.
+it("Edit on a card opens that entry's form in the page, not in a dialog", async () => {
   renderPage(true);
   const card = screen.getByText("Bookstore API tests").closest("div[class*='rounded']") as HTMLElement;
   await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
-  expect(within(screen.getByRole("dialog")).getByLabelText("Project name")).toHaveValue("Bookstore API tests");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  const editor = screen.getByRole("region", { name: "Edit Project" });
+  expect(within(editor).getByLabelText("Project name")).toHaveValue("Bookstore API tests");
+});
+
+// R2b (owner 2026-12-09): the other sections are edited in the page too while
+// the switch is on, and still in a dialog while it is off; the page says how
+// ready the resume is only with the switch on.
+describe("R2b: editing in the page and readiness", () => {
+  const withContacts = {
+    ...resume,
+    ContactInfo: { id: "ci", resumeId: "r1", firstName: "Olena", lastName: "Koval", headline: "QA Engineer", email: "o@example.com", phone: "+380501234567" },
+  } as Resume;
+  const renderWith = (on: boolean) =>
+    render(
+      <FeaturesProvider value={flags(on)}>
+        <ResumeContainer resume={withContacts} defaultResumeId={null} />
+      </FeaturesProvider>,
+    );
+  const editContacts = async () => {
+    const card = screen.getByText("QA Engineer").closest("div[class*='rounded']") as HTMLElement;
+    await userEvent.click(within(card).getByRole("button", { name: /edit/i }));
+  };
+
+  it("switch on: contacts open in the page with their values", async () => {
+    renderWith(true);
+    await editContacts();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const editor = screen.getByRole("region", { name: /edit contact/i });
+    expect(within(editor).getByLabelText(/first name/i)).toHaveValue("Olena");
+  });
+
+  it("switch on: opening contacts saves nothing; a change is saved by itself", async () => {
+    const { updateContactInfo } = await import("@/actions/profile.actions");
+    vi.mocked(updateContactInfo).mockReset();
+    vi.mocked(updateContactInfo).mockResolvedValue({ success: true } as never);
+    renderWith(true);
+    await editContacts();
+    await new Promise((r) => setTimeout(r, AUTOSAVE_DEBOUNCE_MS + 400));
+    expect(updateContactInfo).not.toHaveBeenCalled();
+    const editor = screen.getByRole("region", { name: /edit contact/i });
+    await userEvent.type(within(editor).getByLabelText(/headline|position/i), " Lead");
+    await waitFor(() => expect(updateContactInfo).toHaveBeenCalledTimes(1), { timeout: AUTOSAVE_DEBOUNCE_MS + 1500 });
+    expect(vi.mocked(updateContactInfo).mock.calls[0][0]).toMatchObject({ id: "ci", headline: "QA Engineer Lead" });
+  });
+
+  it("switch off: contacts open in a dialog, as before", async () => {
+    renderWith(false);
+    await editContacts();
+    expect(within(screen.getByRole("dialog")).getByLabelText(/first name/i)).toHaveValue("Olena");
+  });
+
+  it("readiness is shown only with the switch on", () => {
+    const { unmount } = renderWith(true);
+    // Contacts and projects (in place of experience) are there: 2 of 5.
+    expect(screen.getByText("Your resume is 40% ready")).toBeInTheDocument();
+    unmount();
+    renderWith(false);
+    expect(screen.queryByText(/your resume is/i)).not.toBeInTheDocument();
+  });
 });

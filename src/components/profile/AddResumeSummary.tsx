@@ -1,12 +1,7 @@
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { useForm } from "react-hook-form";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { FormDialogFooter } from "../FormDialogFooter";
+
 import { AddSummarySectionFormSchema } from "@/models/addSummaryForm.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -18,7 +13,7 @@ import {
   FormMessage,
 } from "../ui/form";
 import { Input } from "../ui/input";
-import { useEffect, useTransition } from "react";
+import { useEffect, useTransition, useRef } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { z } from "zod";
 import TiptapEditor from "../TiptapEditor";
@@ -30,6 +25,8 @@ import { ResumeSection } from "@/models/profile.model";
 import { useTranslations } from "@/i18n/client";
 
 interface AddResumeSummaryProps {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   resumeId: string | undefined;
   dialogOpen: boolean;
   setDialogOpen: (e: boolean) => void;
@@ -41,6 +38,7 @@ function AddResumeSummary({
   dialogOpen,
   setDialogOpen,
   summaryToEdit,
+  inline,
 }: AddResumeSummaryProps) {
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("profile");
@@ -62,7 +60,14 @@ function AddResumeSummary({
 
   const { reset, formState } = form;
 
+  const seeded = useRef(false);
   useEffect(() => {
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     if (summaryToEdit) {
       reset(
         {
@@ -76,13 +81,15 @@ function AddResumeSummary({
         }
       );
     }
-  }, [summaryToEdit, reset]);
+  }, [inline, summaryToEdit, reset]);
+
+  const persist = (data: z.infer<typeof AddSummarySectionFormSchema>) =>
+    summaryToEdit ? updateResumeSummary(data) : addResumeSummary(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!summaryToEdit);
 
   const onSubmit = (data: z.infer<typeof AddSummarySectionFormSchema>) => {
     startTransition(async () => {
-      const res = summaryToEdit
-        ? await updateResumeSummary(data)
-        : await addResumeSummary(data);
+      const res = await persist(data);
       if (!res.success) {
         toastError(res.message);
       } else {
@@ -98,12 +105,14 @@ function AddResumeSummary({
   const closeDialog = () => setDialogOpen(false);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="lg:max-h-screen overflow-y-scroll">
-        <DialogHeader>
-          <DialogTitle>{pageTitle}</DialogTitle>
-          <DialogDescription>{pageDescription}</DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={pageTitle}
+      description={pageDescription}
+      dialogClassName="lg:max-h-screen overflow-y-scroll"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -144,15 +153,16 @@ function AddResumeSummary({
                 )}
               />
             </div>
-            <FormDialogFooter
+            <FormShellFooter
+              inline={inline}
+              autosave={autosave}
               onCancel={closeDialog}
               isPending={isPending}
               saveDisabled={!formState.isDirty}
             />
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 
