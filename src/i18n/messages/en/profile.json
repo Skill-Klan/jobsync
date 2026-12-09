@@ -452,7 +452,10 @@
     "sampleNote": "Shown on a made-up sample resume. Your resume changes only when you pick a template; your data stays as it is."
   },
   "resumeEditor": {
-    "livePreview": "Live preview"
+    "livePreview": "Live preview",
+    "tabs": "Resume view",
+    "tabForm": "Form",
+    "tabPreview": "Preview"
   },
   "autosave": {
     "idle": "Changes save by themselves.",

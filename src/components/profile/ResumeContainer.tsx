@@ -10,7 +10,7 @@ import { deleteResumeEntry } from "@/actions/profile/resumeExtras";
 import { Card, CardHeader, CardTitle } from "../ui/card";
 import { AddResumeSectionRef } from "./AddResumeSection";
 import ContactInfoCard from "./ContactInfoCard";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toastSuccess, toastError, toastActionResult } from "@/lib/toast";
 import SummarySectionCard from "./SummarySectionCard";
@@ -40,7 +40,15 @@ import {
 import { useResumeImport } from "./resume-container/useResumeImport";
 import { useResumePdfExport } from "./resume-container/useResumePdfExport";
 import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
-import { ResumeLivePreview } from "./resume-container/ResumeLivePreview";
+import {
+  RESUME_FORM_PANEL_ID,
+  ResumeLivePreview,
+  useWideScreen,
+} from "./resume-container/ResumeLivePreview";
+import {
+  ResumeMobileTabs,
+  type ResumeMobileView,
+} from "./resume-container/ResumeMobileTabs";
 import { ResumeReadiness } from "./resume-container/ResumeReadiness";
 import { ResumeTemplateGallery } from "./resume-container/ResumeTemplateGallery";
 import {
@@ -49,6 +57,7 @@ import {
   type InlineEditTarget,
 } from "./resume-container/ResumeInlineEditor";
 import { useTranslations } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 import { useFeatures } from "@/context/FeaturesContext";
 
 function ResumeContainer({
@@ -105,6 +114,30 @@ function ResumeContainer({
     ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [showTemplateGallery, setShowTemplateGallery] = useState(false);
+  // R5 (D173): below 1024 px the preview is a tab at the foot of the page.
+  const wide = useWideScreen();
+  const [mobileView, setMobileView] = useState<ResumeMobileView>("form");
+  const tabs = resumeTemplates && !wide;
+  // Hidden, not unmounted: an entry open for editing keeps its text and its
+  // pending autosave while the person looks at the PDF.
+  const formHidden = tabs && mobileView === "preview";
+  // The preview opens at its top; back on the form, the person is where they
+  // left it — mid-way down a long resume, next to the entry being edited.
+  const formScroll = useRef(0);
+  const scrollAfterSwitch = useRef<number | null>(null);
+  const showMobileView = (next: ResumeMobileView) => {
+    if (next === mobileView) return;
+    if (next === "preview") formScroll.current = window.scrollY;
+    scrollAfterSwitch.current = next === "preview" ? 0 : formScroll.current;
+    setMobileView(next);
+  };
+  // After the switch has rendered: the page is only as tall as the shown tab.
+  useEffect(() => {
+    const top = scrollAfterSwitch.current;
+    if (top === null) return;
+    scrollAfterSwitch.current = null;
+    window.scrollTo({ top });
+  }, [mobileView]);
   const [showDiscardImportConfirm, setShowDiscardImportConfirm] =
     useState(false);
 
@@ -351,11 +384,21 @@ function ResumeContainer({
       <div
         className={
           resumeTemplates
-            ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-4"
+            ? cn(
+                "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-4",
+                // At least a screen tall, so the tabs below, sticky to the
+                // bottom, sit at the foot of the screen on a short resume too.
+                tabs && "min-h-[calc(100dvh-8rem)]",
+              )
             : undefined
         }
       >
-        <div className="min-w-0">
+        <div
+          className="min-w-0"
+          id={tabs ? RESUME_FORM_PANEL_ID : undefined}
+          role={tabs ? "tabpanel" : undefined}
+          hidden={formHidden}
+        >
           {resumeTemplates && <ResumeReadiness resume={resume} />}
           {/* SAVED SECTIONS */}
           {ContactInfo && (
@@ -419,8 +462,16 @@ function ResumeContainer({
             </div>
           ))}
         </div>
-        {resumeTemplates && <ResumeLivePreview resume={resume} look={look} />}
+        {resumeTemplates && (
+          <ResumeLivePreview
+            resume={resume}
+            look={look}
+            wide={wide}
+            tabOpen={formHidden}
+          />
+        )}
       </div>
+      {tabs && <ResumeMobileTabs view={mobileView} onChange={showMobileView} />}
 
       {/* PDF EXPORT PREVIEW + SETTINGS */}
       <ExportPdfDialog
