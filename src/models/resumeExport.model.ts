@@ -51,7 +51,8 @@ export const RESUME_TEMPLATE_DEFAULTS: Record<
     template: "simple",
     font: "helvetica",
     fontSize: 11,
-    lineHeight: 1.4,
+    // R4 (2026-12-09): a junior's resume on one page.
+    lineHeight: 1.3,
     marginVertical: 40,
     marginHorizontal: 48,
     sectionSpacing: 6,
@@ -62,10 +63,12 @@ export const RESUME_TEMPLATE_DEFAULTS: Record<
     template: "professional",
     font: "helvetica",
     fontSize: 11,
-    lineHeight: 1.45,
+    // One column since R4 (2026-12-09): tighter lines and gaps keep a
+    // junior's resume on one page.
+    lineHeight: 1.3,
     marginVertical: 36,
     marginHorizontal: 44,
-    sectionSpacing: 12,
+    sectionSpacing: 10,
     entrySpacing: 8,
     showPageNumbers: true,
   },

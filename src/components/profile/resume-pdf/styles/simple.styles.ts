@@ -3,6 +3,12 @@ import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
+// Letter-spacing above 0.06 em makes a parser read a heading letter by letter:
+// "E X P E R I E N C E" (knowledge base, «Каталог шаблонів резюме» §5а).
+const MAX_TRACKING_EM = 0.06;
+// Two decimals: 11 × 0.06 is 0.6599999999999999 in floating point.
+const tracking = (size: number) => Math.round(size * MAX_TRACKING_EM * 100) / 100;
+
 export function buildSimpleStyles(settings: ResumeExportSettings) {
   const t = resumeStyleTokens(settings);
 
@@ -34,7 +40,7 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       fontSize: t.fontSize,
       fontFamily: t.font.bold,
       textTransform: "uppercase",
-      letterSpacing: 0.8,
+      letterSpacing: tracking(t.fontSize),
       marginBottom: 3,
       marginTop: t.sectionSpacing,
     },
@@ -69,20 +75,8 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       marginBottom: 3,
       marginTop: 4,
     },
-    skillRow: {
-      flexDirection: "row",
-      marginBottom: 3,
-    },
-    skillCat: {
-      fontFamily: t.font.bold,
-      fontSize: t.pt(10),
-      width: t.pt(110),
-      flexShrink: 0,
-    },
-    skillVals: {
-      flex: 1,
-      fontSize: t.fontSize,
-    },
+    // R4: one category per line, no label column.
+    skillLine: { fontSize: t.fontSize, marginBottom: 3 },
     // Lifted out of SimpleTemplate so the settings can reach them
     headerBlock: { marginBottom: 12 },
     contactRow: { flexDirection: "row", flexWrap: "wrap" },

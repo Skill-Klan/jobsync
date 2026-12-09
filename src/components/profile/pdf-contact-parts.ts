@@ -3,8 +3,7 @@ import type { ContactInfo } from "@/models/profile.model";
 export type ContactPart = { text: string; href?: string };
 
 // The one-line "email · phone · address · url1 · url2" assembly, shared by
-// SimpleTemplate's header and the cover letter's letterhead. Professional's
-// header is a different two-column layout and deliberately does not use this.
+// the Simple and Professional headers and the cover letter's letterhead.
 export function buildContactParts(
   contactInfo: ContactInfo | null | undefined,
 ): ContactPart[] {
