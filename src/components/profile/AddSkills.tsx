@@ -1,17 +1,12 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
+import { useEffect, useState, useTransition, useRef } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PlusCircle, X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { DialogFooter } from "../ui/dialog";
 import {
   Form,
   FormControl,
@@ -36,6 +31,8 @@ import {
 } from "@/models/skills.schema";
 import { useTranslations } from "@/i18n/client";
 type AddSkillsProps = {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   resumeId: string | undefined;
   dialogOpen: boolean;
   setDialogOpen: (open: boolean) => void;
@@ -47,6 +44,7 @@ function AddSkills({
   dialogOpen,
   setDialogOpen,
   skillsToEdit,
+  inline,
 }: AddSkillsProps) {
   const isEditing = !!skillsToEdit;
   const t = useTranslations("profile");
@@ -69,8 +67,15 @@ function AddSkills({
     name: "categories",
   });
 
+  const seeded = useRef(false);
   useEffect(() => {
     if (!dialogOpen) return;
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     getAllTags().then((tags) => {
       if (Array.isArray(tags)) {
         setAllTags(tags);
@@ -111,7 +116,7 @@ function AddSkills({
     // t and the default title are read when the dialog opens, not tracked:
     // re-running on their identity would reset what the person typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, isEditing, skillsToEdit, resumeId, form]);
+  }, [inline, dialogOpen, isEditing, skillsToEdit, resumeId, form]);
 
   const handleTagCreated = (newTag: Tag) => {
     setAllTags((prev) =>
@@ -119,17 +124,18 @@ function AddSkills({
     );
   };
 
-  const onSubmit = (data: z.infer<typeof AddSkillsFormSchema>) => {
-    startTransition(async () => {
-      let res;
-      if (isEditing && skillsToEdit?.id) {
-        res = await updateSkillsSection({
+  const persist = (data: z.infer<typeof AddSkillsFormSchema>) =>
+    isEditing && skillsToEdit?.id
+      ? updateSkillsSection({
           ...data,
           sectionId: skillsToEdit.id,
-        } as z.infer<typeof UpdateSkillsFormSchema>);
-      } else {
-        res = await addSkillsSection(data);
-      }
+        } as z.infer<typeof UpdateSkillsFormSchema>)
+      : addSkillsSection(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!skillsToEdit);
+
+  const onSubmit = (data: z.infer<typeof AddSkillsFormSchema>) => {
+    startTransition(async () => {
+      const res = await persist(data);
 
       if (!res.success) {
         toastError(res.message);
@@ -142,16 +148,14 @@ function AddSkills({
   };
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="max-h-[85vh] md:max-w-[40rem] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {isEditing ? t("skills.editTitle") : t("skills.addTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("skills.description")}
-          </DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={isEditing ? t("skills.editTitle") : t("skills.addTitle")}
+      description={t("skills.description")}
+      dialogClassName="max-h-[85vh] md:max-w-[40rem] overflow-y-auto"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -246,23 +250,32 @@ function AddSkills({
               {t("skills.addCategory")}
             </Button>
 
+            {inline ? (
+              <FormShellFooter
+                inline
+                autosave={autosave}
+                onCancel={() => setDialogOpen(false)}
+                isPending={isPending}
+                saveDisabled={false}
+              />
+            ) : (
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
-                {t("buttons.cancel")}
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {t("buttons.save")}
-                {isPending && <Loader className="h-4 w-4 shrink-0 spinner ml-2" />}
-              </Button>
-            </DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialogOpen(false)}
+                >
+                  {t("buttons.cancel")}
+                </Button>
+                <Button type="submit" disabled={isPending}>
+                  {t("buttons.save")}
+                  {isPending && <Loader className="h-4 w-4 shrink-0 spinner ml-2" />}
+                </Button>
+              </DialogFooter>
+            )}
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 

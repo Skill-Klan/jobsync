@@ -334,7 +334,7 @@
       "resumeTemplates": {
         "label": "Resume templates",
         "summary": "30 more PDF templates and the Projects, Languages and Volunteering resume sections.",
-        "description": "30 plain English resume templates, without colour or photo and easy for ATS to read, in the Template list of the resume PDF export, next to Simple and Professional; and the Projects, Languages and Volunteering sections under Add Section. When off, the list shows Simple and Professional only, a catalog template picked before falls back to Simple, and the new sections are hidden from the resume and its PDF — what was written is kept and comes back when the switch is on. Beside the resume on a wide screen, a live PDF preview; and each resume keeps its own template and look."
+        "description": "30 plain English resume templates, without colour or photo and easy for ATS to read, in the Template list of the resume PDF export, next to Simple and Professional; and the Projects, Languages and Volunteering sections under Add Section. When off, the list shows Simple and Professional only, a catalog template picked before falls back to Simple, and the new sections are hidden from the resume and its PDF — what was written is kept and comes back when the switch is on. Beside the resume on a wide screen, a live PDF preview; and each resume keeps its own template and look. Entries are edited right on the page and save by themselves, and above the sections the page shows how ready the resume is and what is missing."
       }
     },
     "saved": "Saved",

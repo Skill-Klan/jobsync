@@ -1,14 +1,9 @@
 "use client";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { X } from "lucide-react";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { FormDialogFooter } from "../FormDialogFooter";
+
 import {
   Form,
   FormControl,
@@ -22,13 +17,15 @@ import { AddContactInfoFormSchema } from "@/models/addContactInfoForm.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, useRef } from "react";
 import { toastActionResult } from "@/lib/toast";
 import { ContactInfo } from "@/models/profile.model";
 import { addContactInfo, updateContactInfo } from "@/actions/profile.actions";
 import { useTranslations } from "@/i18n/client";
 
 interface AddContactInfoProps {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   dialogOpen: boolean;
   setDialogOpen: (e: boolean) => void;
   contactInfoToEdit?: ContactInfo | null;
@@ -40,6 +37,7 @@ function AddContactInfo({
   setDialogOpen,
   contactInfoToEdit,
   resumeId,
+  inline,
 }: AddContactInfoProps) {
   const [isPending, startTransition] = useTransition();
   const [showLink2, setShowLink2] = useState(false);
@@ -71,7 +69,14 @@ function AddContactInfo({
 
   const { reset, formState } = form;
 
+  const seeded = useRef(false);
   useEffect(() => {
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     if (contactInfoToEdit) {
       setShowLink2(!!contactInfoToEdit.url2);
       reset(
@@ -94,13 +99,15 @@ function AddContactInfo({
     } else {
       reset();
     }
-  }, [contactInfoToEdit, reset]);
+  }, [inline, contactInfoToEdit, reset]);
+
+  const persist = (data: z.infer<typeof AddContactInfoFormSchema>) =>
+    contactInfoToEdit ? updateContactInfo(data) : addContactInfo(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!contactInfoToEdit);
 
   const onSubmit = (data: z.infer<typeof AddContactInfoFormSchema>) => {
     startTransition(async () => {
-      const res = contactInfoToEdit
-        ? await updateContactInfo(data)
-        : await addContactInfo(data);
+      const res = await persist(data);
       toastActionResult(res, {
         success: contactInfoToEdit
           ? t("contactInfo.updated")
@@ -116,12 +123,14 @@ function AddContactInfo({
   const closeDialog = () => setDialogOpen(false);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="lg:max-h-screen overflow-y-scroll">
-        <DialogHeader>
-          <DialogTitle>{pageTitle}</DialogTitle>
-          <DialogDescription>{pageDescription}</DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={pageTitle}
+      description={pageDescription}
+      dialogClassName="lg:max-h-screen overflow-y-scroll"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -341,15 +350,16 @@ function AddContactInfo({
               </div>
             )}
 
-            <FormDialogFooter
+            <FormShellFooter
+              inline={inline}
+              autosave={autosave}
               onCancel={closeDialog}
               isPending={isPending}
               saveDisabled={!formState.isDirty}
             />
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 

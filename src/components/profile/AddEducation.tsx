@@ -1,17 +1,12 @@
 "use client";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { AddEducationFormSchema } from "@/models/AddEductionForm.schema";
 import { Education, ResumeSection } from "@/models/profile.model";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { FormDialogFooter } from "../FormDialogFooter";
+
 import {
   Form,
   FormControl,
@@ -24,7 +19,7 @@ import { Input } from "../ui/input";
 import { DatePicker } from "../DatePicker";
 import { Switch } from "../ui/switch";
 import TiptapEditor from "../TiptapEditor";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { Combobox } from "../ComboBox";
 import { JobLocation } from "@/models/job.model";
@@ -33,6 +28,8 @@ import { useTranslations } from "@/i18n/client";
 import { getAllJobLocations } from "@/actions/jobLocation.actions";
 
 type AddEducationProps = {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   resumeId: string | undefined;
   sectionId: string | undefined;
   dialogOpen: boolean;
@@ -46,6 +43,7 @@ function AddEducation({
   dialogOpen,
   setDialogOpen,
   educationToEdit,
+  inline,
 }: AddEducationProps) {
   const t = useTranslations("profile");
   const pageTitle = educationToEdit
@@ -79,8 +77,15 @@ function AddEducation({
 
   const degreeCompletedValue = watch("degreeCompleted");
 
+  const seeded = useRef(false);
   useEffect(() => {
     if (!dialogOpen) return;
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     getLocationData();
     if (educationToEdit) {
       const education: Education = educationToEdit?.educations?.at(0)!;
@@ -111,7 +116,7 @@ function AddEducation({
         { keepDefaultValues: true },
       );
     }
-  }, [
+  }, [inline, 
     dialogOpen,
     getLocationData,
     educationToEdit,
@@ -126,11 +131,13 @@ function AddEducation({
     }
   };
 
+  const persist = (data: z.infer<typeof AddEducationFormSchema>) =>
+    educationToEdit?.educations?.length ? updateEducation(data) : addEducation(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!educationToEdit);
+
   const onSubmit = (data: z.infer<typeof AddEducationFormSchema>) => {
     startTransition(async () => {
-      const res = educationToEdit?.educations?.length
-        ? await updateEducation(data)
-        : await addEducation(data);
+      const res = await persist(data);
       if (!res.success) {
         toastError(res.message);
       } else {
@@ -146,12 +153,14 @@ function AddEducation({
   const closeDialog = () => setDialogOpen(false);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll">
-        <DialogHeader>
-          <DialogTitle>{pageTitle}</DialogTitle>
-          <DialogDescription>{pageDescription}</DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={pageTitle}
+      description={pageDescription}
+      dialogClassName="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -340,15 +349,16 @@ function AddEducation({
                 )}
               />
             </div>
-            <FormDialogFooter
+            <FormShellFooter
+              inline={inline}
+              autosave={autosave}
               onCancel={closeDialog}
               isPending={isPending}
               saveDisabled={!formState.isDirty}
             />
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 
