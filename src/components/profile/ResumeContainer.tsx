@@ -42,6 +42,7 @@ import { useResumePdfExport } from "./resume-container/useResumePdfExport";
 import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
 import { ResumeLivePreview } from "./resume-container/ResumeLivePreview";
 import { ResumeReadiness } from "./resume-container/ResumeReadiness";
+import { ResumeTemplateGallery } from "./resume-container/ResumeTemplateGallery";
 import {
   ResumeInlineEditor,
   inlineEditPlace,
@@ -103,6 +104,7 @@ function ResumeContainer({
       />
     ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [showTemplateGallery, setShowTemplateGallery] = useState(false);
   const [showDiscardImportConfirm, setShowDiscardImportConfirm] =
     useState(false);
 
@@ -281,7 +283,19 @@ function ResumeContainer({
         onReview={onReviewClick}
         onExport={() => setShowExportDialog(true)}
         onSetDefault={() => setSetDefaultConfirmOpen(true)}
+        onTemplates={
+          resumeTemplates ? () => setShowTemplateGallery(true) : undefined
+        }
       />
+
+      {resumeTemplates && (
+        <ResumeTemplateGallery
+          open={showTemplateGallery}
+          onOpenChange={setShowTemplateGallery}
+          current={look.settings.template}
+          onChoose={(template) => look.setSettings({ ...look.settings, template })}
+        />
+      )}
 
       <DeleteAlertDialog
         pageTitle={t("deleteItem.resume")}

@@ -36,7 +36,7 @@ const ID_PREFIX = "resume-export";
 // Catalog names are proper names kept with the catalog — several read the
 // same in both languages, which the messages' parity test refuses. The
 // catalog is offered only with the «Шаблони резюме» switch on.
-function useTemplateLabels() {
+export function useTemplateLabels() {
   const t = useTranslations("profile");
   const locale = useLocale();
   const { resumeTemplates } = useFeatures();

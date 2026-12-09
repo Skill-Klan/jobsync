@@ -440,6 +440,17 @@
       "deleteTitle": "Delete volunteering?"
     }
   },
+  "templateGallery": {
+    "open": "Templates",
+    "title": "Resume templates",
+    "description": "See how each template looks before you fill anything in, and pick the one you like.",
+    "list": "Templates",
+    "preview": "Template {name} on the sample resume",
+    "currentShort": "yours",
+    "isCurrent": "Current template",
+    "use": "Use this template",
+    "sampleNote": "Shown on a made-up sample resume. Your resume changes only when you pick a template; your data stays as it is."
+  },
   "resumeEditor": {
     "livePreview": "Live preview"
   },
