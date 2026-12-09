@@ -76,6 +76,13 @@ export const FEATURES = {
   // interviewers, the Library list) are not touched. Off at launch (owner
   // 2026-11-19, SKD-52).
   contacts: { default: false, group: "jobs" },
+  // The 30 resume templates of the catalog (owner 2026-12-08, D170): in the
+  // resume's PDF export they join «Простий» and «Професійний» in the template
+  // list. Off: the list shows those two only, and a catalog template saved in
+  // the browser falls back to «Простий». Export runs in the browser, so there is
+  // no server action to refuse; nothing is stored. Off at launch (owner
+  // 2026-12-09).
+  resumeTemplates: { default: false, group: "jobs" },
 } as const;
 
 // Settings → «Функції» shows the switches in these groups, in this order, so a

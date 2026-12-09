@@ -14,13 +14,18 @@ import {
   type ResumeExportSettings,
   type ResumeLayout,
 } from "@/models/resumeExport.model";
+import { isCatalogTemplate } from "@/models/resumeCatalog.model";
+import { useFeatures } from "@/context/FeaturesContext";
 
 const KEY = APP_CONSTANTS.RESUME_EXPORT_SETTINGS_STORAGE_KEY;
 
 // Rebuilt from a spread of the template's defaults, so a stored object can
 // only ever contribute values — never extra keys, and never a missing one.
+// With the «Шаблони резюме» switch off (allowCatalog false) a catalog template
+// is not offered, so a stored one falls back to the default template.
 export function coerceResumeExportSettings(
   stored: unknown,
+  allowCatalog = true,
 ): ResumeExportSettings {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
     return { ...defaultResumeExportSettings };
@@ -32,7 +37,8 @@ export function coerceResumeExportSettings(
   // template's own default rather than to Simple's.
   const template =
     typeof raw.template === "string" &&
-    Object.hasOwn(RESUME_LAYOUT_LABELS, raw.template)
+    Object.hasOwn(RESUME_LAYOUT_LABELS, raw.template) &&
+    (allowCatalog || !isCatalogTemplate(raw.template))
       ? (raw.template as ResumeLayout)
       : defaultResumeExportSettings.template;
   const next = { ...RESUME_TEMPLATE_DEFAULTS[template] };
@@ -59,6 +65,10 @@ export function coerceResumeExportSettings(
   return next;
 }
 
+// Module-level, as useExportSettings needs: its coerce is an effect dependency.
+const coerceWithoutCatalog = (stored: unknown) =>
+  coerceResumeExportSettings(stored, false);
+
 // Reads on open, keeping the resume's own rule on top: picking a template
 // re-seeds the rest, because each template's defaults are its own shipped
 // literals and carrying the previous one's numbers across would silently
@@ -66,14 +76,20 @@ export function coerceResumeExportSettings(
 // not a template literal, so they carry across. The letter has no template,
 // so this rule stays here rather than moving into the shared hook.
 export function useResumeExportSettings(open: boolean) {
+  const { resumeTemplates } = useFeatures();
   const { settings, setSettings, ready } = useExportSettings({
     storageKey: KEY,
     defaults: defaultResumeExportSettings,
-    coerce: coerceResumeExportSettings,
+    coerce: resumeTemplates ? coerceResumeExportSettings : coerceWithoutCatalog,
     open,
   });
 
-  const update = (next: ResumeExportSettings) =>
+  const update = (requested: ResumeExportSettings) => {
+    // A page opened before the switch went off may still ask for one.
+    const next =
+      !resumeTemplates && isCatalogTemplate(requested.template)
+        ? coerceWithoutCatalog(requested)
+        : requested;
     setSettings(
       next.template === settings.template
         ? next
@@ -82,6 +98,7 @@ export function useResumeExportSettings(open: boolean) {
             showPageNumbers: next.showPageNumbers,
           },
     );
+  };
 
   return {
     settings,

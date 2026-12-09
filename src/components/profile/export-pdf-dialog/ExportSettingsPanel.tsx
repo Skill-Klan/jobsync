@@ -19,6 +19,7 @@ import {
 } from "@/models/resumeExport.model";
 import { RESUME_CATALOG } from "@/models/resumeCatalog.model";
 import { useLocale, useTranslations } from "@/i18n/client";
+import { useFeatures } from "@/context/FeaturesContext";
 
 type ExportSettingsPanelProps = {
   settings: ResumeExportSettings;
@@ -40,6 +41,8 @@ export function ExportSettingsPanel({
 }: ExportSettingsPanelProps) {
   const t = useTranslations("profile");
   const locale = useLocale();
+  // The catalog is offered only with the «Шаблони резюме» switch on.
+  const { resumeTemplates } = useFeatures();
   // Same keys and order as RESUME_LAYOUT_LABELS; the names follow the language.
   // Catalog names are proper names kept with the catalog — several read the
   // same in both languages, which the messages' parity test refuses.
@@ -47,7 +50,7 @@ export function ExportSettingsPanel({
     simple: t("resumeExport.templates.simple"),
     professional: t("resumeExport.templates.professional"),
     ...Object.fromEntries(
-      RESUME_CATALOG.map((tpl) => [tpl.id, locale === "uk" ? tpl.name.uk : tpl.name.en]),
+      (resumeTemplates ? RESUME_CATALOG : []).map((tpl) => [tpl.id, locale === "uk" ? tpl.name.uk : tpl.name.en]),
     ),
   } as Record<ResumeExportSettings["template"], string>;
   const setNumber = (field: ResumeNumericSetting) => (value: number) =>
