@@ -136,6 +136,9 @@ model ResumeSection {
   licenseOrCertifications LicenseOrCertification[]
   others                  OtherSection[]
   skills                  Skill[]
+  projects                ResumeProject[]
+  languages               ResumeLanguage[]
+  volunteering            ResumeVolunteering[]
   Resume                  Resume                   @relation(fields: [resumeId], references: [id])
 }
 
@@ -207,6 +210,46 @@ model LicenseOrCertification {
   credentialUrl   String?
   ResumeSection   ResumeSection? @relation(fields: [resumeSectionId], references: [id])
   resumeSectionId String?
+}
+
+// Resume sections the builder adds (R1): projects, languages, volunteering.
+// Each entry belongs to one section of its kind, like the certifications.
+model ResumeProject {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  name            String
+  role            String?
+  url             String?
+  startDate       DateTime?
+  endDate         DateTime?
+  description     String?
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
+}
+
+model ResumeLanguage {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  name            String
+  // CEFR level A1–C2, or "native"; checked in code, not by the database.
+  level           String
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
+}
+
+model ResumeVolunteering {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  organization    String
+  role            String
+  startDate       DateTime
+  endDate         DateTime?
+  description     String?
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
 }
 
 model OtherSection {
