@@ -129,7 +129,7 @@ describe("ExportSettingsPanel — disclosure", () => {
 
     await user.click(screen.getByRole("button", { name: /Typography/ }));
 
-    expect(screen.getByText("Courier • 9.5 pt • 1.4 line")).toBeInTheDocument();
+    expect(screen.getByText("Courier • 9.5 pt • 1.3 line")).toBeInTheDocument();
   });
 
   it("does not show a summary while the group is open", () => {
@@ -168,7 +168,7 @@ describe("ExportSettingsPanel — stepper buttons", () => {
   // 1.4 + 0.05 is 1.4500000000000002 in IEEE 754, which would land in the
   // style sheet and in the JSON.stringify preview cache key.
   it("rounds the step away from float drift", async () => {
-    const { onChange, user } = renderPanel();
+    const { onChange, user } = renderPanel({ lineHeight: 1.4 });
 
     await user.click(
       screen.getByRole("button", { name: "Increase Line height" }),

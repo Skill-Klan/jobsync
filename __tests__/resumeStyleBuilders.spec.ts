@@ -26,7 +26,7 @@ describe("buildSimpleStyles at the defaults", () => {
       paddingBottom: 40,
       paddingHorizontal: 48,
       color: "#000000",
-      lineHeight: 1.4,
+      lineHeight: 1.3, // R4 (2026-12-09): 1.3 keeps a junior's resume on one page (resumeBuiltinTemplatesAts.spec).
     });
   });
 
@@ -35,7 +35,7 @@ describe("buildSimpleStyles at the defaults", () => {
       fontSize: 11,
       fontFamily: "Inter-Bold",
       textTransform: "uppercase",
-      letterSpacing: 0.8,
+      letterSpacing: 0.66, // 0.06 em: wider reads "E X P E R I E N C E" (R4)
       marginBottom: 3,
       marginTop: 6,
     });
@@ -52,9 +52,8 @@ describe("buildSimpleStyles at the defaults", () => {
     expect(s.entryMeta.fontSize).toBe(10);
     expect(s.bullet.width).toBe(14);
     expect(s.h2text.fontSize).toBe(13);
-    expect(s.skillRow.marginBottom).toBe(3);
-    expect(s.skillCat.width).toBe(110);
-    expect(s.skillVals.fontSize).toBe(11);
+    // R4: skills one category per line, no label column.
+    expect(s.skillLine).toEqual({ fontSize: 11, marginBottom: 3 });
   });
 
   it("carries the literals lifted out of SimpleTemplate", () => {
@@ -80,7 +79,7 @@ describe("buildProfessionalStyles at the defaults", () => {
   it("takes the shared defaults where it used to differ", () => {
     expect(s.page.paddingTop).toBe(40); // was 36
     expect(s.page.paddingHorizontal).toBe(48); // was 44
-    expect(s.page.lineHeight).toBe(1.4); // was 1.45
+    expect(s.page.lineHeight).toBe(1.3); // was 1.45
     expect(s.sectionHeadingRow.marginTop).toBe(6); // was 12
   });
 
@@ -106,24 +105,16 @@ describe("buildProfessionalStyles at the defaults", () => {
     expect(s.thickRule.marginBottom).toBe(10);
     expect(s.sectionHeadingRow.marginBottom).toBe(6);
     expect(s.sectionHeadingLabel.marginRight).toBe(6);
-    expect(s.entryDate.fontSize).toBe(10);
-    expect(s.entryDate.marginLeft).toBe(8);
     expect(s.entryMeta.marginBottom).toBe(3);
     expect(s.bullet.width).toBe(12);
-    expect(s.twoColRow.gap).toBe(20);
   });
 
   it("carries the literals lifted out of ProfessionalTemplate", () => {
     expect(s.summaryBlock.marginBottom).toBe(4);
     expect(s.entryBlock.marginBottom).toBe(8);
     expect(s.certBlock.marginBottom).toBe(6);
-    expect(s.skillTwoColRow).toEqual({
-      flexDirection: "row",
-      gap: 20,
-      marginBottom: 4,
-    });
-    expect(s.skillCatLabel.fontSize).toBe(9);
-    expect(s.skillVals.fontSize).toBe(10);
+    // R4 (2026-12-09): skills one category per line, at body size.
+    expect(s.skillLine).toEqual({ fontSize: 11, marginBottom: 2 });
     expect(s.link).toEqual({ color: "#1a1a1a", textDecoration: "none" });
   });
 
@@ -140,8 +131,10 @@ describe("buildProfessionalStyles at the defaults", () => {
     ).styles;
     expect(s.page.paddingTop).toBe(36);
     expect(s.page.paddingHorizontal).toBe(44);
-    expect(s.page.lineHeight).toBe(1.45);
-    expect(s.sectionHeadingRow.marginTop).toBe(12);
+    // R4 (2026-12-09): tighter, so the one-column layout keeps a junior's
+    // resume on one page (resumeProfessionalAts.spec).
+    expect(s.page.lineHeight).toBe(1.3);
+    expect(s.sectionHeadingRow.marginTop).toBe(10);
     expect(s.entryBlock.marginBottom).toBe(8);
     expect(s.certBlock.marginBottom).toBe(6);
   });
@@ -158,7 +151,6 @@ describe("the font setting", () => {
     expect(s.sectionTitle.fontFamily).toBe("Tinos-Bold");
     expect(s.entryTitle.fontFamily).toBe("Tinos-Bold");
     expect(s.h2text.fontFamily).toBe("Tinos-Bold");
-    expect(s.skillCat.fontFamily).toBe("Tinos-Bold");
   });
 
   it("swaps every Professional face to the Courier quartet", () => {
@@ -171,18 +163,15 @@ describe("the font setting", () => {
     expect(s.headline.fontFamily).toBe("Cousine");
     expect(s.contactLine.fontFamily).toBe("Cousine");
     expect(s.sectionHeadingLabel.fontFamily).toBe("Cousine-Bold");
-    expect(s.entryTitle.fontFamily).toBe("Cousine-Bold");
     expect(s.entryTitleBlock.fontFamily).toBe("Cousine-Bold");
-    expect(s.entryDate.fontFamily).toBe("Cousine");
     expect(s.h2text.fontFamily).toBe("Cousine-Bold");
-    expect(s.skillCatLabel.fontFamily).toBe("Cousine-Bold");
   });
 
   it("leaves every number alone", () => {
     const s = simple({ font: "courier" });
     expect(s.page.fontSize).toBe(11);
     expect(s.page.paddingHorizontal).toBe(48);
-    expect(s.page.lineHeight).toBe(1.4);
+    expect(s.page.lineHeight).toBe(1.3);
     expect(s.entryBlock.marginBottom).toBe(8);
   });
 });
@@ -196,7 +185,7 @@ describe("the fontSize setting", () => {
     expect(s.sectionTitle.fontSize).toBe(11.5);
     expect(s.entryTitle.fontSize).toBe(11.5);
     expect(s.listText.fontSize).toBe(11.5);
-    expect(s.skillVals.fontSize).toBe(11.5);
+    expect(s.skillLine.fontSize).toBe(11.5);
     expect(s.bullet.fontSize).toBe(11.5);
   });
 
@@ -220,11 +209,10 @@ describe("the fontSize setting", () => {
     const s = professional({ fontSize: 8 });
     expect(s.name.fontSize).toBe(17.5); // 24 * 8/11
     expect(s.headline.fontSize).toBe(8.7);
-    expect(s.skillCatLabel.fontSize).toBe(6.5);
+    expect(s.skillLine.fontSize).toBe(8);
   });
 
-  it("scales the two font-metric widths with the text", () => {
-    expect(simple({ fontSize: 13 }).skillCat.width).toBeGreaterThan(110);
+  it("scales the font-metric widths with the text", () => {
     expect(simple({ fontSize: 9 }).bullet.width).toBeLessThan(14);
     expect(professional({ fontSize: 9 }).bullet.width).toBeLessThan(12);
   });
@@ -232,7 +220,7 @@ describe("the fontSize setting", () => {
   it("leaves every margin, gap and line height alone", () => {
     const s = simple({ fontSize: 16 });
     expect(s.page.paddingHorizontal).toBe(48);
-    expect(s.page.lineHeight).toBe(1.4);
+    expect(s.page.lineHeight).toBe(1.3);
     expect(s.entryBlock.marginBottom).toBe(8);
     expect(s.sectionTitle.marginTop).toBe(6);
     expect(s.divider.marginBottom).toBe(6);
@@ -331,14 +319,12 @@ describe("what no setting may reach", () => {
       professional({ sectionSpacing: 32, entrySpacing: 32, fontSize: 16 }),
       professional({ sectionSpacing: 0, entrySpacing: 0, fontSize: 8 }),
     ]) {
-      expect(s.twoColRow.gap).toBe(20);
-      expect(s.skillTwoColRow.gap).toBe(20);
-      expect(s.entryDate.marginLeft).toBe(8);
       expect(s.sectionHeadingLabel.marginRight).toBe(6);
       expect(s.thickRule.borderBottomWidth).toBe(2);
       expect(s.sectionHeadingRule.borderBottomWidth).toBe(0.75);
     }
     expect(simple({ fontSize: 16 }).divider.borderBottomWidth).toBe(0.5);
-    expect(simple({ fontSize: 16 }).sectionTitle.letterSpacing).toBe(0.8);
+    // Letter-spacing is in em since R4 (≤ 0.06 em), so it follows the text.
+    expect(simple({ fontSize: 16 }).sectionTitle.letterSpacing).toBe(0.96);
   });
 });

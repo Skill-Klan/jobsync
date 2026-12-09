@@ -6,6 +6,11 @@ import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 const ACCENT = "#34506e";
 const NEAR_BLACK = "#1a1a1a";
 const GRAY = "#555555";
+// Letter-spacing above 0.06 em makes a parser read a heading letter by letter:
+// "E X P E R I E N C E" (knowledge base, «Каталог шаблонів резюме» §5а).
+const MAX_TRACKING_EM = 0.06;
+// Two decimals: 11 × 0.06 is 0.6599999999999999 in floating point.
+const tracking = (size: number) => Math.round(size * MAX_TRACKING_EM * 100) / 100;
 
 export function buildProfessionalStyles(settings: ResumeExportSettings) {
   const t = resumeStyleTokens(settings);
@@ -20,19 +25,8 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       color: NEAR_BLACK,
       lineHeight: t.lineHeight,
     },
-    // Header
-    headerRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-      marginBottom: 8,
-    },
-    headerLeft: {
-      flex: 1,
-    },
-    headerRight: {
-      alignItems: "flex-end",
-    },
+    // Header — one column: name, headline, contacts under each other
+    header: { marginBottom: 8 },
     name: {
       fontFamily: t.font.bold,
       fontSize: t.pt(24),
@@ -44,7 +38,8 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       fontSize: t.pt(12),
       color: ACCENT,
       textTransform: "uppercase",
-      letterSpacing: 1.2,
+      letterSpacing: tracking(t.pt(12)),
+      marginBottom: 2,
     },
     contactLine: {
       fontFamily: t.font.regular,
@@ -69,7 +64,7 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       fontSize: t.fontSize,
       color: ACCENT,
       textTransform: "uppercase",
-      letterSpacing: 1.4,
+      letterSpacing: tracking(t.fontSize),
       marginRight: 6,
     },
     sectionHeadingRule: {
@@ -92,28 +87,10 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       marginTop: 4,
     },
     // Entry rows
-    entryHeaderRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-    },
-    entryTitle: {
-      fontFamily: t.font.bold,
-      fontSize: t.fontSize,
-      color: NEAR_BLACK,
-      flex: 1,
-    },
-    // Use when entryTitle is NOT inside entryHeaderRow (no row sibling to flex against)
     entryTitleBlock: {
       fontFamily: t.font.bold,
       fontSize: t.fontSize,
       color: NEAR_BLACK,
-    },
-    entryDate: {
-      fontFamily: t.font.regular,
-      fontSize: t.pt(10),
-      color: GRAY,
-      marginLeft: 8,
     },
     entryMeta: {
       fontSize: t.pt(10),
@@ -135,34 +112,11 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       fontSize: t.fontSize,
     },
     // Two-column section
-    twoColRow: {
-      flexDirection: "row",
-      gap: 20,
-    },
-    twoColLeft: {
-      flex: 1,
-    },
-    twoColRight: {
-      flex: 1,
-    },
     // Lifted out of ProfessionalTemplate so the settings can reach them
     summaryBlock: { marginBottom: 4 },
     entryBlock: { marginBottom: t.entrySpacing },
     certBlock: { marginBottom: t.certSpacing },
-    skillTwoColRow: {
-      flexDirection: "row",
-      gap: 20,
-      marginBottom: 4,
-    },
-    skillCatLabel: {
-      fontSize: t.pt(9),
-      fontFamily: t.font.bold,
-      textTransform: "uppercase",
-      marginBottom: 1,
-    },
-    skillVals: {
-      fontSize: t.pt(10),
-    },
+    skillLine: { fontSize: t.fontSize, marginBottom: 2 },
     link: { color: NEAR_BLACK, textDecoration: "none" },
     // Absolute offsets run from the page edge, not the padding; lineHeight 1
     // keeps the number centred in the bottom margin.

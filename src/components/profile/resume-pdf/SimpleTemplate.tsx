@@ -16,6 +16,14 @@ function formatLocation(label: string | undefined): string {
   return label && label !== "Not specified" ? label : "";
 }
 
+// Resume builder R4 (2026-12-09): plain one column, as the ATS rules ask
+// (plan «Конструктор резюме» §5, checked by resumeBuiltinTemplatesAts.spec):
+// a job's employer, place and dates in one line, skills one category per
+// line with no label column.
+const SEP = " · ";
+const joined = (...parts: (string | null | undefined | false)[]) =>
+  parts.filter(Boolean).join(SEP);
+
 function SectionHeading({
   title,
   styles,
@@ -120,14 +128,10 @@ export function SimpleResumeDocument({
               <SectionHeading title={skillsSection.sectionTitle} styles={styles} />
               {hasCategories ? (
                 Array.from(grouped.entries()).map(([cat, items]) => (
-                  <View key={cat || "__flat"} style={styles.skillRow}>
-                    {cat ? (
-                      <Text style={styles.skillCat}>{cat.toUpperCase()}</Text>
-                    ) : null}
-                    <Text style={styles.skillVals}>
-                      {items.map((s) => s.Tag?.label).filter(Boolean).join(" · ")}
-                    </Text>
-                  </View>
+                  <Text key={cat || "__flat"} style={styles.skillLine}>
+                    {cat ? <Text style={styles.bold}>{`${cat}: `}</Text> : null}
+                    {items.map((s) => s.Tag?.label).filter(Boolean).join(SEP)}
+                  </Text>
                 ))
               ) : (
                 <Text style={styles.bodyText}>
@@ -146,13 +150,13 @@ export function SimpleResumeDocument({
               {experienceSection.workExperiences.map((exp, i) => (
                 <View key={exp.id ?? i} style={styles.entryBlock}>
                   <View wrap={false}>
-                    <Text style={styles.entryTitle}>
-                      {exp.jobTitle.label} — {exp.Company.label}
-                    </Text>
+                    <Text style={styles.entryTitle}>{exp.jobTitle.label}</Text>
                     <Text style={styles.entryMeta}>
-                      {formatDate(exp.startDate)} – {formatDate(exp.endDate)}
-                      {formatLocation(exp.location.label) &&
-                        ` · ${formatLocation(exp.location.label)}`}
+                      {joined(
+                        exp.Company.label,
+                        formatLocation(exp.location?.label),
+                        `${formatDate(exp.startDate)} – ${formatDate(exp.endDate)}`,
+                      )}
                     </Text>
                   </View>
                   {htmlNodes.experiences[i]}
@@ -171,13 +175,11 @@ export function SimpleResumeDocument({
                   <View wrap={false}>
                     <Text style={styles.entryTitle}>{edu.institution}</Text>
                     <Text style={styles.entryMeta}>
-                      {[edu.degree, edu.fieldOfStudy].filter(Boolean).join(", ")}
-                    </Text>
-                    <Text style={styles.entryMeta}>
-                      {formatDate(edu.startDate)} –{" "}
-                      {edu.endDate ? formatDate(edu.endDate) : "Present"}
-                      {formatLocation(edu.location.label) &&
-                        ` · ${formatLocation(edu.location.label)}`}
+                      {joined(
+                        [edu.degree, edu.fieldOfStudy].filter(Boolean).join(", "),
+                        formatLocation(edu.location?.label),
+                        `${formatDate(edu.startDate)} – ${edu.endDate ? formatDate(edu.endDate) : "Present"}`,
+                      )}
                     </Text>
                   </View>
                   {htmlNodes.educations[i]}
@@ -194,17 +196,17 @@ export function SimpleResumeDocument({
               {certificationSection.licenseOrCertifications.map((cert, i) => (
                 <View key={cert.id ?? i} style={styles.certBlock} wrap={false}>
                   <Text style={styles.entryTitle}>{cert.title}</Text>
-                  <Text style={styles.entryMeta}>{cert.organization}</Text>
-                  {(cert.issueDate || cert.expirationDate) && (
-                    <Text style={styles.entryMeta}>
-                      {[
+                  <Text style={styles.entryMeta}>
+                    {joined(
+                      cert.organization,
+                      [
                         cert.issueDate ? formatDate(cert.issueDate) : null,
                         cert.expirationDate ? formatDate(cert.expirationDate) : null,
                       ]
                         .filter(Boolean)
-                        .join(" – ")}
-                    </Text>
-                  )}
+                        .join(" – "),
+                    )}
+                  </Text>
                   {cert.credentialUrl && (
                     <Text style={styles.entryMeta}>{cert.credentialUrl}</Text>
                   )}
