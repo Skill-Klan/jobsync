@@ -1,6 +1,6 @@
 "use client";
 import type { RefObject } from "react";
-import { ArrowLeft, FileDown, MoreVertical, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, FileDown, LayoutTemplate, MoreVertical, Sparkles, Star } from "lucide-react";
 import type { Resume } from "@/models/profile.model";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
@@ -26,6 +26,7 @@ export function ResumeHeader({
   onReview,
   onExport,
   onSetDefault,
+  onTemplates,
 }: {
   resume: Resume;
   title: string;
@@ -35,6 +36,8 @@ export function ResumeHeader({
   onReview: () => void;
   onExport: () => void;
   onSetDefault: () => void;
+  // Resume builder R3: the template gallery; absent while «Шаблони резюме» is off.
+  onTemplates?: () => void;
 }) {
   const t = useTranslations("profile");
   const { ai } = useFeatures();
@@ -72,6 +75,17 @@ export function ResumeHeader({
         )}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
+        {onTemplates && (
+          <Button
+            className="h-8 gap-1 cursor-pointer"
+            onClick={onTemplates}
+            size="sm"
+            variant="outline"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5" />
+            {t("templateGallery.open")}
+          </Button>
+        )}
         <AddResumeSection resume={resume} ref={resumeSectionRef} />
         {ai && (
         <Button
