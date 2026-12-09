@@ -8,6 +8,9 @@
 //     (wide letter-spacing makes a parser read "E X P E R I E N C E");
 //   - each job keeps its dates right after its employer, and jobs keep their order;
 //   - nothing the student filled in is dropped by a template;
+//   - projects, languages and volunteering (R1, 2026-12-09) sit where the
+//     gallery the owner chose from put them; a template that has no place for
+//     one prints it at the end rather than dropping it;
 //   - body text is at least 10 pt, and only clean-parsing fonts are embedded.
 import path from "path";
 import { createRequire } from "module";
@@ -132,7 +135,79 @@ const resume: any = {
         { id: "c1", title: "QA Manual Course", organization: "SkillKlan", issueDate: d("2025-11-01") },
       ],
     },
+    {
+      sectionType: SectionType.PROJECT,
+      sectionTitle: "Projects",
+      projects: [
+        {
+          id: "p1",
+          name: "Bookstore API tests",
+          role: "Author",
+          url: "https://github.com/okoval/bookstore-tests",
+          startDate: d("2025-09-01"),
+          endDate: d("2025-11-01"),
+          description: "- Automated 40 API checks in Postman.",
+        },
+      ],
+    },
+    {
+      sectionType: SectionType.LANGUAGE,
+      sectionTitle: "Languages",
+      languages: [
+        { id: "l1", name: "Ukrainian", level: "native" },
+        { id: "l2", name: "English", level: "B2" },
+      ],
+    },
+    {
+      sectionType: SectionType.VOLUNTEERING,
+      sectionTitle: "Volunteering",
+      volunteering: [
+        {
+          id: "v1",
+          organization: "Kyiv Food Bank",
+          role: "Coordinator",
+          startDate: d("2024-05-01"),
+          endDate: null,
+          description: "Planned weekly deliveries.",
+        },
+      ],
+    },
   ],
+};
+
+// Where the gallery the owner chose from (D170) put the R1 sections, among the
+// sections Job stores — the source for the order, not catalogSectionOrder.
+const GALLERY_ORDER: Record<string, string[]> = {
+  "harvard": ["experience", "projects", "education", "skills", "languages"],
+  "junior-qa": ["summary", "skills", "experience", "projects", "education", "courses", "languages"],
+  "junior-ba": ["summary", "skills", "experience", "projects", "education", "courses", "languages"],
+  "career-change": ["summary", "skills", "projects", "experience", "education", "courses"],
+  "qualifications": ["quals", "experience", "projects", "education"],
+  "classic": ["experience", "projects", "education", "skills", "languages"],
+  "engineering": ["experience", "projects", "education", "skills", "languages"],
+  "compact-line": ["experience", "projects", "education", "skills", "languages"],
+  "tech-student": ["summary", "education", "skills", "experience", "projects"],
+  "tech-minimal": ["skills", "experience", "projects", "education"],
+  "hybrid": ["summary", "skills", "experience", "education", "courses"],
+  "profile": ["profile", "experience", "projects", "education", "skills", "languages"],
+  "calm-weight": ["summary", "experience", "education", "skills"],
+  "uk-cv": ["profile", "education", "experience", "volunteering", "skills"],
+  "engineering-classic": ["experience", "projects", "education", "skills", "languages"],
+  "onyx": ["experience", "projects", "education", "skills", "languages"],
+  "student": ["education", "experience", "volunteering", "skills", "languages"],
+  "thin-dividers": ["experience", "projects", "education", "skills", "languages"],
+  "easy-reading": ["summary", "experience", "education", "skills"],
+  "letterhead": ["profile", "experience", "projects", "education", "skills", "languages"],
+  "black-line": ["experience", "projects", "education", "skills", "languages"],
+  "left-bar": ["experience", "projects", "education", "skills"],
+  "airy": ["experience", "projects", "education", "skills"],
+  "top-line": ["experience", "projects", "education", "skills"],
+  "first-role": ["summary", "education", "projects", "volunteering", "experience", "skills"],
+  "junior-dou": ["skills", "experience", "education", "courses", "languages"],
+  "junior-pm": ["summary", "skills", "experience", "projects", "education", "courses", "languages"],
+  "portfolio": ["summary", "projects", "skills", "experience", "education", "languages"],
+  "pet-projects": ["summary", "experience", "skills", "projects", "education"],
+  "comeback": ["summary", "experience", "education", "skills"],
 };
 
 describe("the template catalog", () => {
@@ -157,6 +232,18 @@ describe("the template catalog", () => {
     expect(settings).toEqual(RESUME_TEMPLATE_DEFAULTS[first.id]);
   });
 
+  it("places projects, languages and volunteering as the gallery did, and never drops one", () => {
+    for (const t of RESUME_CATALOG) {
+      const gallery = GALLERY_ORDER[t.id];
+      expect(gallery, t.id).toBeDefined();
+      const order: string[] = catalogSectionOrder(t.id);
+      expect(order.filter((k) => gallery.includes(k)), t.id).toEqual(gallery);
+      for (const key of ["projects", "languages", "volunteering"]) {
+        expect(order, `${t.id} ${key}`).toContain(key);
+      }
+    }
+  });
+
   it("sets body text at 10 pt or more and keeps margins within the settings' range", () => {
     for (const t of RESUME_CATALOG) {
       const s = RESUME_TEMPLATE_DEFAULTS[t.id];
@@ -178,6 +265,9 @@ const HEADING = {
   education: "EDUCATION",
   courses: "COURSES AND CERTIFICATES",
   certifications: "CERTIFICATIONS",
+  projects: "PROJECTS",
+  languages: "LANGUAGES",
+  volunteering: "VOLUNTEERING",
 } as const;
 
 describe.each(RESUME_CATALOG.map((t) => [t.id, t] as const))(
@@ -228,6 +318,11 @@ describe.each(RESUME_CATALOG.map((t) => [t.id, t] as const))(
       expect(text.indexOf("QA Intern")).toBeLessThan(first);
     });
 
+    it("keeps a project's and a volunteering role's dates with them", () => {
+      expect(text).toMatch(/Author (\| )?Sep 2025 – Nov 2025/);
+      expect(text).toMatch(/Kyiv Food Bank (\| )?May 2024 – Present/);
+    });
+
     // A date pushed to the right edge reads as a second column to many
     // parsers, even on the same baseline: it must sit next to the employer.
     it("sets the dates beside the employer, not in a column of their own", () => {
@@ -256,6 +351,13 @@ describe.each(RESUME_CATALOG.map((t) => [t.id, t] as const))(
         "Ivan Franko National University of Lviv",
         "Economics",
         "QA Manual Course",
+        "Bookstore API tests",
+        "github.com/okoval/bookstore-tests",
+        "Automated 40 API checks",
+        "Ukrainian: Native",
+        "English: B2 (Upper-intermediate)",
+        "Coordinator",
+        "Planned weekly deliveries",
       ]) {
         expect(text).toContain(phrase);
       }

@@ -81,7 +81,9 @@ export const FEATURES = {
   // list. Off: the list shows those two only, and a catalog template saved in
   // the browser falls back to «Простий». Export runs in the browser, so there is
   // no server action to refuse; nothing is stored. Off at launch (owner
-  // 2026-12-09).
+  // 2026-12-09). With R1 (2026-12-09) it also brings the Projects, Languages
+  // and Volunteering resume sections: off, they are not offered or shown (nor
+  // exported), and their actions refuse; what was written is kept.
   resumeTemplates: { default: false, group: "jobs" },
 } as const;
 

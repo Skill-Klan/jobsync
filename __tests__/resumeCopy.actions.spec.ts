@@ -116,6 +116,9 @@ describe("copyResume", () => {
         licenseOrCertifications: [],
         others: [],
         skills: [],
+        projects: [],
+        languages: [],
+        volunteering: [],
       },
       {
         id: "section-2",
@@ -137,6 +140,9 @@ describe("copyResume", () => {
         licenseOrCertifications: [],
         others: [],
         skills: [],
+        projects: [],
+        languages: [],
+        volunteering: [],
       },
     ],
   };

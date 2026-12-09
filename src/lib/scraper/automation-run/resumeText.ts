@@ -1,5 +1,6 @@
 import { removeHtmlTags } from "@/lib/ai";
 import type { ResumeWithSections } from "./types";
+import { extraSectionText } from "@/lib/resumeExtrasText";
 
 export function extractResumeSkills(resume: ResumeWithSections): string[] {
   const labels: string[] = [];
@@ -99,6 +100,9 @@ export async function convertResumeForMatch(
       }
       parts.push("");
     }
+
+    const extra = extraSectionText(section);
+    if (extra) parts.push(extra, "");
   }
 
   return parts.filter(Boolean).join("\n");

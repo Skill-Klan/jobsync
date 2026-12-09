@@ -1,5 +1,12 @@
 "use client";
-import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
+import {
+  Resume,
+  ResumeSection,
+  SectionType,
+  withoutExtraSections,
+} from "@/models/profile.model";
+import { ResumeExtrasCard, type ResumeExtraKind } from "./ResumeExtras";
+import { deleteResumeEntry } from "@/actions/profile/resumeExtras";
 import { Card, CardHeader, CardTitle } from "../ui/card";
 import { AddResumeSectionRef } from "./AddResumeSection";
 import ContactInfoCard from "./ContactInfoCard";
@@ -36,7 +43,7 @@ import { useTranslations } from "@/i18n/client";
 import { useFeatures } from "@/context/FeaturesContext";
 
 function ResumeContainer({
-  resume,
+  resume: storedResume,
   defaultResumeId,
 }: {
   resume: Resume;
@@ -44,7 +51,13 @@ function ResumeContainer({
 }) {
   const router = useRouter();
   const t = useTranslations("profile");
-  const { ai } = useFeatures();
+  const { ai, resumeTemplates } = useFeatures();
+  // Projects, languages and volunteering come with the catalog templates: while
+  // «Шаблони резюме» is off they are not shown here nor exported to PDF.
+  const resume = useMemo(
+    () => (resumeTemplates ? storedResume : withoutExtraSections(storedResume)),
+    [storedResume, resumeTemplates],
+  );
   const goBack = () => router.back();
   const isDefault = !!resume?.id && resume.id === defaultResumeId;
   const [setDefaultConfirmOpen, setSetDefaultConfirmOpen] = useState(false);
@@ -108,6 +121,23 @@ function ResumeContainer({
   const skillsSection = ResumeSections?.find(
     (s) => s.sectionType === SectionType.SKILLS,
   );
+  const extraSections = (
+    [
+      ["project", SectionType.PROJECT],
+      ["language", SectionType.LANGUAGE],
+      ["volunteering", SectionType.VOLUNTEERING],
+    ] as const
+  ).flatMap(([kind, type]) => {
+    const section = ResumeSections?.find((s) => s.sectionType === type);
+    return section ? [{ kind, section }] : [];
+  });
+  const handleDeleteExtra = async (kind: ResumeExtraKind, id: string) => {
+    const result = await deleteResumeEntry(kind, id);
+    toastActionResult(result, {
+      success: t("resumePage.entryDeleted"),
+      onSuccess: () => router.refresh(),
+    });
+  };
 
   // Panel first so a failed clear can never leave the button looking dead,
   // and the review is sent either way — a conversation that would not clear
@@ -306,6 +336,15 @@ function ResumeContainer({
           onDelete={handleDeleteCertification}
         />
       )}
+      {extraSections.map(({ kind, section }) => (
+        <ResumeExtrasCard
+          key={kind}
+          kind={kind}
+          section={section}
+          onEdit={(target) => resumeSectionRef.current?.openExtraDialog(target)}
+          onDelete={handleDeleteExtra}
+        />
+      ))}
 
       {/* PDF EXPORT PREVIEW + SETTINGS */}
       <ExportPdfDialog

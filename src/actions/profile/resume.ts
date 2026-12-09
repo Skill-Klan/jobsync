@@ -180,6 +180,15 @@ export const deleteResumeById = async (
       await tx.skill.deleteMany({
         where: { ResumeSection: { resumeId } },
       });
+      await tx.resumeProject.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
+      await tx.resumeLanguage.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
+      await tx.resumeVolunteering.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
       await tx.resumeSection.deleteMany({ where: { resumeId } });
 
       await tx.resume.delete({

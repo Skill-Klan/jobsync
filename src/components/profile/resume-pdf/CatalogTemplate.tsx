@@ -91,6 +91,40 @@ function OrgLine({
   );
 }
 
+// Plain-text descriptions of the R1 sections: a line that starts with "-", "*"
+// or "•" is a bullet, any other line a paragraph.
+function PlainText({ text, styles }: { text: string | null | undefined; styles: CatalogStyles }) {
+  const lines = (text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return (
+    <>
+      {lines.map((line, i) => {
+        const bullet = /^[-*•]\s*/.exec(line);
+        return bullet ? (
+          <View key={i} style={styles.listRow}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.listText}>{line.slice(bullet[0].length)}</Text>
+          </View>
+        ) : (
+          <Text key={i} style={styles.bodyText}>
+            {line}
+          </Text>
+        );
+      })}
+    </>
+  );
+}
+
+// CEFR levels as an English reader expects them.
+const LEVEL_TEXT: Record<string, string> = {
+  native: "Native",
+  C2: "C2 (Proficient)",
+  C1: "C1 (Advanced)",
+  B2: "B2 (Upper-intermediate)",
+  B1: "B1 (Intermediate)",
+  A2: "A2 (Elementary)",
+  A1: "A1 (Beginner)",
+};
+
 type Props = {
   resume: Resume;
   templateId: CatalogTemplateId;
@@ -118,6 +152,9 @@ export function CatalogResumeDocument({
   const experiences = find(SectionType.EXPERIENCE)?.workExperiences ?? [];
   const educations = find(SectionType.EDUCATION)?.educations ?? [];
   const certs = find(SectionType.CERTIFICATION)?.licenseOrCertifications ?? [];
+  const projects = find(SectionType.PROJECT)?.projects ?? [];
+  const languages = find(SectionType.LANGUAGE)?.languages ?? [];
+  const volunteering = find(SectionType.VOLUNTEERING)?.volunteering ?? [];
   const contactParts = buildContactParts(ContactInfo);
 
   const body = (key: CatalogSection): React.ReactNode => {
@@ -182,6 +219,53 @@ export function CatalogResumeDocument({
             </View>
             {htmlNodes.educations[i]}
           </View>
+        ));
+      case "projects":
+        if (projects.length === 0) return null;
+        return projects.map((p, i) => {
+          // A project may have no dates; then only the role, if any, rides on
+          // the second line.
+          const dates = p.startDate
+            ? `${formatDate(p.startDate)} – ${p.endDate ? formatDate(p.endDate) : "Present"}`
+            : "";
+          return (
+            <View key={p.id ?? i} style={i === 0 ? styles.firstEntry : styles.entry}>
+              <View wrap={false}>
+                <Text style={styles.entryTitle}>{p.name}</Text>
+                {dates ? (
+                  <OrgLine place={p.role ?? ""} dates={dates} spec={spec} styles={styles} />
+                ) : p.role ? (
+                  <Text style={styles.org}>{p.role}</Text>
+                ) : null}
+                {p.url ? <Text>{p.url}</Text> : null}
+              </View>
+              <PlainText text={p.description} styles={styles} />
+            </View>
+          );
+        });
+      case "volunteering":
+        if (volunteering.length === 0) return null;
+        return volunteering.map((v, i) => (
+          <View key={v.id ?? i} style={i === 0 ? styles.firstEntry : styles.entry}>
+            <View wrap={false}>
+              <Text style={styles.entryTitle}>{v.role}</Text>
+              <OrgLine
+                place={v.organization}
+                dates={`${formatDate(v.startDate)} – ${formatDate(v.endDate)}`}
+                spec={spec}
+                styles={styles}
+              />
+            </View>
+            <PlainText text={v.description} styles={styles} />
+          </View>
+        ));
+      case "languages":
+        if (languages.length === 0) return null;
+        return languages.map((l, i) => (
+          <Text key={l.id ?? i} style={styles.skillLine}>
+            <Text style={styles.skillCat}>{`${l.name}: `}</Text>
+            {LEVEL_TEXT[l.level] ?? l.level}
+          </Text>
         ));
       case "courses":
       case "certifications":

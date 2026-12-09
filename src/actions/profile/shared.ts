@@ -72,6 +72,9 @@ export const resumeCopySelect = {
       licenseOrCertifications: true,
       others: true,
       skills: true,
+      projects: { orderBy: { createdAt: "asc" } },
+      languages: { orderBy: { createdAt: "asc" } },
+      volunteering: { orderBy: { createdAt: "asc" } },
     },
   },
 } as const;
