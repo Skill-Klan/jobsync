@@ -386,7 +386,8 @@
     "resumeBuilderOff": "Шаблони резюме вимкнено. Оновіть сторінку.",
     "resumeEntrySaveFailed": "Не вдалося зберегти запис.",
     "resumeEntryNotFound": "Запис не знайдено або немає доступу",
-    "resumeEntryDeleteFailed": "Не вдалося видалити запис."
+    "resumeEntryDeleteFailed": "Не вдалося видалити запис.",
+    "resumeLookSaveFailed": "Не вдалося зберегти вигляд резюме. Спробуйте ще раз."
   },
   "extras": {
     "englishHint": "Резюме англійською — пишіть англійською.",
@@ -438,5 +439,8 @@
       "updated": "Волонтерство оновлено",
       "deleteTitle": "Видалити волонтерство?"
     }
+  },
+  "resumeEditor": {
+    "livePreview": "Попередній перегляд"
   }
 }

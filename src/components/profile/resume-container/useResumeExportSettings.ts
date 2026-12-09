@@ -1,69 +1,27 @@
 "use client";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useExportSettings } from "@/components/pdf-export/useExportSettings";
 import { APP_CONSTANTS } from "@/lib/constants";
 import {
-  clampNumericField,
-  PDF_FONT_LABELS,
-  type PdfFont,
-} from "@/models/pdfExport.model";
-import {
   defaultResumeExportSettings,
-  RESUME_LAYOUT_LABELS,
-  RESUME_NUMERIC_FIELDS,
   RESUME_TEMPLATE_DEFAULTS,
   type ResumeExportSettings,
-  type ResumeLayout,
 } from "@/models/resumeExport.model";
 import { isCatalogTemplate } from "@/models/resumeCatalog.model";
+import {
+  coerceResumeExportSettings,
+  parseStoredResumeLook,
+} from "@/models/resumeExport.coerce";
+import type { Resume } from "@/models/profile.model";
 import { useFeatures } from "@/context/FeaturesContext";
+import { saveResumeExportSettings } from "@/actions/profile/resumeLook";
+import { toastError } from "@/lib/toast";
+
+export { coerceResumeExportSettings };
 
 const KEY = APP_CONSTANTS.RESUME_EXPORT_SETTINGS_STORAGE_KEY;
-
-// Rebuilt from a spread of the template's defaults, so a stored object can
-// only ever contribute values — never extra keys, and never a missing one.
-// With the «Шаблони резюме» switch off (allowCatalog false) a catalog template
-// is not offered, so a stored one falls back to the default template.
-export function coerceResumeExportSettings(
-  stored: unknown,
-  allowCatalog = true,
-): ResumeExportSettings {
-  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
-    return { ...defaultResumeExportSettings };
-  }
-  const raw = stored as Record<string, unknown>;
-
-  // The template is read first (an own key only — `in` would also accept
-  // "toString" from the prototype): every other field falls back to that
-  // template's own default rather than to Simple's.
-  const template =
-    typeof raw.template === "string" &&
-    Object.hasOwn(RESUME_LAYOUT_LABELS, raw.template) &&
-    (allowCatalog || !isCatalogTemplate(raw.template))
-      ? (raw.template as ResumeLayout)
-      : defaultResumeExportSettings.template;
-  const next = { ...RESUME_TEMPLATE_DEFAULTS[template] };
-
-  if (typeof raw.font === "string" && raw.font in PDF_FONT_LABELS) {
-    next.font = raw.font as PdfFont;
-  }
-
-  if (typeof raw.showPageNumbers === "boolean") {
-    next.showPageNumbers = raw.showPageNumbers;
-  }
-
-  // Iterates the resume's own field list, never the merged spec table.
-  // clampNumericField returns the passed fallback for anything that is not
-  // a finite number, so a missing key needs no guard.
-  for (const field of RESUME_NUMERIC_FIELDS) {
-    next[field] = clampNumericField(
-      field,
-      raw[field],
-      RESUME_TEMPLATE_DEFAULTS[template][field],
-    );
-  }
-
-  return next;
-}
+// Steppers and sliders change the look several times a second.
+const SAVE_DEBOUNCE_MS = 500;
 
 // Module-level, as useExportSettings needs: its coerce is an effect dependency.
 const coerceWithoutCatalog = (stored: unknown) =>
@@ -75,29 +33,77 @@ const coerceWithoutCatalog = (stored: unknown) =>
 // restyle the template the user just chose. Page numbers are a preference,
 // not a template literal, so they carry across. The letter has no template,
 // so this rule stays here rather than moving into the shared hook.
-export function useResumeExportSettings(open: boolean) {
+//
+// Given a resume, with «Шаблони резюме» on (resume builder R2), the look is
+// the resume's own: read from Resume.exportSettings (the browser's last choice
+// only while it has none) and saved back to it. Switched off, it stays the
+// browser's, as before — nothing is written to the resume.
+export function useResumeExportSettings(
+  open: boolean,
+  resume?: Pick<Resume, "id" | "exportSettings">,
+) {
   const { resumeTemplates } = useFeatures();
+  const ownLook = resumeTemplates && !!resume;
+
+  // What the resume kept when the page opened. Read once: a refresh after a
+  // save brings back what was sent, and must not overwrite a newer pick
+  // still waiting out the debounce.
+  const keptRef = useRef<unknown>(undefined);
+  if (keptRef.current === undefined) {
+    keptRef.current = parseStoredResumeLook(resume?.exportSettings);
+  }
+  const kept = ownLook ? keptRef.current : null;
+  const baseCoerce = resumeTemplates ? coerceResumeExportSettings : coerceWithoutCatalog;
+  const coerce = useMemo(
+    () => (kept ? () => baseCoerce(kept) : baseCoerce),
+    [kept, baseCoerce],
+  );
+
   const { settings, setSettings, ready } = useExportSettings({
     storageKey: KEY,
     defaults: defaultResumeExportSettings,
-    coerce: resumeTemplates ? coerceResumeExportSettings : coerceWithoutCatalog,
+    coerce,
     open,
   });
 
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; send: () => void } | null>(null);
+  const flush = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    p.send();
+  }, []);
+  // Leaving the page within the debounce still saves the last pick.
+  useEffect(() => flush, [flush]);
+
+  const saveToResume = (look: ResumeExportSettings) => {
+    const resumeId = resume?.id;
+    if (!ownLook || !resumeId) return;
+    if (pending.current) clearTimeout(pending.current.timer);
+    const send = () => {
+      void saveResumeExportSettings(resumeId, look).then((result) => {
+        if (!result.success) toastError(result.message);
+      });
+    };
+    pending.current = { timer: setTimeout(flush, SAVE_DEBOUNCE_MS), send };
+  };
+
   const update = (requested: ResumeExportSettings) => {
     // A page opened before the switch went off may still ask for one.
-    const next =
+    const asked =
       !resumeTemplates && isCatalogTemplate(requested.template)
         ? coerceWithoutCatalog(requested)
         : requested;
-    setSettings(
-      next.template === settings.template
-        ? next
+    const next =
+      asked.template === settings.template
+        ? asked
         : {
-            ...RESUME_TEMPLATE_DEFAULTS[next.template],
-            showPageNumbers: next.showPageNumbers,
-          },
-    );
+            ...RESUME_TEMPLATE_DEFAULTS[asked.template],
+            showPageNumbers: asked.showPageNumbers,
+          };
+    setSettings(next);
+    saveToResume(next);
   };
 
   return {
@@ -107,3 +113,5 @@ export function useResumeExportSettings(open: boolean) {
     reset: () => update({ ...RESUME_TEMPLATE_DEFAULTS[settings.template] }),
   };
 }
+
+export type ResumeLook = ReturnType<typeof useResumeExportSettings>;

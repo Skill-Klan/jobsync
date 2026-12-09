@@ -24,7 +24,10 @@ export function canExportResume(resume: Resume): boolean {
         s.workExperiences?.length ||
         s.educations?.length ||
         s.licenseOrCertifications?.length ||
-        s.skills?.length,
+        s.skills?.length ||
+        s.projects?.length ||
+        s.languages?.length ||
+        s.volunteering?.length,
     ),
   );
   return hasName || hasSections;

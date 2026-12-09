@@ -87,7 +87,8 @@ async function seedFullAccount() {
     },
   });
   const resume = await prisma.resume.create({
-    data: { profileId: profile.id, title: "My CV", FileId: file.id },
+    // R2 (owner 2026-12-09): the resume's own look is part of what it is.
+    data: { profileId: profile.id, title: "My CV", FileId: file.id, exportSettings: '{"template":"harvard","fontSize":11}' },
   });
   await prisma.contactInfo.create({
     data: {
@@ -345,6 +346,7 @@ describe("backup round trip", () => {
       { name: "Bookstore API tests", url: "https://example.com/p", startDate: new Date("2025-09-01T00:00:00.000Z") },
     ]);
     expect(of("language")?.languages).toMatchObject([{ name: "English", level: "B2" }]);
+    expect(resume.exportSettings).toBe('{"template":"harvard","fontSize":11}');
     expect(of("volunteering")?.volunteering).toMatchObject([
       { organization: "Kyiv Food Bank", role: "Coordinator", startDate: new Date("2024-05-01T00:00:00.000Z") },
     ]);
