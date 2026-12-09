@@ -386,7 +386,8 @@
     "resumeBuilderOff": "Resume templates are switched off. Reload the page.",
     "resumeEntrySaveFailed": "Failed to save the entry.",
     "resumeEntryNotFound": "Entry not found or access denied",
-    "resumeEntryDeleteFailed": "Failed to delete the entry."
+    "resumeEntryDeleteFailed": "Failed to delete the entry.",
+    "resumeLookSaveFailed": "Could not save the resume look. Try again."
   },
   "extras": {
     "englishHint": "The resume is in English — write in English.",
@@ -438,5 +439,8 @@
       "updated": "Volunteering has been updated",
       "deleteTitle": "Delete volunteering?"
     }
+  },
+  "resumeEditor": {
+    "livePreview": "Live preview"
   }
 }

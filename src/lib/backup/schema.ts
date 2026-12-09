@@ -80,6 +80,7 @@ const Resume = z.object({
   updatedAt: dt,
   FileId: optId,
   reviewData: optStr,
+  exportSettings: optStr,
 });
 
 const ContactInfo = z.object({

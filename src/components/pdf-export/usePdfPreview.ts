@@ -10,10 +10,14 @@ export type PreviewResult = { blob: Blob; filename: string };
 // touches no canvas and creates no object URL — PdfPreviewPane owns rendering.
 // `generate` is held in a ref so an inline arrow at the call site does not
 // re-trigger the effect on every render.
+// `revision` names the document's content: a preview beside a form that keeps
+// changing (the resume editor) must not be served from the cache of an older
+// version with the same settings.
 export function usePdfPreview<T extends object>(
   generate: (settings: T) => Promise<PreviewResult>,
   settings: T,
   active: boolean,
+  revision = "",
 ) {
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -31,7 +35,7 @@ export function usePdfPreview<T extends object>(
 
   // Sorted, so a rebuilt settings object hits the same cache entry as a
   // spread one and key order carries no meaning.
-  const key = settingsKey(settings);
+  const key = `${revision}|${settingsKey(settings)}`;
 
   useEffect(() => {
     if (!active) {

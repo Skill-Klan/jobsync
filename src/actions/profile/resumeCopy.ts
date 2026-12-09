@@ -68,7 +68,8 @@ export const copyResume = async (
     const created = await prisma.$transaction(
       async (tx) => {
         const newResume = await tx.resume.create({
-          data: { profileId: source.profileId, title: uniqueTitle },
+          // A copy keeps the original's look (resume builder R2).
+          data: { profileId: source.profileId, title: uniqueTitle, exportSettings: source.exportSettings },
           select: { id: true },
         });
 

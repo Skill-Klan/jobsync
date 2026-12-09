@@ -11,6 +11,8 @@ export interface Resume {
   FileId?: string;
   File?: File;
   reviewData?: string | null;
+  // The resume's own PDF look, JSON (resume builder R2); read with coerceResumeExportSettings.
+  exportSettings?: string | null;
   _count?: {
     Job?: number;
     ResumeSections?: number;

@@ -63,6 +63,7 @@ export const resumeCopySelect = {
   id: true,
   profileId: true,
   title: true,
+  exportSettings: true,
   ContactInfo: true,
   ResumeSections: {
     include: {

@@ -10,7 +10,10 @@ import {
 } from "@/models/resumeExport.model";
 import { ExportSettingsPanel } from "./export-pdf-dialog/ExportSettingsPanel";
 import { canExportResume } from "./resume-container/useResumePdfExport";
-import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
+import {
+  useResumeExportSettings,
+  type ResumeLook,
+} from "./resume-container/useResumeExportSettings";
 import { useResumePdfPreview } from "./resume-container/useResumePdfPreview";
 import { useTranslations } from "@/i18n/client";
 
@@ -22,6 +25,9 @@ type ExportPdfDialogProps = {
     settings: ResumeExportSettings,
     prepared?: { blob: Blob; filename: string } | null,
   ) => void;
+  // The resume's own look, shared with the live preview beside the resume
+  // (resume builder R2). Without it the dialog keeps the browser's last choice.
+  look?: ResumeLook;
 };
 
 export function ExportPdfDialog({
@@ -29,9 +35,11 @@ export function ExportPdfDialog({
   onOpenChange,
   resume,
   onExport,
+  look,
 }: ExportPdfDialogProps) {
   const t = useTranslations("profile");
-  const { settings, setSettings, ready, reset } = useResumeExportSettings(open);
+  const own = useResumeExportSettings(open && !look);
+  const { settings, setSettings, ready, reset } = look ?? own;
   const isDefault =
     settingsKey(settings) ===
     settingsKey(RESUME_TEMPLATE_DEFAULTS[settings.template]);

@@ -39,6 +39,8 @@ import {
 } from "./resume-container/ResumeDialogs";
 import { useResumeImport } from "./resume-container/useResumeImport";
 import { useResumePdfExport } from "./resume-container/useResumePdfExport";
+import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
+import { ResumeLivePreview } from "./resume-container/ResumeLivePreview";
 import { useTranslations } from "@/i18n/client";
 import { useFeatures } from "@/context/FeaturesContext";
 
@@ -58,6 +60,9 @@ function ResumeContainer({
     () => (resumeTemplates ? storedResume : withoutExtraSections(storedResume)),
     [storedResume, resumeTemplates],
   );
+  // Resume builder R2: with «Шаблони резюме» on, the look is the resume's own
+  // and is shared by the live preview beside the sections and the export dialog.
+  const look = useResumeExportSettings(resumeTemplates, storedResume);
   const goBack = () => router.back();
   const isDefault = !!resume?.id && resume.id === defaultResumeId;
   const [setDefaultConfirmOpen, setSetDefaultConfirmOpen] = useState(false);
@@ -297,54 +302,65 @@ function ResumeContainer({
         <p className="px-1 py-4 text-sm text-muted-foreground">{t("resumePage.fileHint")}</p>
       )}
 
-      {/* SAVED SECTIONS */}
-      {ContactInfo && (
-        <ContactInfoCard
-          contactInfo={ContactInfo}
-          openDialog={openContactInfoDialog}
-        />
-      )}
-      {summarySection && (
-        <SummarySectionCard
-          summarySection={summarySection}
-          openDialogForEdit={openSummaryDialogForEdit}
-        />
-      )}
-      {skillsSection && (
-        <SkillsSectionCard
-          skillsSection={skillsSection}
-          openDialogForEdit={openSkillsDialogForEdit}
-          onDelete={handleDeleteSkillsSection}
-        />
-      )}
-      {experienceSection && (
-        <ExperienceCard
-          experienceSection={experienceSection}
-          openDialogForEdit={openExperienceDialogForEdit}
-        />
-      )}
-      {educationSection && (
-        <EducationCard
-          educationSection={educationSection}
-          openDialogForEdit={openEducationDialogForEdit}
-        />
-      )}
-      {certificationSection && (
-        <CertificationCard
-          certificationSection={certificationSection}
-          openDialogForEdit={openCertificationDialogForEdit}
-          onDelete={handleDeleteCertification}
-        />
-      )}
-      {extraSections.map(({ kind, section }) => (
-        <ResumeExtrasCard
-          key={kind}
-          kind={kind}
-          section={section}
-          onEdit={(target) => resumeSectionRef.current?.openExtraDialog(target)}
-          onDelete={handleDeleteExtra}
-        />
-      ))}
+      <div
+        className={
+          resumeTemplates
+            ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-4"
+            : undefined
+        }
+      >
+        <div className="min-w-0">
+          {/* SAVED SECTIONS */}
+          {ContactInfo && (
+            <ContactInfoCard
+              contactInfo={ContactInfo}
+              openDialog={openContactInfoDialog}
+            />
+          )}
+          {summarySection && (
+            <SummarySectionCard
+              summarySection={summarySection}
+              openDialogForEdit={openSummaryDialogForEdit}
+            />
+          )}
+          {skillsSection && (
+            <SkillsSectionCard
+              skillsSection={skillsSection}
+              openDialogForEdit={openSkillsDialogForEdit}
+              onDelete={handleDeleteSkillsSection}
+            />
+          )}
+          {experienceSection && (
+            <ExperienceCard
+              experienceSection={experienceSection}
+              openDialogForEdit={openExperienceDialogForEdit}
+            />
+          )}
+          {educationSection && (
+            <EducationCard
+              educationSection={educationSection}
+              openDialogForEdit={openEducationDialogForEdit}
+            />
+          )}
+          {certificationSection && (
+            <CertificationCard
+              certificationSection={certificationSection}
+              openDialogForEdit={openCertificationDialogForEdit}
+              onDelete={handleDeleteCertification}
+            />
+          )}
+          {extraSections.map(({ kind, section }) => (
+            <ResumeExtrasCard
+              key={kind}
+              kind={kind}
+              section={section}
+              onEdit={(target) => resumeSectionRef.current?.openExtraDialog(target)}
+              onDelete={handleDeleteExtra}
+            />
+          ))}
+        </div>
+        {resumeTemplates && <ResumeLivePreview resume={resume} look={look} />}
+      </div>
 
       {/* PDF EXPORT PREVIEW + SETTINGS */}
       <ExportPdfDialog
@@ -352,6 +368,7 @@ function ResumeContainer({
         onOpenChange={setShowExportDialog}
         resume={resume}
         onExport={handleExportPdf}
+        look={resumeTemplates ? look : undefined}
       />
 
       <AttachPdfDialog

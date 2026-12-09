@@ -32,6 +32,45 @@ type ExportSettingsPanelProps = {
 
 const ID_PREFIX = "resume-export";
 
+// Same keys and order as RESUME_LAYOUT_LABELS; the names follow the language.
+// Catalog names are proper names kept with the catalog — several read the
+// same in both languages, which the messages' parity test refuses. The
+// catalog is offered only with the «Шаблони резюме» switch on.
+function useTemplateLabels() {
+  const t = useTranslations("profile");
+  const locale = useLocale();
+  const { resumeTemplates } = useFeatures();
+  return {
+    simple: t("resumeExport.templates.simple"),
+    professional: t("resumeExport.templates.professional"),
+    ...Object.fromEntries(
+      (resumeTemplates ? RESUME_CATALOG : []).map((tpl) => [tpl.id, locale === "uk" ? tpl.name.uk : tpl.name.en]),
+    ),
+  } as Record<ResumeExportSettings["template"], string>;
+}
+
+// The template list alone, for the resume editor's live preview.
+export function ResumeTemplateSelect({
+  id,
+  settings,
+  onChange,
+}: {
+  id: string;
+  settings: ResumeExportSettings;
+  onChange: (settings: ResumeExportSettings) => void;
+}) {
+  const t = useTranslations("profile");
+  return (
+    <SelectRow
+      id={id}
+      label={t("resumeExport.template")}
+      value={settings.template}
+      labels={useTemplateLabels()}
+      onSelect={(template) => onChange({ ...settings, template })}
+    />
+  );
+}
+
 export function ExportSettingsPanel({
   settings,
   onChange,
@@ -40,19 +79,7 @@ export function ExportSettingsPanel({
   singlePage,
 }: ExportSettingsPanelProps) {
   const t = useTranslations("profile");
-  const locale = useLocale();
-  // The catalog is offered only with the «Шаблони резюме» switch on.
-  const { resumeTemplates } = useFeatures();
-  // Same keys and order as RESUME_LAYOUT_LABELS; the names follow the language.
-  // Catalog names are proper names kept with the catalog — several read the
-  // same in both languages, which the messages' parity test refuses.
-  const templateLabels = {
-    simple: t("resumeExport.templates.simple"),
-    professional: t("resumeExport.templates.professional"),
-    ...Object.fromEntries(
-      (resumeTemplates ? RESUME_CATALOG : []).map((tpl) => [tpl.id, locale === "uk" ? tpl.name.uk : tpl.name.en]),
-    ),
-  } as Record<ResumeExportSettings["template"], string>;
+  const templateLabels = useTemplateLabels();
   const setNumber = (field: ResumeNumericSetting) => (value: number) =>
     onChange({ ...settings, [field]: value });
 
