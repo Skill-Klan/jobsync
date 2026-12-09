@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ExportSettingsPanel } from "@/components/profile/export-pdf-dialog/ExportSettingsPanel";
 import { defaultResumeExportSettings } from "@/models/resumeExport.model";
+import { setTestLocale } from "./helpers/i18n";
 
 // The established shim for driving Radix Select in jsdom — see TaskForm.spec.
 beforeAll(() => {
@@ -75,6 +76,37 @@ describe("ExportSettingsPanel — structure", () => {
     expect(size).toHaveAttribute("step", "0.5");
     const line = screen.getByRole("spinbutton", { name: "Line height" });
     expect(line).toHaveAttribute("step", "0.05");
+  });
+});
+
+// Requirement — D167, D170: a student picks one of the thirty catalog
+// templates where they already pick Simple or Professional.
+describe("ExportSettingsPanel — template catalog", () => {
+  it("offers the two original templates and all thirty catalog ones", async () => {
+    const { user } = renderPanel();
+    await user.click(screen.getByRole("combobox", { name: "Template" }));
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toHaveLength(32);
+    expect(options.slice(0, 3)).toEqual(["Simple", "Professional", "Harvard"]);
+  });
+
+  it("switches to the template picked", async () => {
+    const { user, onChange } = renderPanel();
+    await user.click(screen.getByRole("combobox", { name: "Template" }));
+    await user.click(screen.getByRole("option", { name: "Junior QA" }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ template: "junior-qa" }),
+    );
+  });
+
+  it("names catalog templates in the interface language", () => {
+    setTestLocale("uk");
+    try {
+      renderPanel({ template: "harvard" });
+      expect(screen.getByRole("combobox", { name: "Шаблон" })).toHaveTextContent("Гарвард");
+    } finally {
+      setTestLocale("en");
+    }
   });
 });
 

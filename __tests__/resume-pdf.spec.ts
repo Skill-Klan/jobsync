@@ -114,8 +114,11 @@ describe("RESUME_LAYOUT_LABELS", () => {
     expect(RESUME_LAYOUT_LABELS["professional"]).toBe("Professional");
   });
 
-  it("covers exactly the two expected layouts", () => {
-    expect(Object.keys(RESUME_LAYOUT_LABELS)).toEqual(["simple", "professional"]);
+  // D170: the two original layouts first, then the thirty catalog templates.
+  it("lists the two original layouts first, then the thirty catalog ones", () => {
+    const keys = Object.keys(RESUME_LAYOUT_LABELS);
+    expect(keys.slice(0, 2)).toEqual(["simple", "professional"]);
+    expect(keys).toHaveLength(32);
   });
 });
 

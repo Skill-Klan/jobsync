@@ -330,6 +330,11 @@
         "label": "Add contact",
         "summary": "The “Add contact” button on the dashboard.",
         "description": "The “Add contact” shortcut on the dashboard. Contacts themselves (a job’s contacts tab, interviewers, the Library list) stay. When off, the shortcut is just not there."
+      },
+      "resumeTemplates": {
+        "label": "Resume templates",
+        "summary": "30 more templates in the resume PDF export.",
+        "description": "30 plain English resume templates, without colour or photo and easy for ATS to read, in the Template list of the resume PDF export, next to Simple and Professional. When off, the list shows Simple and Professional only, and a catalog template picked before falls back to Simple. The resumes themselves are not changed."
       }
     },
     "saved": "Saved",

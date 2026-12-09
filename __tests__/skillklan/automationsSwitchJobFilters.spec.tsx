@@ -36,7 +36,7 @@ describe.each([
 
   const openPopover = async () => {
     render(
-      <FeaturesProvider value={{ automations, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true }}>
+      <FeaturesProvider value={{ automations, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true, resumeTemplates: true }}>
         <JobsFilterPopover statuses={statuses} facets={EMPTY_JOB_FACETS} search="" scope={{}} onApply={onApply} />
       </FeaturesProvider>,
     );
