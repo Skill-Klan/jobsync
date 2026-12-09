@@ -102,6 +102,10 @@ model Resume {
   Automation     Automation[]
   defaultForUser User[]          @relation("UserDefaultResume")
   reviewData     String?
+  // The resume's PDF look — template, font, sizes, margins — as JSON
+  // (ResumeExportSettings), read through coerceResumeExportSettings. Null: not
+  // chosen yet, the browser's last choice is used (resume builder R2, 2026-12-09).
+  exportSettings String?
 }
 
 model CoverLetter {
