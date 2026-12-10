@@ -1,12 +1,29 @@
 # Shared job bank directory (SKD-61)
 
-Proposed cabinet endpoint: `GET /api/jobsync/users/:viewerId/job-bank-directory`.
-It uses the existing machine secret in `X-Jobsync-Secret`. The cabinet checks the
-viewer is active and is a student or is listed as a mentor. For other viewers
-it returns HTTP 403. A missing or invalid machine secret follows the existing JobSync API contract. Responses use `Cache-Control: no-store`. Mentor membership is determined by the school directory,
-including mentors whose account has another role.
+**Status:** proposed; the backend's side is not built yet. **Direction:** SkillKlan Job → SkillKlan backend.
+**Owner's decisions:** D180–D186 ([decisions](../decisions.md#shared-job-bank)).
 
-Successful response:
+## Need
+
+The shared job bank shows students each other's progress: applications, interviews and offers. A student
+sees other students' jobs signed with a **first name only** — no last name, no Telegram, nothing when the
+first name is unknown (D180, D182). Mentors, the admin and the QA moderator may also open the complete bank
+of **any** active student, read-only (D181, D183, D184).
+
+SkillKlan Job keeps no copy of who is an active student or who is a mentor (rule 8 in the
+[README](./README.md)), so it asks the backend once for the directory below and joins it to its own jobs by
+cabinet user ID.
+
+## Request
+
+`GET /api/jobsync/users/:viewerId/job-bank-directory`
+
+- The machine secret in `X-Jobsync-Secret`, as in the other `/api/jobsync/*` requests; a missing or wrong
+  secret follows the [sign-in contract](./backend-login.md).
+- `viewerId` is the cabinet user ID of the signed-in viewer.
+- `Cache-Control: no-store`: the response carries people's names.
+
+## Response
 
 ```json
 {
@@ -14,30 +31,62 @@ Successful response:
   "data": {
     "canViewStudentBanks": true,
     "students": [
-      { "userId": 1001, "name": "Test Student", "telegramUsername": "test_student" }
+      { "userId": 1001, "firstName": "Олена", "fullName": "Олена Коваль" },
+      { "userId": 1005, "firstName": null, "fullName": "Петренко" }
     ]
-  }
+  },
+  "error": null
 }
 ```
 
-Return all active students, including those assigned to a different mentor or
-without one. `userId` is the cabinet auth user ID. `canViewStudentBanks` is true
-only for mentors. The handle is the bare Telegram username, or null when
-unavailable. Name and handle are visible to authorized viewers when the student
-appears in the shared bank. The directory does not include email, phone numbers
-or private contact records.
+A viewer who may not open individual banks gets the same shape without `fullName`:
 
-JobSync joins this directory to its own jobs by cabinet user ID. The shared list
-shows applications, offers and interview history. Mentors can read the complete
-list of a selected student's jobs and stage dates. The read projection excludes
-notes, resumes, and private contacts. Missing, malformed or rejected responses
-disable shared access without affecting the personal bank. The local backend
-implements this contract for development.
+```json
+{ "userId": 1001, "firstName": "Олена" }
+```
+
+| Field | Meaning |
+|---|---|
+| `canViewStudentBanks` | `true` for a mentor (the school's mentor directory, whatever the account role), the `admin` and the `qa_moderator` (D181, D183, D184); `false` for anyone else |
+| `students` | every active student, see below; the same list for every viewer |
+| `userId` | the student's cabinet user ID |
+| `firstName` | the student's first name, trimmed; `null` when empty. The only name a student viewer is shown (D180) |
+| `fullName` | first and last name, **only** when `canViewStudentBanks` is `true`, so the viewer can tell students apart when picking one |
+
+**Who is a student here.** Every account with role `student` that is not excluded, with the same rule as
+the sign-in contract (active, not on a temporary password); students assigned to any mentor and students
+without one. Accounts in the backend's test-account list (`JOBSYNC_TEST_ACCOUNT_IDS`) are **not** listed
+(D186). A mentor whose account role is `student` stays in the list.
+
+**Never in the response:** last name for a student viewer, Telegram username or ID (D182), email, phone,
+contact records.
+
+**A viewer the sign-in contract would not let in** (unknown, malformed, excluded, on a temporary password)
+gets HTTP 200 with `canViewStudentBanks: false` and `students: []` — not 403 or 404, like every other
+`/api/jobsync/users/:viewerId/*` request, so IDs cannot be probed.
+
+## What SkillKlan Job does with it
+
+- **Shared list** (everyone signed in): applied jobs and jobs with an interview or an offer of the students in
+  the directory, signed with `firstName`, or unsigned when it is `null`. Never a last name or a Telegram link,
+  for any viewer.
+- **A student's complete bank** (only `canViewStudentBanks: true`): every job of the picked student and its
+  stage dates. The picker and the page title may use `fullName`. Notes, resumes and private contacts are
+  never shown. Opening a student's bank is not written to an audit log (D185).
+- **Fail closed:** a missing, malformed or failed response turns the shared views off. The viewer's own jobs —
+  including the dashboard's personal list for today — do not depend on this request.
+- The response may be cached on the server for at most 30 seconds, as the study-plan lists are.
 
 ## Backend acceptance cases
 
-- An active student receives the directory with `canViewStudentBanks: false`.
-- An active mentor receives `canViewStudentBanks: true` and the same active student roster, including students assigned to other mentors and students without a mentor.
-- An excluded student is absent from the roster and cannot retrieve the directory as a viewer.
-- An active viewer who is neither a student nor a mentor receives HTTP 403.
-- Students with no Telegram username remain visible by name, with `telegramUsername: null`. No separate consent flag is required for this feature.
+- An active student gets `canViewStudentBanks: false` and the roster with `userId` and `firstName` only.
+- An active mentor whose account role is `student` gets `canViewStudentBanks: true` and `fullName` on every
+  entry; they are also listed as a student.
+- The `admin` and the `qa_moderator`, mentors or not, get `canViewStudentBanks: true`, the same roster and
+  `fullName` (D183, D184).
+- The roster includes students of other mentors and students without a mentor.
+- An excluded student, a student on a temporary password and a test account are absent from the roster.
+- An excluded viewer, an unknown ID and a malformed ID get 200 with `canViewStudentBanks: false` and
+  `students: []`.
+- A student with an empty first name is listed with `firstName: null`.
+- No response contains a Telegram field, email or phone.
