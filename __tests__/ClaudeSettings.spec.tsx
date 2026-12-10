@@ -25,8 +25,9 @@ const ADDRESS = "https://jobs.skillklan.com.ua/api/mcp";
 const CONNECTION = {
   id: "g1",
   name: "Claude",
-  createdAt: "2026-12-10T10:00:00.000Z",
-  lastUsedAt: "2026-12-10T12:20:00.000Z",
+  // Local times, so the expected text holds in any time zone (CI runs in UTC).
+  createdAt: new Date(2026, 11, 10, 12, 0).toISOString(),
+  lastUsedAt: new Date(2026, 11, 10, 14, 20).toISOString(),
 };
 
 beforeEach(() => {
