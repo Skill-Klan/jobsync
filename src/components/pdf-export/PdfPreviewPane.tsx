@@ -245,9 +245,9 @@ export function PdfPreviewPane({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">
+        <h3 className="text-sm font-medium">
           {heading ?? t("pdfPreview.heading")}
-        </span>
+        </h3>
         <div className="flex items-center gap-2">
           {hasPages && (
             <div className="flex items-center rounded-md border p-0.5">
@@ -308,7 +308,15 @@ export function PdfPreviewPane({
               <div className="flex flex-col items-center gap-2">
                 <span>{t("pdfPreview.unavailable")}</span>
                 {onRetry && (
-                  <Button variant="outline" size="sm" onClick={onRetry}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      // The retry is under way: spinner, not the old failure.
+                      setRenderFailed(false);
+                      onRetry();
+                    }}
+                  >
                     {t("pdfPreview.retry")}
                   </Button>
                 )}

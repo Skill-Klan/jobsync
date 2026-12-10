@@ -461,7 +461,7 @@
     "currentShort": "current",
     "isCurrent": "Current template",
     "use": "Use this template",
-    "sampleNote": "Shown on a made-up sample resume. Your resume changes only when you pick a template: its font, size and spacing become the template's own; your data stays as it is."
+    "sampleNote": "Made-up sample. Pick a template and its font, size and spacing apply; your data stays."
   },
   "resumeEditor": {
     "livePreview": "Live preview",

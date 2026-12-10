@@ -157,7 +157,7 @@ describe("ResumeTemplateGallery", () => {
     try {
       open("harvard");
       expect(within(screen.getByRole("listbox", { name: "Шаблони" })).getByRole("option", { selected: true })).toHaveAccessibleName(/поточний$/);
-      expect(screen.getByText(/вигаданому зразковому/i)).toHaveTextContent(/шрифт, розмір і відступи стануть як у шаблоні/);
+      expect(screen.getByText(/вигадан/i)).toHaveTextContent(/шрифт, розмір і відступи/);
     } finally {
       setTestLocale("en");
     }
@@ -253,5 +253,37 @@ describe("ResumeTemplateGallery", () => {
     expect(generate.mock.calls[1][1]).toEqual(RESUME_TEMPLATE_DEFAULTS.harvard);
     await waitFor(() => expect(screen.getByTestId("pane")).toHaveTextContent("drawn"));
     expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+    // The button is gone; focus goes back to the template in view, not the dialog.
+    expect(within(list()).getByRole("option", { selected: true })).toHaveFocus();
+  });
+
+  // Footer room on a 375 px phone: the note is one short sentence pair.
+  it.each(["en", "uk"] as const)("keeps the note short enough for a phone footer (%s)", (locale) => {
+    setTestLocale(locale);
+    try {
+      open();
+      const note = screen.getByText(locale === "en" ? /made-up sample/i : /вигаданий/i);
+      expect(note.textContent!.length).toBeLessThanOrEqual(90);
+    } finally {
+      setTestLocale("en");
+    }
+  });
+
+  // Closed by the page itself (not through the dialog), the next opening
+  // still starts on the resume's own template, from its first render.
+  it("starts on the resume's own template when the page itself closed the gallery", async () => {
+    const props = { onOpenChange: vi.fn(), current: "simple" as const, onChoose: vi.fn() };
+    const { rerender } = render(<ResumeTemplateGallery open {...props} />);
+    await userEvent.click(within(list()).getByRole("option", { name: named("QA Engineer") }));
+    await waitFor(() => expect(lastTemplate()).toBe("junior-qa"));
+    rerender(<ResumeTemplateGallery open={false} {...props} />);
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    generate.mockClear();
+    rerender(<ResumeTemplateGallery open {...props} />);
+    expect(within(list()).getByRole("option", { selected: true })).toHaveAccessibleName(named("Simple"));
+    await waitFor(() => expect(generate).toHaveBeenCalled());
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    expect(generate.mock.calls.map((c) => c[1].template)).toEqual(["simple"]);
   });
 });

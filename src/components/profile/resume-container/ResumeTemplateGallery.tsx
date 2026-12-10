@@ -48,6 +48,13 @@ export function ResumeTemplateGallery({
   // first render — no row lit, "Use" offered or PDF drawn for the template
   // looked at last time.
   const [picked, setPicked] = useState<ResumeLayout | null>(null);
+  // Also cleared when the page opens the gallery after closing it itself:
+  // adjusted during render, so even that opening's first render is clean.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open && picked !== null) setPicked(null);
+  }
   const viewed = picked ?? current;
   const optionRefs = useRef(new Map<ResumeLayout, HTMLLIElement>());
 
@@ -149,7 +156,11 @@ export function ResumeTemplateGallery({
             hasError={!!error}
             canExport
             heading={labels[viewed]}
-            onRetry={retry}
+            onRetry={() => {
+              retry();
+              // The button goes away; focus returns to the template in view.
+              optionRefs.current.get(viewed)?.focus();
+            }}
             previewLabel={t("templateGallery.preview", { name: labels[viewed] })}
             emptyMessage={t("resumeExport.emptyMessage")}
           />
