@@ -18,6 +18,8 @@ export {
   copyResume,
 } from "./profile/resumeCopy";
 
+export { createResumeTranslation, setResumeLanguage } from "./profile/resumeLanguage";
+
 export { deleteFile } from "./profile/files";
 
 export {

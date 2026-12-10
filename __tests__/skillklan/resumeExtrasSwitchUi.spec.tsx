@@ -4,7 +4,8 @@
 //   · switch off: none of it is offered or shown, and the PDF export gets the
 //     resume without those sections — they stay in the database, only hidden.
 //   · the other sections are not touched either way.
-//   · the add dialog tells the student to write in English (D169).
+//   · the add dialog tells the student to write in the resume's language
+//     (D176 replaced D169's English only).
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { AUTOSAVE_DEBOUNCE_MS } from "@/components/profile/form-shell/useInlineAutosave";
 import userEvent from "@testing-library/user-event";
@@ -124,12 +125,13 @@ describe.each([
   });
 });
 
-it("the add dialog asks for English and opens with an empty form", async () => {
+it("the add dialog asks for the resume's language and opens with an empty form", async () => {
   renderPage(true);
   await menuItems();
   await userEvent.click(screen.getByRole("menuitem", { name: "Add Project" }));
   const dialog = screen.getByRole("dialog");
-  expect(within(dialog).getByText(/write in English/i)).toBeInTheDocument();
+  expect(within(dialog).getByText(/write in this resume's language/i)).toBeInTheDocument();
+  expect(within(dialog).queryByText(/write in English/i)).toBeNull();
   expect(within(dialog).getByLabelText("Project name")).toHaveValue("");
 });
 

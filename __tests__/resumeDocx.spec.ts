@@ -86,7 +86,7 @@ describe("resume as a Word file (R6, D174)", () => {
     const d = await docx("junior-qa");
     const all = texts(d.xml);
     expect(all).toContain("Alex Sample");
-    expect(all).toContain("Junior QA Engineer");
+    expect(all).toContain("QA Engineer");
     const contacts = all.find((t) => t.includes("alex.sample@example.com"));
     expect(contacts).toContain("example.com/in/alex-sample");
     expect(d.rels).toContain('Target="https://example.com/in/alex-sample"');
@@ -122,10 +122,10 @@ describe("resume as a Word file (R6, D174)", () => {
   it("carries every entry of the sample", async () => {
     const body = texts((await docx("junior-qa")).xml).join("\n");
     for (const s of [
-      "QA Intern", "Example Apps", "Store Supervisor", "Example State University",
-      "Manual QA Course", "Bookstore API tests", "Automated 40 API checks in Postman.",
+      "QA Engineer", "Example Apps", "Example Soft", "Example State University",
+      "Test Automation Course", "Bookstore API tests", "Automated 40 API checks in Postman.",
       "English", "Coordinator", "Example Food Bank", "Postman", "Test design",
-      "Wrote 120 test cases for a shopping app; found 45 bugs, 12 blocking the release.",
+      "Owned testing of a shopping app: 300 test cases, escaped bugs down by 40%.",
     ]) {
       expect(body).toContain(s);
     }
@@ -155,7 +155,7 @@ describe("resume as a Word file (R6, D174)", () => {
 
   it("draws the template's rules: a bar down a section, a divider over it, a band over the name", async () => {
     const bar = (await docx("left-bar")).xml;
-    for (const t of ["Experience", "QA Intern", "Example Apps, Kyiv | Jan 2026 – Jun 2026"]) {
+    for (const t of ["Experience", "Bookstore API tests", "Example Apps, Kyiv | Feb 2024 – Present"]) {
       expect(paragraphWith(bar, t)).toMatch(/<w:left [^>]*w:val="single"/);
     }
     expect(paragraphWith(bar, "Alex Sample")).not.toMatch(/<w:left /);
@@ -175,11 +175,11 @@ describe("resume as a Word file (R6, D174)", () => {
 
   it("puts the dates on the employer's line, or under it where the template does", async () => {
     const beside = texts((await docx("junior-qa")).xml);
-    expect(beside).toContain("Example Apps, Kyiv | Jan 2026 – Jun 2026");
+    expect(beside).toContain("Example Apps, Kyiv | Feb 2024 – Present");
     const below = texts((await docx("thin-dividers")).xml);
     const i = below.indexOf("Example Apps, Kyiv");
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(below[i + 1]).toBe("Jan 2026 – Jun 2026");
+    expect(below[i + 1]).toBe("Feb 2024 – Present");
   });
 
   it("uses the template's typeface and the person's own size, margins and font", async () => {

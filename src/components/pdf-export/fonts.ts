@@ -45,3 +45,32 @@ export function registerPdfFonts(Font: FontRegistry, base: string): void {
   }
   registered.add(base);
 }
+
+// Fresh font objects for one document. react-pdf keeps each loaded font
+// across documents, and a glyph Latin and Cyrillic letters share (M and М,
+// O and О in Tinos) first met as Cyrillic is then lost from the next
+// document's Latin text: an English resume drawn after a Ukrainian one read
+// "SU ARY", "EDUCATI" (resume builder R7). Our families are dropped and
+// registered again, so their files load afresh — from the browser's cache;
+// react-pdf's own standard fonts stay.
+export function registerFreshPdfFonts(
+  Font: FontRegistry & { getRegisteredFonts: () => Record<string, unknown> },
+  base: string,
+): void {
+  const families = Font.getRegisteredFonts();
+  for (const family of Object.keys(FILES)) delete families[family];
+  registered.delete(base);
+  registerPdfFonts(Font, base);
+}
+
+// One PDF at a time. registerFreshPdfFonts swaps the font sources, so a
+// document still being laid out while another starts — the live preview
+// drawing as the person clicks «Download» — would meet a source not loaded
+// yet and fall back to Helvetica, which has no Cyrillic. Every generator
+// runs through this queue; a failed one does not stop the next.
+let queue: Promise<unknown> = Promise.resolve();
+export function onePdfAtATime<T>(draw: () => Promise<T>): Promise<T> {
+  const run = queue.then(draw, draw);
+  queue = run.catch(() => undefined);
+  return run;
+}

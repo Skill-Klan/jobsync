@@ -1,3 +1,5 @@
+import { FeaturesProvider } from "@/context/FeaturesContext";
+import { ALL_FEATURES_ON } from "@/skillklan/features";
 import AddExperience from "@/components/profile/AddExperience";
 import { addExperience, updateExperience } from "@/actions/profile.actions";
 import { getAllCompanies } from "@/actions/company.actions";
@@ -815,5 +817,26 @@ describe("AddExperience Component", () => {
     await waitFor(() => {
       expect(addExperience).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+// Requirement — R7 with D178 (2026-12-10): the description field asks for
+// what the person owned and what came of it, with numbers — what a middle
+// role is judged by — without naming a grade; only with «Шаблони резюме» on.
+describe("AddExperience — the hint under the description", () => {
+  it("asks for results with numbers", async () => {
+    render(<AddExperience resumeId="r1" sectionId="s1" dialogOpen={true} setDialogOpen={vi.fn()} />);
+    const hint = await screen.findByText(/what you owned and what came of it, with numbers/);
+    expect(hint.textContent).not.toMatch(/junior|middle|senior/i);
+  });
+
+  it("paired: no hint while «Шаблони резюме» is off", async () => {
+    render(
+      <FeaturesProvider value={{ ...ALL_FEATURES_ON, resumeTemplates: false }}>
+        <AddExperience resumeId="r1" sectionId="s1" dialogOpen={true} setDialogOpen={vi.fn()} />
+      </FeaturesProvider>,
+    );
+    await screen.findByText("Add Experience");
+    expect(screen.queryByText(/with numbers/)).toBeNull();
   });
 });

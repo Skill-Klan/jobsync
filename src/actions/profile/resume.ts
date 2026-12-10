@@ -86,7 +86,12 @@ export const getResumeById = async (
         id: resumeId,
         profile: { userId: user.id },
       },
-      include: resumeDetailInclude,
+      include: {
+        ...resumeDetailInclude,
+        // R7 (D179): the same resume in the other language, either way.
+        translationOf: { select: { id: true, language: true } },
+        translation: { select: { id: true, language: true } },
+      },
     });
     return { data: resume, success: true };
   } catch (error) {

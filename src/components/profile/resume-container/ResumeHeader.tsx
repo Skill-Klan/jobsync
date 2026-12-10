@@ -16,6 +16,7 @@ import { DownloadFileButton } from "../DownloadFileButton";
 import { ResumeFilePreviewButton } from "../ResumeFilePreview";
 import { useFeatures } from "@/context/FeaturesContext";
 import { useTranslations } from "@/i18n/client";
+import { ResumeLanguageTabs } from "./ResumeLanguageTabs";
 
 export function ResumeHeader({
   resume,
@@ -43,7 +44,7 @@ export function ResumeHeader({
   const { ai, resumeTemplates } = useFeatures();
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           title={t("buttons.goBack")}
           size="sm"
@@ -52,7 +53,7 @@ export function ResumeHeader({
         >
           <ArrowLeft />
         </Button>
-        <CardTitle>
+        <CardTitle className="min-w-0 truncate">
           {resume.FileId && resume.File?.filePath
             ? DownloadFileButton(
                 resume.id!,
@@ -67,6 +68,11 @@ export function ResumeHeader({
             resumeId={resume.id!}
             title={title}
           />
+        )}
+        {/* R7 (D179): the resume's languages, while «Шаблони резюме» is on. */}
+        {/* A resume that is only a file has nothing to translate yet. */}
+        {resumeTemplates && resume.id && !(resume.FileId && !resume.ResumeSections?.length) && (
+          <ResumeLanguageTabs resume={resume} />
         )}
         {isDefault && (
           <Badge className="border-transparent bg-green-600 text-white hover:bg-green-600/90">

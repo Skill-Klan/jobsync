@@ -30,6 +30,7 @@ import {
 } from "@/actions/profile.actions";
 import { DeleteAlertDialog } from "../DeleteAlertDialog";
 import { ResumeHeader } from "./resume-container/ResumeHeader";
+import { ResumeTranslationNote } from "./resume-container/ResumeLanguageTabs";
 import { ImportReviewBanner } from "./resume-container/ImportReviewBanner";
 import { StructureWithAiCard } from "./resume-container/StructureWithAiCard";
 import {
@@ -64,9 +65,12 @@ import { useFeatures } from "@/context/FeaturesContext";
 function ResumeContainer({
   resume: storedResume,
   defaultResumeId,
+  original,
 }: {
   resume: Resume;
   defaultResumeId?: string | null;
+  // R7 (D179): the resume this one is the other-language version of.
+  original?: Resume | null;
 }) {
   const router = useRouter();
   const t = useTranslations("profile");
@@ -111,6 +115,8 @@ function ResumeContainer({
         resumeId={resume?.id}
         target={inlineEdit}
         onClose={() => setInlineEdit(null)}
+        resume={resume}
+        original={resumeTemplates ? original : null}
       />
     ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);
@@ -324,11 +330,16 @@ function ResumeContainer({
       />
 
       {resumeTemplates && (
+        <ResumeTranslationNote resume={resume} originalTitle={original?.title} />
+      )}
+
+      {resumeTemplates && (
         <ResumeTemplateGallery
           open={showTemplateGallery}
           onOpenChange={setShowTemplateGallery}
           current={look.settings.template}
           onChoose={(template) => look.setSettings({ ...look.settings, template })}
+          language={resume.language}
         />
       )}
 

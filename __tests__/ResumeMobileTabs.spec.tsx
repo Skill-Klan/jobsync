@@ -9,6 +9,7 @@
 //     they were (an entry open for editing is not lost);
 //   - a wide screen keeps the preview beside the sections and has no tabs;
 //   - nothing of this while «Шаблони резюме» is off.
+import en from "@/i18n/messages/en/profile.json";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Resume } from "@/models/profile.model";
@@ -81,6 +82,8 @@ const resume = {
 } as unknown as Resume;
 
 const tab = (name: RegExp) => screen.getByRole("tab", { name });
+// The Form | Preview switch; the resume's language tabs (R7) are another tablist.
+const VIEW_TABS = { name: en.resumeEditor.tabs };
 const sections = () => screen.getByText("Junior QA");
 
 describe("resume page on a phone (R5, D173)", () => {
@@ -92,7 +95,7 @@ describe("resume page on a phone (R5, D173)", () => {
 
   it("opens on the form, with Form and Preview tabs, drawing no PDF", async () => {
     render(<ResumeContainer resume={resume} defaultResumeId={null} />);
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByRole("tablist", VIEW_TABS)).toBeInTheDocument();
     expect(tab(/^form$/i)).toHaveAttribute("aria-selected", "true");
     expect(tab(/^preview$/i)).toHaveAttribute("aria-selected", "false");
     expect(sections()).toBeVisible();
@@ -138,7 +141,7 @@ describe("resume page on a phone (R5, D173)", () => {
   it("a wide screen keeps the preview beside the sections, without tabs", async () => {
     screenWidth(true);
     render(<ResumeContainer resume={resume} defaultResumeId={null} />);
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tablist", VIEW_TABS)).toBeNull();
     expect(sections()).toBeVisible();
     await waitFor(() => expect(screen.getByTestId("pdf")).toHaveTextContent("drawn"));
   });
@@ -149,7 +152,7 @@ describe("resume page on a phone (R5, D173)", () => {
         <ResumeContainer resume={resume} defaultResumeId={null} />
       </FeaturesProvider>,
     );
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tablist", VIEW_TABS)).toBeNull();
     expect(sections()).toBeVisible();
   });
 });

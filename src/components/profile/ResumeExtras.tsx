@@ -24,6 +24,7 @@ import {
   saveResumeVolunteering,
 } from "@/actions/profile/resumeExtras";
 import { useFormatDate, useTranslations } from "@/i18n/client";
+import { useFeatures } from "@/context/FeaturesContext";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { FormShell, FormShellFooter } from "./form-shell/FormShell";
 import { useInlineAutosave } from "./form-shell/useInlineAutosave";
@@ -239,6 +240,9 @@ function VolunteeringForm({ resumeId, entry, onDone, inline }: { resumeId: strin
 
 export function ResumeExtraDialog({ resumeId, target, onOpenChange, inline }: DialogProps & { inline?: boolean }) {
   const t = useTranslations("profile");
+  // With «Шаблони резюме» off every resume is English and stays so; with it
+  // on, the resume has a language of its own (R7, D176).
+  const { resumeTemplates } = useFeatures();
   const close = () => onOpenChange(false);
   // A fresh form for every entry opened, so the previous one's values never leak in.
   const formKey = target ? `${target.kind}:${target.entry?.id ?? "new"}` : "none";
@@ -250,7 +254,7 @@ export function ResumeExtraDialog({ resumeId, target, onOpenChange, inline }: Di
       open
       onOpenChange={onOpenChange}
       title={t(editing ? `extras.${target.kind}.editTitle` : `extras.${target.kind}.addTitle`)}
-      description={t("extras.englishHint")}
+      description={t(resumeTemplates ? "extras.languageHint" : "extras.englishHint")}
       dialogClassName="md:max-w-[40rem] max-h-screen overflow-y-auto"
     >
       {target.kind === "project" && <ProjectForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} inline={inline} />}

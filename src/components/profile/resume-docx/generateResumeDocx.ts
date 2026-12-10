@@ -14,8 +14,8 @@ import {
   type IRunOptions,
   type ParagraphChild,
 } from "docx";
-import { format } from "date-fns";
 import { SectionType, type Resume, type ResumeSection } from "@/models/profile.model";
+import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import type { CatalogSection } from "@/models/resumeCatalog.model";
 import {
   RESUME_LAYOUT_LABELS,
@@ -47,18 +47,9 @@ const A4 = { width: 11906, height: 16838 }; // twips
 const twips = (points: number) => Math.round(points * 20);
 const halfPoints = (points: number) => Math.max(2, Math.round(points * 2));
 
-const LEVEL_TEXT: Record<string, string> = {
-  native: "Native",
-  C2: "C2 (Proficient)",
-  C1: "C1 (Advanced)",
-  B2: "B2 (Upper-intermediate)",
-  B1: "B1 (Intermediate)",
-  A2: "A2 (Elementary)",
-  A1: "A1 (Beginner)",
-};
 
-const formatDate = (date: Date | string | undefined | null) =>
-  date ? format(new Date(date), "MMM yyyy") : "Present";
+const formatDate = (date: Date | string | undefined | null, lang: ResumeLang) =>
+  date ? resumeMonthYear(lang, date) : resumeTexts(lang).present;
 const formatLocation = (label: string | undefined) =>
   label && label !== "Not specified" ? label : "";
 
@@ -71,6 +62,8 @@ const border = (b: Border, space = 1) => ({
 
 type Ctx = {
   fs: number;
+  /** The resume's language: its headings, months and levels (D176). */
+  lang: ResumeLang;
   look: DocxLook;
   section: Partial<IParagraphOptions>;
   /** A run in the document's font and size: set on every run as well as by
@@ -173,7 +166,7 @@ function sectionBody(
         ...orgLines(
           ctx,
           [exp.Company?.label, formatLocation(exp.location?.label)].filter(Boolean).join(", "),
-          `${formatDate(exp.startDate)} – ${formatDate(exp.endDate)}`,
+          `${formatDate(exp.startDate, ctx.lang)} – ${formatDate(exp.endDate, ctx.lang)}`,
         ),
         ...blocksToParagraphs(ctx, htmlToBlocks(exp.description)),
       ]);
@@ -183,14 +176,14 @@ function sectionBody(
         ...orgLines(
           ctx,
           [edu.institution, formatLocation(edu.location?.label)].filter(Boolean).join(", "),
-          `${formatDate(edu.startDate)} – ${formatDate(edu.endDate)}`,
+          `${formatDate(edu.startDate, ctx.lang)} – ${formatDate(edu.endDate, ctx.lang)}`,
         ),
         ...blocksToParagraphs(ctx, htmlToBlocks(edu.description)),
       ]);
     case "projects":
       return (find(SectionType.PROJECT)?.projects ?? []).flatMap((p, i) => {
         const dates = p.startDate
-          ? `${formatDate(p.startDate)} – ${p.endDate ? formatDate(p.endDate) : "Present"}`
+          ? `${formatDate(p.startDate, ctx.lang)} – ${p.endDate ? formatDate(p.endDate, ctx.lang) : resumeTexts(ctx.lang).present}`
           : "";
         return [
           title(p.name, i),
@@ -206,19 +199,19 @@ function sectionBody(
     case "volunteering":
       return (find(SectionType.VOLUNTEERING)?.volunteering ?? []).flatMap((v, i) => [
         title(v.role, i),
-        ...orgLines(ctx, v.organization, `${formatDate(v.startDate)} – ${formatDate(v.endDate)}`),
+        ...orgLines(ctx, v.organization, `${formatDate(v.startDate, ctx.lang)} – ${formatDate(v.endDate, ctx.lang)}`),
         ...blocksToParagraphs(ctx, plainTextToBlocks(v.description)),
       ]);
     case "languages":
       return (find(SectionType.LANGUAGE)?.languages ?? []).map((l) =>
-        line([ctx.run(`${l.name}: `, { bold: true }), ctx.run(LEVEL_TEXT[l.level] ?? l.level)]),
+        line([ctx.run(`${l.name}: `, { bold: true }), ctx.run(resumeLevelText(ctx.lang, l.level))]),
       );
     case "courses":
     case "certifications":
       return (find(SectionType.CERTIFICATION)?.licenseOrCertifications ?? []).flatMap((cert, i) => {
         const dates = [cert.issueDate, cert.expirationDate]
           .filter(Boolean)
-          .map((d) => formatDate(d))
+          .map((d) => formatDate(d, ctx.lang))
           .join(" – ");
         return [
           title(cert.title, i),
@@ -309,7 +302,8 @@ export function buildResumeDocx(
   const font = WORD_FONTS[settings.font];
   const run = (text: string, options: IRunOptions = {}) =>
     new TextRun({ text, font, size: halfPoints(fs), ...options });
-  const base: Ctx = { fs, look, section: {}, run };
+  const lang = coerceResumeLang(resume.language);
+  const base: Ctx = { fs, lang, look, section: {}, run };
 
   const sectionParagraphs = look.sections
     .map(({ key, title }) => ({ key, title, body: sectionBody(base, key, resume, settings.entrySpacing) }))
@@ -358,7 +352,7 @@ export function buildResumeDocx(
                 alignment: AlignmentType.RIGHT,
                 children: [
                   new TextRun({
-                    children: ["Page ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES],
+                    children: [resumeTexts(lang).pageParts[0], PageNumber.CURRENT, resumeTexts(lang).pageParts[1], PageNumber.TOTAL_PAGES],
                     font,
                     size: halfPoints(fs * (9 / 11)),
                     color: "444444",

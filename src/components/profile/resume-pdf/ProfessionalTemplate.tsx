@@ -2,14 +2,15 @@ import React from "react";
 import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
+import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumePageText, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import type { ProfessionalStyles } from "./styles/professional.styles";
 import { ResumeHtmlNodes } from "./generateResumePdf";
 import { extraBlocks } from "./extraEntries";
 import { buildContactParts } from "../pdf-contact-parts";
 
-function formatDate(date: Date | undefined | null): string {
-  if (!date) return "Present";
-  return format(new Date(date), "MMM yyyy");
+function formatDate(date: Date | undefined | null, lang: ResumeLang): string {
+  if (!date) return resumeTexts(lang).present;
+  return resumeMonthYear(lang, date);
 }
 
 function formatLocation(label: string | undefined): string {
@@ -24,9 +25,9 @@ const SEP = " · ";
 const joined = (...parts: (string | null | undefined | false)[]) =>
   parts.filter(Boolean).join(SEP);
 
-function yearRange(startDate: Date, endDate?: Date | null): string {
+function yearRange(startDate: Date, endDate: Date | null | undefined, lang: ResumeLang): string {
   const start = format(new Date(startDate), "yyyy");
-  const end = endDate ? format(new Date(endDate), "yyyy") : "Present";
+  const end = endDate ? format(new Date(endDate), "yyyy") : resumeTexts(lang).present;
   return `${start} – ${end}`;
 }
 
@@ -47,9 +48,11 @@ function SectionHeading({
 
 // Renders sections that use licenseOrCertifications (CERTIFICATION, LICENSE, COURSE, etc.)
 function CertLikeSection({
+  lang,
   section,
   s,
 }: {
+  lang: ResumeLang;
   section: ResumeSection;
   s: ProfessionalStyles;
 }) {
@@ -65,8 +68,8 @@ function CertLikeSection({
             {joined(
               cert.organization,
               [
-                cert.issueDate ? formatDate(cert.issueDate) : null,
-                cert.expirationDate ? formatDate(cert.expirationDate) : null,
+                cert.issueDate ? formatDate(cert.issueDate, lang) : null,
+                cert.expirationDate ? formatDate(cert.expirationDate, lang) : null,
               ]
                 .filter(Boolean)
                 .join(" – "),
@@ -90,10 +93,12 @@ type Props = {
 
 // A job's title on its own line; the employer, place and dates in the line under it.
 function JobEntry({
+  lang,
   exp,
   description,
   s,
 }: {
+  lang: ResumeLang;
   exp: NonNullable<ResumeSection["workExperiences"]>[number];
   description?: React.ReactNode;
   s: ProfessionalStyles;
@@ -106,7 +111,7 @@ function JobEntry({
           {joined(
             exp.Company.label,
             formatLocation(exp.location?.label),
-            `${formatDate(exp.startDate)} – ${formatDate(exp.endDate)}`,
+            `${formatDate(exp.startDate, lang)} – ${formatDate(exp.endDate, lang)}`,
           )}
         </Text>
       </View>
@@ -121,6 +126,7 @@ export function ProfessionalResumeDocument({
   styles: s,
   showPageNumbers,
 }: Props) {
+  const lang = coerceResumeLang(resume.language);
   const { ContactInfo, ResumeSections } = resume;
   const find = (type: SectionType) => ResumeSections?.find((sec) => sec.sectionType === type);
   const summarySection = find(SectionType.SUMMARY);
@@ -207,7 +213,7 @@ export function ProfessionalResumeDocument({
           <View>
             <SectionHeading title={experienceSection.sectionTitle} s={s} />
             {experienceSection.workExperiences.map((exp, i) => (
-              <JobEntry key={exp.id ?? i} exp={exp} description={htmlNodes.experiences[i]} s={s} />
+              <JobEntry lang={lang} key={exp.id ?? i} exp={exp} description={htmlNodes.experiences[i]} s={s} />
             ))}
           </View>
         )}
@@ -219,13 +225,13 @@ export function ProfessionalResumeDocument({
               <View key={sec.id}>
                 <SectionHeading title={sec.sectionTitle} s={s} />
                 {sec.workExperiences.map((exp, i) => (
-                  <JobEntry key={exp.id ?? i} exp={exp} s={s} />
+                  <JobEntry lang={lang} key={exp.id ?? i} exp={exp} s={s} />
                 ))}
               </View>
             );
           }
           if (sec.licenseOrCertifications && sec.licenseOrCertifications.length > 0) {
-            return <CertLikeSection key={sec.id} section={sec} s={s} />;
+            return <CertLikeSection lang={lang} key={sec.id} section={sec} s={s} />;
           }
           return null;
         })}
@@ -239,7 +245,7 @@ export function ProfessionalResumeDocument({
                   {[edu.degree, edu.fieldOfStudy].filter(Boolean).join(", ")}
                 </Text>
                 <Text style={s.entryMeta}>
-                  {joined(edu.institution, yearRange(edu.startDate, edu.endDate))}
+                  {joined(edu.institution, yearRange(edu.startDate, edu.endDate, lang))}
                 </Text>
               </View>
             ))}
@@ -247,11 +253,11 @@ export function ProfessionalResumeDocument({
         )}
 
         {certLikeSections.map((sec) => (
-          <CertLikeSection key={sec.id} section={sec} s={s} />
+          <CertLikeSection lang={lang} key={sec.id} section={sec} s={s} />
         ))}
 
         {/* Projects, volunteering, languages (R1), full width after the rest */}
-        {extraBlocks(ResumeSections).map((block) => (
+        {extraBlocks(ResumeSections, lang).map((block) => (
           <View key={block.heading}>
             {block.entries.map((entry, i) => (
               // The heading goes with the first entry, never alone at the foot of a page.
@@ -273,7 +279,7 @@ export function ProfessionalResumeDocument({
             fixed
             style={s.pageNumber}
             render={({ pageNumber, totalPages }) =>
-              totalPages > 1 ? `Page ${pageNumber} of ${totalPages}` : ""
+              totalPages > 1 ? resumePageText(lang, pageNumber, totalPages) : ""
             }
           />
         )}
