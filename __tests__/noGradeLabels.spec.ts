@@ -9,8 +9,10 @@ import uk from "@/i18n/messages/uk/profile.json";
 // student sees in the resume builder: template names, the sample every
 // template is drawn on, the builder's own texts. Students apply for middle
 // roles, so the sample reads like one, without naming the level.
+// JavaScript's \b sees only ASCII letters, so the Ukrainian stems carry no
+// \b and catch every form: «джун», «для джунів» (code review of R7).
 const GRADE =
-  /\b(junior|middle|mid-level|senior|trainee|intern|entry[- ]level)\b|джуніор|джун\b|мідл|сеньйор|сіньйор|стажер|початківець/i;
+  /\b(junior|middle|mid-level|senior|trainee|intern|entry[- ]level)\b|джуніор|джун|мідл|сеньйор|сіньйор|стажер|початківець/i;
 
 describe("no grade words in the resume builder (D178)", () => {
   it.each(RESUME_CATALOG.map((t) => [t.id, t.name.en, t.name.uk]))(
@@ -45,4 +47,9 @@ describe("no grade words in the resume builder (D178)", () => {
       typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(texts) : [];
     for (const t of [...texts(en), ...texts(uk)]) expect(t).not.toMatch(GRADE);
   });
+});
+
+it("the check itself catches the Ukrainian grade words in any form", () => {
+  for (const w of ["джун", "для джунів", "Джуніор QA", "мідл-розробник", "стажер"]) expect(w).toMatch(GRADE);
+  for (const w of ["початковий", "мідь", "Junction"]) expect(w).not.toMatch(GRADE);
 });

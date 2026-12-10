@@ -125,7 +125,7 @@ describe("resume as a Word file (R6, D174)", () => {
       "QA Engineer", "Example Apps", "Example Soft", "Example State University",
       "Test Automation Course", "Bookstore API tests", "Automated 40 API checks in Postman.",
       "English", "Coordinator", "Example Food Bank", "Postman", "Test design",
-      "Own testing of a shopping app: 300 test cases, escaped bugs down by 40%.",
+      "Owned testing of a shopping app: 300 test cases, escaped bugs down by 40%.",
     ]) {
       expect(body).toContain(s);
     }

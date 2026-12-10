@@ -51,6 +51,26 @@ it("draws an English resume whole after a Ukrainian one", async () => {
   }
 }, 60_000);
 
+// The live preview and «Download» can draw at once; each document refreshes
+// the fonts, so one must not start while another is laid out, or its text
+// falls back to Helvetica and loses the Cyrillic (code review of R7).
+it("draws documents started together whole, Ukrainian and English", async () => {
+  const texts = await Promise.all([
+    pdfText(uk, "harvard"),
+    pdfText(en, "harvard"),
+    pdfText(uk, "professional"),
+    pdfText(en, "simple"),
+  ]);
+  expect(texts[0]).toContain("досвід роботи");
+  for (const t of [texts[0], texts[2]]) {
+    expect(t).toContain("мови");
+    expect(t).toContain("лютий 2024 – дотепер");
+  }
+  expect(texts[1]).toContain("education");
+  expect(texts[1]).toContain("feb 2024 – present");
+  expect(texts[3]).toContain("feb 2024 – present");
+}, 60_000);
+
 describe.each(["harvard", "junior-qa", "simple", "professional"] as const)("the %s template", (template) => {
   const catalog = template !== "simple" && template !== "professional";
 

@@ -59,7 +59,7 @@ export const RESUME_TEXTS: Record<ResumeLang, ResumeTexts> = {
     headings: {
       summary: "Про себе",
       profile: "Профіль",
-      quals: "Ключові кваліфікації",
+      quals: "Ключові компетенції",
       skills: "Навички",
       experience: "Досвід роботи",
       education: "Освіта",
@@ -72,11 +72,11 @@ export const RESUME_TEXTS: Record<ResumeLang, ResumeTexts> = {
     levels: {
       native: "Рідна",
       C2: "C2 (вільне володіння)",
-      C1: "C1 (професійний)",
+      C1: "C1 (просунутий)",
       B2: "B2 (вище середнього)",
       B1: "B1 (середній)",
       A2: "A2 (елементарний)",
-      A1: "A1 (базовий)",
+      A1: "A1 (початковий)",
     },
   },
 };
@@ -99,7 +99,7 @@ export const resumeMonthYear = (lang: unknown, date: Date | string): string =>
     ? format(new Date(date), "LLLL yyyy", { locale: ukLocale })
     : format(new Date(date), "MMM yyyy");
 
-// "Jan 2024 – Present" / "січ. 2024 – дотепер".
+// "Jan 2024 – Present" / "січень 2024 – дотепер".
 export const resumeDateRange = (
   lang: unknown,
   start: Date | string | null | undefined,

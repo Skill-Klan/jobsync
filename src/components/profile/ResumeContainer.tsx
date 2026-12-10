@@ -30,6 +30,7 @@ import {
 } from "@/actions/profile.actions";
 import { DeleteAlertDialog } from "../DeleteAlertDialog";
 import { ResumeHeader } from "./resume-container/ResumeHeader";
+import { ResumeTranslationNote } from "./resume-container/ResumeLanguageTabs";
 import { ImportReviewBanner } from "./resume-container/ImportReviewBanner";
 import { StructureWithAiCard } from "./resume-container/StructureWithAiCard";
 import {
@@ -329,11 +330,16 @@ function ResumeContainer({
       />
 
       {resumeTemplates && (
+        <ResumeTranslationNote resume={resume} originalTitle={original?.title} />
+      )}
+
+      {resumeTemplates && (
         <ResumeTemplateGallery
           open={showTemplateGallery}
           onOpenChange={setShowTemplateGallery}
           current={look.settings.template}
           onChoose={(template) => look.setSettings({ ...look.settings, template })}
+          language={resume.language}
         />
       )}
 

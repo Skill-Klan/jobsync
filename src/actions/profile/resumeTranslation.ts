@@ -18,7 +18,7 @@ type Db = Prisma.TransactionClient & {
 };
 
 export class ResumeLanguageError extends Error {
-  constructor(public code: "notFound" | "isTranslation" | "hasTranslation") {
+  constructor(public code: "notFound" | "isTranslation" | "hasTranslation" | "languageChanged") {
     super(code);
   }
 }
@@ -52,10 +52,15 @@ export async function makeTranslation(
   const title = ensureUniqueTitle(`${source.title} (${TITLE_TAG[to]})`, existing.map((r) => r.title));
 
   const created = await db.$transaction(
-    (tx) =>
-      cloneResume(tx, source, { title, language: to, translationOfId: source.id }, (t) =>
+    async (tx) => {
+      // The language may have changed since it was read (another tab): the
+      // version must be in the other one, so check again where it is written.
+      const now = await tx.resume.findUnique({ where: { id: source.id }, select: { language: true } });
+      if (!now || coerceResumeLang(now.language) !== from) throw new ResumeLanguageError("languageChanged");
+      return cloneResume(tx, source, { title, language: to, translationOfId: source.id }, (t) =>
         translateSectionTitle(t, from, to),
-      ),
+      );
+    },
     { timeout: 15000 },
   );
   return { id: created.id, language: to, created: true };
@@ -76,5 +81,11 @@ export async function changeLanguage(
   if (!resume) throw new ResumeLanguageError("notFound");
   if (resume.translationOfId) throw new ResumeLanguageError("isTranslation");
   if (resume.translation) throw new ResumeLanguageError("hasTranslation");
-  await db.resume.update({ where: { id: resumeId }, data: { language: coerceResumeLang(language) } });
+  // Only while it is still on its own: a version made meanwhile (another tab)
+  // fixes the language, and the write then changes nothing.
+  const { count } = await db.resume.updateMany({
+    where: { id: resumeId, translationOfId: null, translation: { is: null } },
+    data: { language: coerceResumeLang(language) },
+  });
+  if (count === 0) throw new ResumeLanguageError("hasTranslation");
 }

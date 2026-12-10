@@ -31,7 +31,7 @@ import { SAMPLE_RESUME } from "@/models/resumeSample";
 
 const lastTemplate = () => generate.mock.calls.at(-1)?.[1].template;
 
-function open(current: "simple" | "harvard" = "simple") {
+function open(current: "simple" | "harvard" = "simple", language?: string) {
   const onChoose = vi.fn();
   const onOpenChange = vi.fn();
   render(
@@ -40,6 +40,7 @@ function open(current: "simple" | "harvard" = "simple") {
       onOpenChange={onOpenChange}
       current={current}
       onChoose={onChoose}
+      language={language}
     />,
   );
   return { onChoose, onOpenChange };
@@ -69,16 +70,24 @@ describe("ResumeTemplateGallery", () => {
     expect(within(list()).getByRole("option", { selected: true })).toHaveAccessibleName(named("Harvard"));
     await waitFor(() => expect(generate).toHaveBeenCalled());
     const [resume, settings] = generate.mock.calls.at(-1)!;
-    expect(resume).toBe(SAMPLE_RESUME);
+    expect(resume).toEqual({ ...SAMPLE_RESUME, language: "en" });
     expect(settings).toEqual(RESUME_TEMPLATE_DEFAULTS.harvard);
     await waitFor(() => expect(screen.getByTestId("pane")).toHaveTextContent("drawn"));
+  });
+
+  // A Ukrainian resume sees the templates with Ukrainian headings, dates and
+  // levels — what its own PDF will have (R7, D177; retro review of R3).
+  it("draws the sample in the resume's language", async () => {
+    open("harvard", "uk");
+    await waitFor(() => expect(generate).toHaveBeenCalled());
+    expect(generate.mock.calls.at(-1)![0]).toEqual({ ...SAMPLE_RESUME, language: "uk" });
   });
 
   it("draws whichever template is looked at, without choosing it", async () => {
     const { onChoose } = open();
     await userEvent.click(within(list()).getByRole("option", { name: named("QA Engineer") }));
     await waitFor(() => expect(lastTemplate()).toBe("junior-qa"));
-    expect(generate.mock.calls.at(-1)![0]).toBe(SAMPLE_RESUME);
+    expect(generate.mock.calls.at(-1)![0]).toEqual({ ...SAMPLE_RESUME, language: "en" });
     expect(generate.mock.calls.at(-1)![1]).toEqual(RESUME_TEMPLATE_DEFAULTS["junior-qa"]);
     expect(onChoose).not.toHaveBeenCalled();
   });

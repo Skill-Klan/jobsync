@@ -1,7 +1,8 @@
 import { SectionType, type Resume } from "./profile.model";
 
 // The made-up resume the template gallery draws every template on (resume
-// builder R3), so a template can be seen before a single field is filled.
+// builder R3) — in the headings, dates and levels of the resume's own language
+// (R7, D177); the made-up text itself stays English, so a template can be seen before a single field is filled.
 // No real person: the e-mail and links are on the reserved example.com and
 // the phone is all zeros. Every section a student can fill in has something in
 // it, so a template shows its whole layout, and it fits one page in each. It
@@ -66,7 +67,7 @@ export const SAMPLE_RESUME: Resume = {
           startDate: d("2024-02-01"),
           endDate: null,
           description:
-            "<ul><li>Own testing of a shopping app: 300 test cases, escaped bugs down by 40%.</li></ul>",
+            "<ul><li>Owned testing of a shopping app: 300 test cases, escaped bugs down by 40%.</li></ul>",
         },
         {
           id: "sample-job-2",

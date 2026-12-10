@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { PdfPreviewPane } from "@/components/pdf-export/PdfPreviewPane";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   type ResumeLayout,
 } from "@/models/resumeExport.model";
 import { SAMPLE_RESUME } from "@/models/resumeSample";
+import { coerceResumeLang } from "@/models/resumeLanguage.model";
 import { useTemplateLabels } from "../export-pdf-dialog/ExportSettingsPanel";
 import { useResumePdfPreview } from "./useResumePdfPreview";
 
@@ -30,11 +31,14 @@ export function ResumeTemplateGallery({
   onOpenChange,
   current,
   onChoose,
+  language,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   current: ResumeLayout;
   onChoose: (template: ResumeLayout) => void;
+  /** The resume's language: the sample's headings, dates and levels follow it (R7, D177). */
+  language?: string | null;
 }) {
   const t = useTranslations("profile");
   const labels = useTemplateLabels();
@@ -45,8 +49,9 @@ export function ResumeTemplateGallery({
     if (open) setViewed(current);
   }, [open, current]);
 
+  const sample = useMemo(() => ({ ...SAMPLE_RESUME, language: coerceResumeLang(language) }), [language]);
   const { blob, isGenerating, error } = useResumePdfPreview(
-    SAMPLE_RESUME,
+    sample,
     RESUME_TEMPLATE_DEFAULTS[viewed],
     open,
   );

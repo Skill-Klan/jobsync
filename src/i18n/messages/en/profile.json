@@ -299,7 +299,7 @@
     "jobEnded": "Job Ended",
     "endDate": "End Date",
     "description": "Job Description",
-    "descriptionHint": "3–5 points: what you owned and what came of it, with numbers. E.g.: “Automated 150 API checks — regression down from 3 days to 1.”"
+    "descriptionHint": "3–5 points: what you owned and what came of it, with numbers. E.g.: “Automated 150 API checks in Postman — regression down from 3 days to 1.”"
   },
   "education": {
     "editTitle": "Edit Education",
@@ -400,7 +400,8 @@
     "resumeLookSaveFailed": "Could not save the resume look. Try again."
   },
   "extras": {
-    "languageHint": "Write in this resume's language — the headings and dates follow it.",
+    "englishHint": "The resume is in English — write in English.",
+    "languageHint": "Write in this resume's language — the headings and dates change by themselves.",
     "present": "Present",
     "deleteDescription": "This will remove \"{title}\" from this resume.",
     "project": {
@@ -503,18 +504,26 @@
       "en": "+ English"
     },
     "addTitle": {
-      "uk": "Make a Ukrainian version of the resume",
-      "en": "Make an English version of the resume"
+      "uk": "Make a separate Ukrainian version (this resume stays as it is)",
+      "en": "Make a separate English version (this resume stays as it is)"
     },
     "adding": "Creating…",
-    "created": "Version created: translate your text — the original shows in grey under each entry.",
-    "written": "Resume written in",
+    "created": "Version created. Translate your text: click ✎ next to an entry — the original shows above the form.",
+    "written": "Resume language",
     "original": "Original ({lang})",
     "errors": {
       "isTranslation": "This is already the other-language version.",
       "hasTranslation": "A resume with a version in the other language keeps its language.",
       "translationFailed": "Could not create the version in the other language.",
-      "languageFailed": "Could not change the resume language."
-    }
+      "languageFailed": "Could not change the resume language.",
+      "languageChanged": "The resume language has just changed. Reload the page and try again."
+    },
+    "change": "Change this resume's language",
+    "changed": "Resume language changed: {lang}.",
+    "versionName": {
+      "uk": "Ukrainian",
+      "en": "English"
+    },
+    "note": "{lang} version of the resume “{title}”. Translate each entry: click ✎ — the original shows above the form."
   }
 }

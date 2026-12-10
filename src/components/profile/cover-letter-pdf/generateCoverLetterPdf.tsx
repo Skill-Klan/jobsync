@@ -2,13 +2,13 @@ import React from "react";
 import { format } from "date-fns";
 import { htmlToPdfNodes } from "@/components/pdf-export/html-to-pdf";
 import { sanitizeFilename } from "@/components/pdf-export/download";
-import { defaultFontBase, registerFreshPdfFonts } from "@/components/pdf-export/fonts";
+import { defaultFontBase, onePdfAtATime, registerFreshPdfFonts } from "@/components/pdf-export/fonts";
 import type { ContactInfo } from "@/models/profile.model";
 import type { CoverLetterExportSettings } from "@/models/coverLetterExport.model";
 import { buildLetterStyles } from "./styles/letter.styles";
 import { stripEmptyParagraphs } from "./stripEmptyParagraphs";
 
-export async function generateCoverLetterPdfBlob(
+async function drawCoverLetterPdf(
   letter: { title: string; content: string },
   contactInfo: ContactInfo | null,
   settings: CoverLetterExportSettings,
@@ -45,4 +45,14 @@ export async function generateCoverLetterPdfBlob(
   // rather than a layout — it is what tells the two exports apart on disk.
   const filename = `${sanitizeFilename(letter.title, "Untitled")}_cover_letter.pdf`;
   return { blob, filename };
+}
+
+// Through the shared queue: see onePdfAtATime.
+export function generateCoverLetterPdfBlob(
+  letter: { title: string; content: string },
+  contactInfo: ContactInfo | null,
+  settings: CoverLetterExportSettings,
+  fontBase: string = defaultFontBase(),
+): Promise<{ blob: Blob; filename: string }> {
+  return onePdfAtATime(() => drawCoverLetterPdf(letter, contactInfo, settings, fontBase));
 }

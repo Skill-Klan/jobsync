@@ -201,7 +201,8 @@ describe("ResumeContainer — export to Word", () => {
     render(<ResumeContainer resume={filled} defaultResumeId={null} />);
     const menu = screen
       .getAllByRole("button")
-      .find((b) => b.getAttribute("aria-haspopup") === "menu")!;
+      // The resume's actions, not the language menu beside its title.
+      .find((b) => b.getAttribute("aria-haspopup") === "menu" && !b.getAttribute("aria-label")?.includes("language"))!;
     await userEvent.click(menu);
     expect(await screen.findByRole("menuitem", { name: "Export to PDF or Word" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("menuitem", { name: "Export to PDF or Word" }));

@@ -62,3 +62,15 @@ export function registerFreshPdfFonts(
   registered.delete(base);
   registerPdfFonts(Font, base);
 }
+
+// One PDF at a time. registerFreshPdfFonts swaps the font sources, so a
+// document still being laid out while another starts — the live preview
+// drawing as the person clicks «Download» — would meet a source not loaded
+// yet and fall back to Helvetica, which has no Cyrillic. Every generator
+// runs through this queue; a failed one does not stop the next.
+let queue: Promise<unknown> = Promise.resolve();
+export function onePdfAtATime<T>(draw: () => Promise<T>): Promise<T> {
+  const run = queue.then(draw, draw);
+  queue = run.catch(() => undefined);
+  return run;
+}

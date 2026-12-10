@@ -53,18 +53,25 @@ import { ResumeInlineEditor } from "@/components/profile/resume-container/Resume
 import { FeaturesProvider } from "@/context/FeaturesContext";
 import { ALL_FEATURES_ON } from "@/skillklan/features";
 
-const languages = () => screen.getByRole("tablist", { name: "Resume language" });
+const languages = () => screen.getByRole("navigation", { name: "Resume language" });
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+const current = () => {
+  const nav = screen.getByRole("navigation", { name: "Resume language" });
+  const marked = nav.querySelector('[aria-current="page"]');
+  expect(marked).not.toBeNull();
+  return marked as HTMLElement;
+};
 
 describe("the resume's language tabs (R7, D179)", () => {
   it("a resume made before languages is English, with «+ Українська» that makes and opens that version", async () => {
     createResumeTranslation.mockResolvedValue({ success: true, data: { id: "ua1", language: "uk", created: true } });
     render(<ResumeContainer resume={{ id: "r1", title: "QA" }} defaultResumeId={null} />);
     expect(languages()).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /EN/ })).toHaveAttribute("aria-selected", "true");
+    expect(current()).toHaveTextContent("EN");
     await userEvent.click(screen.getByRole("button", { name: "+ Українська" }));
     expect(createResumeTranslation).toHaveBeenCalledWith("r1");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/profile/resume/ua1"));
@@ -78,12 +85,11 @@ describe("the resume's language tabs (R7, D179)", () => {
         defaultResumeId={null}
       />,
     );
-    expect(screen.getByRole("tab", { name: "UA" })).toHaveAttribute("aria-selected", "true");
-    const enTab = screen.getByRole("tab", { name: "EN" });
-    expect(enTab).toHaveAttribute("aria-selected", "false");
+    expect(current()).toHaveTextContent("UA");
+    expect(screen.getByRole("link", { name: "EN" })).toHaveAttribute("href", "/dashboard/profile/resume/en1");
     expect(screen.queryByRole("button", { name: /^\+ / })).toBeNull();
-    await userEvent.click(enTab);
-    expect(push).toHaveBeenCalledWith("/dashboard/profile/resume/en1");
+    // A paired resume keeps its language: no menu to change it.
+    expect(screen.queryByRole("button", { name: "Change this resume's language" })).toBeNull();
   });
 
   it("the English version leads back to its Ukrainian original", async () => {
@@ -93,15 +99,16 @@ describe("the resume's language tabs (R7, D179)", () => {
         defaultResumeId={null}
       />,
     );
-    expect(screen.getByRole("tab", { name: "EN" })).toHaveAttribute("aria-selected", "true");
-    await userEvent.click(screen.getByRole("tab", { name: "UA" }));
-    expect(push).toHaveBeenCalledWith("/dashboard/profile/resume/r1");
+    expect(current()).toHaveTextContent("EN");
+    expect(screen.getByRole("link", { name: "UA" })).toHaveAttribute("href", "/dashboard/profile/resume/r1");
+    // What this page is and what to do here stays on it, not only in a toast.
+    expect(screen.getByRole("note")).toHaveTextContent(/English version of the resume/);
   });
 
   it("a resume on its own can change its language", async () => {
     setResumeLanguage.mockResolvedValue({ success: true });
     render(<ResumeContainer resume={{ id: "r1", title: "QA", language: "en" }} defaultResumeId={null} />);
-    await userEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Change this resume's language" }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Українська" }));
     expect(setResumeLanguage).toHaveBeenCalledWith("r1", "uk");
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -122,7 +129,7 @@ describe("the resume's language tabs (R7, D179)", () => {
         <ResumeContainer resume={{ id: "r1", title: "QA", language: "uk" }} defaultResumeId={null} />
       </FeaturesProvider>,
     );
-    expect(screen.queryByRole("tablist", { name: "Resume language" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Resume language" })).toBeNull();
     expect(screen.queryByRole("button", { name: "+ English" })).toBeNull();
   });
 });
@@ -202,6 +209,36 @@ describe("the original beside the translation (R7, D179)", () => {
     );
     expect(screen.getByTestId("resume-original")).toHaveTextContent("Три роки в QA.");
     expect(screen.getByTestId("resume-original")).not.toHaveTextContent("<p>");
+  });
+
+  it("shows nothing when the versions no longer line up: an entry deleted in one", () => {
+    const fewer: Resume = {
+      ...version,
+      ResumeSections: [{ ...version.ResumeSections![0], workExperiences: [version.ResumeSections![0].workExperiences![1]] }],
+    };
+    render(
+      <ResumeInlineEditor resumeId="en1" target={{ kind: "experience", section: second }} onClose={() => {}} resume={fewer} original={original} />,
+    );
+    expect(screen.queryByTestId("resume-original")).toBeNull();
+    expect(screen.getByTestId("experience-form")).toBeInTheDocument();
+  });
+
+  it("shows nothing when the entry in that place has other dates", () => {
+    const moved: Resume = {
+      ...version,
+      ResumeSections: [
+        {
+          ...version.ResumeSections![0],
+          workExperiences: [
+            version.ResumeSections![0].workExperiences![0],
+            { ...version.ResumeSections![0].workExperiences![1], startDate: new Date("2021-03-01") },
+          ],
+        },
+      ],
+    };
+    const target = { ...second, workExperiences: [moved.ResumeSections![0].workExperiences![1]] };
+    render(<ResumeInlineEditor resumeId="en1" target={{ kind: "experience", section: target }} onClose={() => {}} resume={moved} original={original} />);
+    expect(screen.queryByTestId("resume-original")).toBeNull();
   });
 
   it("paired: no hint on a resume that is not a version", () => {

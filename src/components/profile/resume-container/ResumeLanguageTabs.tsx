@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { Languages, Loader2 } from "lucide-react";
 import type { Resume } from "@/models/profile.model";
 import { RESUME_LANGUAGES, coerceResumeLang, type ResumeLang } from "@/models/resumeLanguage.model";
 import { createResumeTranslation, setResumeLanguage } from "@/actions/profile.actions";
@@ -16,20 +17,28 @@ import {
 } from "../../ui/dropdown-menu";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { useTranslations } from "@/i18n/client";
-import { cn } from "@/lib/utils";
 
 const RESUME_PATH = "/dashboard/profile/resume/";
+const ORDER: readonly ResumeLang[] = ["uk", "en"];
 
-// Resume builder R7 (D179, «А1, вкладки UA/EN»): one resume, a tab for each
-// language. A language not made yet is «+ English» / «+ Українська», which
-// makes that version; until then the resume's own language can be changed.
+// The resume and its version in the other language, if any.
+export function resumePair(resume: Resume) {
+  const lang = coerceResumeLang(resume.language);
+  const other = resume.translation ?? resume.translationOf ?? null;
+  return { lang, pair: other ? { id: other.id, language: coerceResumeLang(other.language) } : null };
+}
+
+// Resume builder R7 (D179, «А1, вкладки UA/EN»): one resume, a link for each
+// language in its header — the current one marked, the other one opening its
+// version. A language not made yet is «+ English» / «+ Українська», which
+// makes that version; until then a separate button changes the language the
+// resume itself is written in (every resume before R7 counts as English).
 export function ResumeLanguageTabs({ resume }: { resume: Resume }) {
   const t = useTranslations("profile");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const lang = coerceResumeLang(resume.language);
-  const pairOf = resume.translation ?? resume.translationOf ?? null;
-  const pair = pairOf ? { id: pairOf.id, language: coerceResumeLang(pairOf.language) } : null;
+  const [changing, setChanging] = useState(false);
+  const { lang, pair } = resumePair(resume);
 
   const make = async () => {
     if (!resume.id || busy) return;
@@ -46,35 +55,70 @@ export function ResumeLanguageTabs({ resume }: { resume: Resume }) {
 
   const changeTo = async (value: string) => {
     const next = coerceResumeLang(value);
-    if (!resume.id || next === lang) return;
+    if (!resume.id || next === lang || changing) return;
+    setChanging(true);
     const result = await setResumeLanguage(resume.id, next);
+    setChanging(false);
     if (!result?.success) {
       toastError(result?.message ?? t("resumeLanguage.errors.languageFailed"));
       return;
     }
+    toastSuccess(t("resumeLanguage.changed", { lang: t(`resumeLanguage.name.${next}`) }));
     router.refresh();
   };
 
-  const tab = (l: ResumeLang) => {
+  const item = (l: ResumeLang) => {
     const label = t(`resumeLanguage.short.${l}`);
+    const name = t(`resumeLanguage.name.${l}`);
+    const base = "inline-flex h-7 items-center px-2.5 text-xs font-medium";
     if (l === lang) {
-      const current = (
-        <span className="inline-flex items-center gap-0.5">
+      return (
+        <span key={l} aria-current="page" title={name} className={`${base} bg-primary text-primary-foreground`}>
           {label}
-          {!pair && <ChevronDown className="h-3 w-3" aria-hidden />}
         </span>
       );
-      const className = "h-7 rounded-none border-0 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90";
-      // On its own, the resume's language is still the person's to set.
-      return pair ? (
-        <Button key={l} role="tab" aria-selected size="sm" className={className} title={t(`resumeLanguage.name.${l}`)}>
-          {current}
-        </Button>
-      ) : (
-        <DropdownMenu key={l}>
+    }
+    if (pair && pair.language === l) {
+      return (
+        <Link key={l} href={`${RESUME_PATH}${pair.id}`} title={name} className={`${base} hover:bg-muted`}>
+          {label}
+        </Link>
+      );
+    }
+    return (
+      <button
+        key={l}
+        type="button"
+        className={`${base} text-foreground/80 hover:bg-muted disabled:opacity-60`}
+        title={t(`resumeLanguage.addTitle.${l}`)}
+        aria-busy={busy}
+        disabled={busy}
+        onClick={make}
+      >
+        {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : t(`resumeLanguage.add.${l}`)}
+        {busy && <span className="sr-only">{t("resumeLanguage.adding")}</span>}
+      </button>
+    );
+  };
+
+  return (
+    <div className="inline-flex shrink-0 items-center gap-1">
+      <nav aria-label={t("resumeLanguage.tabsLabel")} className="inline-flex overflow-hidden rounded-md border">
+        {ORDER.map(item)}
+      </nav>
+      {/* On its own, the resume's language is still the person's to set. */}
+      {!pair && (
+        <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button role="tab" aria-selected size="sm" className={className} title={t(`resumeLanguage.name.${l}`)}>
-              {current}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              aria-label={t("resumeLanguage.change")}
+              title={t("resumeLanguage.change")}
+              disabled={changing}
+            >
+              {changing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Languages className="h-3.5 w-3.5" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -88,46 +132,23 @@ export function ResumeLanguageTabs({ resume }: { resume: Resume }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-      );
-    }
-    if (pair && pair.language === l) {
-      return (
-        <Button
-          key={l}
-          role="tab"
-          aria-selected={false}
-          size="sm"
-          variant="ghost"
-          className="h-7 rounded-none px-2.5"
-          title={t(`resumeLanguage.name.${l}`)}
-          onClick={() => router.push(`${RESUME_PATH}${pair.id}`)}
-        >
-          {label}
-        </Button>
-      );
-    }
-    return (
-      <Button
-        key={l}
-        size="sm"
-        variant="ghost"
-        className="h-7 rounded-none px-2.5 text-muted-foreground"
-        title={t(`resumeLanguage.addTitle.${l}`)}
-        disabled={busy}
-        onClick={make}
-      >
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-label={t("resumeLanguage.adding")} /> : t(`resumeLanguage.add.${l}`)}
-      </Button>
-    );
-  };
+      )}
+    </div>
+  );
+}
 
+// On the other-language version: what it is and what to do, until the person
+// leaves it — the toast after «+ English» is gone in seconds (UI review of R7).
+export function ResumeTranslationNote({ resume, originalTitle }: { resume: Resume; originalTitle?: string }) {
+  const t = useTranslations("profile");
+  const { lang } = resumePair(resume);
+  if (!resume.translationOfId) return null;
   return (
-    <div
-      role="tablist"
-      aria-label={t("resumeLanguage.tabsLabel")}
-      className={cn("inline-flex shrink-0 overflow-hidden rounded-md border text-xs")}
-    >
-      {(["uk", "en"] as const).map(tab)}
+    <div role="note" className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+      {t("resumeLanguage.note", {
+        lang: t(`resumeLanguage.versionName.${lang}`),
+        title: originalTitle ?? "",
+      })}
     </div>
   );
 }

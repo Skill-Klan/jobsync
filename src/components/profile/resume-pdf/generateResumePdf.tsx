@@ -2,7 +2,7 @@ import React from "react";
 import { Resume, SectionType } from "@/models/profile.model";
 import { htmlToPdfNodes } from "@/components/pdf-export/html-to-pdf";
 import { sanitizeFilename } from "@/components/pdf-export/download";
-import { defaultFontBase, registerFreshPdfFonts } from "@/components/pdf-export/fonts";
+import { defaultFontBase, onePdfAtATime, registerFreshPdfFonts } from "@/components/pdf-export/fonts";
 import type { HtmlStyleSet } from "@/components/pdf-export/types";
 import {
   RESUME_LAYOUT_LABELS,
@@ -53,7 +53,7 @@ function buildHtmlNodes(
   };
 }
 
-export async function generateResumePdfBlob(
+async function drawResumePdf(
   resume: Resume,
   settings: ResumeExportSettings = defaultResumeExportSettings,
   fontBase: string = defaultFontBase(),
@@ -110,4 +110,13 @@ export async function generateResumePdfBlob(
   const blob = await pdf(document as any).toBlob();
   const filename = `${sanitizeFilename(resume.title, "resume")} - ${RESUME_LAYOUT_LABELS[layout]}.pdf`;
   return { blob, filename };
+}
+
+// Through the shared queue: see onePdfAtATime.
+export function generateResumePdfBlob(
+  resume: Resume,
+  settings: ResumeExportSettings = defaultResumeExportSettings,
+  fontBase: string = defaultFontBase(),
+): Promise<{ blob: Blob; filename: string }> {
+  return onePdfAtATime(() => drawResumePdf(resume, settings, fontBase));
 }
