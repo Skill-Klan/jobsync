@@ -1,6 +1,6 @@
 "use client";
 import { triggerDownload } from "@/components/pdf-export/download";
-import { toastError, toastSuccess } from "@/lib/toast";
+import { toastError, toastLoading, toastSuccess } from "@/lib/toast";
 import { useTranslations } from "@/i18n/client";
 import type { Resume } from "@/models/profile.model";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
@@ -20,14 +20,22 @@ export function useResumeDocxExport(resume: Resume) {
       );
       return;
     }
+    // The dialog has closed and the Word library still has to load: on a slow
+    // phone that is seconds, so say it is under way until the file is there.
+    const id = toastLoading(t("docxExport.preparing"));
     try {
       // The Word library loads only when someone asks for a Word file.
       const { generateResumeDocxBlob } = await import("../resume-docx");
       const { blob, filename } = await generateResumeDocxBlob(resume, settings);
       triggerDownload(blob, filename);
-      toastSuccess(t("pdfExport.savedToDownloads"), t("docxExport.exported"));
-    } catch {
-      toastError(t("docxExport.generateFailed"));
+      toastSuccess(t("pdfExport.savedToDownloads"), t("docxExport.exported"), { id });
+    } catch (error) {
+      // The error only — never the resume, which is the person's data.
+      console.error(
+        "Resume Word export failed:",
+        error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : "non-Error thrown",
+      );
+      toastError(t("docxExport.generateFailed"), undefined, { id });
     }
   };
 

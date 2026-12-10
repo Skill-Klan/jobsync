@@ -447,3 +447,18 @@ describe("Word file: rules beside and under headings (retro review of R6)", () =
     expect(d.xml).not.toContain("HeadingRule");
   });
 });
+
+describe("Word file: characters XML reserves (retro review of R6)", () => {
+  it("keeps & < > \" in what the person typed as text, and the file stays valid XML", async () => {
+    const resume = structuredClone(SAMPLE_RESUME) as Resume;
+    const exp = resume.ResumeSections!.find((s) => s.sectionType === SectionType.EXPERIENCE)!;
+    exp.workExperiences![0].jobTitle = { ...exp.workExperiences![0].jobTitle, label: "R&D <QA> Lead" };
+    exp.workExperiences![0].description = '<p>Cut "flaky" tests &amp; kept 5 &gt; 3 &lt;3</p>';
+    const d = await docx("junior-qa", {}, resume);
+    expect(d.xml).toContain("R&amp;D &lt;QA&gt; Lead");
+    expect(texts(d.xml)).toContain("R&D <QA> Lead");
+    expect(texts(d.xml)).toContain('Cut "flaky" tests & kept 5 > 3 <3');
+    const parsed = new DOMParser().parseFromString(d.xml, "application/xml");
+    expect(parsed.getElementsByTagName("parsererror")).toHaveLength(0);
+  });
+});
