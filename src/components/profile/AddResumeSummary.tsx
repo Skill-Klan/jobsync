@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -17,6 +18,7 @@ import { useEffect, useTransition, useRef } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { z } from "zod";
 import TiptapEditor from "../TiptapEditor";
+import { useFeatures } from "@/context/FeaturesContext";
 import {
   addResumeSummary,
   updateResumeSummary,
@@ -42,6 +44,7 @@ function AddResumeSummary({
 }: AddResumeSummaryProps) {
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("profile");
+  const { resumeTemplates } = useFeatures();
 
   const pageTitle = summaryToEdit
     ? t("summary.editTitle")
@@ -148,6 +151,8 @@ function AddResumeSummary({
                     <FormControl>
                       <TiptapEditor field={field} />
                     </FormControl>
+                    {/* Resume builder R7: what a strong entry for a middle role says (D178). */}
+                    {resumeTemplates && <FormDescription>{t("summary.contentHint")}</FormDescription>}
                     <FormMessage />
                   </FormItem>
                 )}

@@ -250,7 +250,7 @@ export function ResumeExtraDialog({ resumeId, target, onOpenChange, inline }: Di
       open
       onOpenChange={onOpenChange}
       title={t(editing ? `extras.${target.kind}.editTitle` : `extras.${target.kind}.addTitle`)}
-      description={t("extras.englishHint")}
+      description={t("extras.languageHint")}
       dialogClassName="md:max-w-[40rem] max-h-screen overflow-y-auto"
     >
       {target.kind === "project" && <ProjectForm key={formKey} resumeId={resumeId} entry={target.entry} onDone={close} inline={inline} />}

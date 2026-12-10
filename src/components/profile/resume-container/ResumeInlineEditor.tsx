@@ -1,5 +1,7 @@
 "use client";
-import type { ContactInfo, ResumeSection } from "@/models/profile.model";
+import type { ContactInfo, Resume, ResumeSection } from "@/models/profile.model";
+import { ResumeOriginalHint } from "./ResumeLanguageTabs";
+import { originalLines } from "./resumeOriginal";
 import AddContactInfo from "../AddContactInfo";
 import AddResumeSummary from "../AddResumeSummary";
 import AddSkills from "../AddSkills";
@@ -46,6 +48,33 @@ export function inlineEditPlace(target: InlineEditTarget): { card: string; key: 
 }
 
 export function ResumeInlineEditor({
+  resumeId,
+  target,
+  onClose,
+  resume,
+  original,
+}: {
+  resumeId: string | undefined;
+  target: InlineEditTarget;
+  onClose: () => void;
+  // R7 (D179): on the other-language version, the resume it was made from;
+  // the entry being edited shows its original above the form.
+  resume?: Resume;
+  original?: Resume | null;
+}) {
+  const lines = resume && original ? originalLines(target, resume, original) : null;
+  const form = <EditorForm resumeId={resumeId} target={target} onClose={onClose} />;
+  return lines ? (
+    <div>
+      <ResumeOriginalHint lines={lines} language={original?.language} />
+      {form}
+    </div>
+  ) : (
+    form
+  );
+}
+
+function EditorForm({
   resumeId,
   target,
   onClose,

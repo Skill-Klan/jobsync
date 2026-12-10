@@ -16,6 +16,7 @@ import { DownloadFileButton } from "../DownloadFileButton";
 import { ResumeFilePreviewButton } from "../ResumeFilePreview";
 import { useFeatures } from "@/context/FeaturesContext";
 import { useTranslations } from "@/i18n/client";
+import { ResumeLanguageTabs } from "./ResumeLanguageTabs";
 
 export function ResumeHeader({
   resume,
@@ -68,6 +69,8 @@ export function ResumeHeader({
             title={title}
           />
         )}
+        {/* R7 (D179): the resume's languages, while «Шаблони резюме» is on. */}
+        {resumeTemplates && resume.id && <ResumeLanguageTabs resume={resume} />}
         {isDefault && (
           <Badge className="border-transparent bg-green-600 text-white hover:bg-green-600/90">
             {t("badges.default")}

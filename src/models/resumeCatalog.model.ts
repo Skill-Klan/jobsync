@@ -1,3 +1,4 @@
+import { RESUME_TEXTS } from "./resumeLanguage.model";
 // The catalog of plain resume templates: one column, black on white, no photo,
 // English headings — every one drawn by the same CatalogTemplate sheet, so the
 // ATS rules live in one place and a template is only data.
@@ -148,19 +149,9 @@ export function catalogSectionOrder(id: CatalogTemplateId): CatalogSection[] {
   return order;
 }
 
-export const CATALOG_HEADINGS: Record<CatalogSection, string> = {
-  summary: "Summary",
-  profile: "Profile",
-  quals: "Summary of Qualifications",
-  skills: "Skills",
-  experience: "Experience",
-  education: "Education",
-  courses: "Courses and Certificates",
-  certifications: "Certifications",
-  projects: "Projects",
-  languages: "Languages",
-  volunteering: "Volunteering",
-};
+// The English headings; a resume in another language takes its own from
+// RESUME_TEXTS (resumeLanguage.model).
+export const CATALOG_HEADINGS: Record<CatalogSection, string> = RESUME_TEXTS.en.headings;
 
 // 1 CSS px on the 794 px sheet = 0.75 pt on A4.
 const PX_TO_PT = 0.75;

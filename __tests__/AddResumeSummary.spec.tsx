@@ -1,3 +1,5 @@
+import { FeaturesProvider } from "@/context/FeaturesContext";
+import { ALL_FEATURES_ON } from "@/skillklan/features";
 import AddResumeSummary from "@/components/profile/AddResumeSummary";
 import {
   addResumeSummary,
@@ -416,5 +418,26 @@ describe("AddResumeSummary Component", () => {
     );
 
     expect(screen.getByText("Add Summary")).toBeInTheDocument();
+  });
+});
+
+// Requirement — R7 with D178 (2026-12-10): the summary field says what a
+// summary for a middle role holds — role, years in it, strengths — without
+// naming a grade; only while «Шаблони резюме» is on.
+describe("AddResumeSummary — the hint under the summary", () => {
+  it("shows what to write, with an example", () => {
+    render(<AddResumeSummary resumeId="r1" dialogOpen={true} setDialogOpen={vi.fn()} />);
+    const hint = screen.getByText(/2–3 sentences: your role, how many years in it/);
+    expect(hint).toHaveTextContent("QA engineer, 3 years");
+    expect(hint.textContent).not.toMatch(/junior|middle|senior/i);
+  });
+
+  it("paired: no hint while «Шаблони резюме» is off", () => {
+    render(
+      <FeaturesProvider value={{ ...ALL_FEATURES_ON, resumeTemplates: false }}>
+        <AddResumeSummary resumeId="r1" dialogOpen={true} setDialogOpen={vi.fn()} />
+      </FeaturesProvider>,
+    );
+    expect(screen.queryByText(/2–3 sentences/)).toBeNull();
   });
 });

@@ -1,9 +1,8 @@
 import React from "react";
 import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
-import { format } from "date-fns";
 import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
+import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumePageText, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import {
-  CATALOG_HEADINGS,
   catalogSectionOrder,
   type CatalogSection,
   type CatalogTemplateId,
@@ -14,9 +13,9 @@ import type { CatalogStyles } from "./styles/catalog.styles";
 import type { ResumeHtmlNodes } from "./generateResumePdf";
 
 // Dates and headings stay English whatever the interface language (D37).
-function formatDate(date: Date | undefined | null): string {
-  if (!date) return "Present";
-  return format(new Date(date), "MMM yyyy");
+function formatDate(date: Date | undefined | null, lang: ResumeLang): string {
+  if (!date) return resumeTexts(lang).present;
+  return resumeMonthYear(lang, date);
 }
 
 function formatLocation(label: string | undefined): string {
@@ -114,16 +113,6 @@ function PlainText({ text, styles }: { text: string | null | undefined; styles: 
   );
 }
 
-// CEFR levels as an English reader expects them.
-const LEVEL_TEXT: Record<string, string> = {
-  native: "Native",
-  C2: "C2 (Proficient)",
-  C1: "C1 (Advanced)",
-  B2: "B2 (Upper-intermediate)",
-  B1: "B1 (Intermediate)",
-  A2: "A2 (Elementary)",
-  A1: "A1 (Beginner)",
-};
 
 type Props = {
   resume: Resume;
@@ -142,6 +131,7 @@ export function CatalogResumeDocument({
   styles,
   showPageNumbers,
 }: Props) {
+  const lang = coerceResumeLang(resume.language);
   const { ContactInfo, ResumeSections } = resume;
   const find = (type: SectionType): ResumeSection | undefined =>
     ResumeSections?.find((s) => s.sectionType === type);
@@ -191,7 +181,7 @@ export function CatalogResumeDocument({
                 place={[exp.Company?.label, formatLocation(exp.location?.label)]
                   .filter(Boolean)
                   .join(", ")}
-                dates={`${formatDate(exp.startDate)} – ${formatDate(exp.endDate)}`}
+                dates={`${formatDate(exp.startDate, lang)} – ${formatDate(exp.endDate, lang)}`}
                 spec={spec}
                 styles={styles}
               />
@@ -212,7 +202,7 @@ export function CatalogResumeDocument({
                 place={[edu.institution, formatLocation(edu.location?.label)]
                   .filter(Boolean)
                   .join(", ")}
-                dates={`${formatDate(edu.startDate)} – ${formatDate(edu.endDate)}`}
+                dates={`${formatDate(edu.startDate, lang)} – ${formatDate(edu.endDate, lang)}`}
                 spec={spec}
                 styles={styles}
               />
@@ -226,7 +216,7 @@ export function CatalogResumeDocument({
           // A project may have no dates; then only the role, if any, rides on
           // the second line.
           const dates = p.startDate
-            ? `${formatDate(p.startDate)} – ${p.endDate ? formatDate(p.endDate) : "Present"}`
+            ? `${formatDate(p.startDate, lang)} – ${p.endDate ? formatDate(p.endDate, lang) : resumeTexts(lang).present}`
             : "";
           return (
             <View key={p.id ?? i} style={i === 0 ? styles.firstEntry : styles.entry}>
@@ -251,7 +241,7 @@ export function CatalogResumeDocument({
               <Text style={styles.entryTitle}>{v.role}</Text>
               <OrgLine
                 place={v.organization}
-                dates={`${formatDate(v.startDate)} – ${formatDate(v.endDate)}`}
+                dates={`${formatDate(v.startDate, lang)} – ${formatDate(v.endDate, lang)}`}
                 spec={spec}
                 styles={styles}
               />
@@ -264,7 +254,7 @@ export function CatalogResumeDocument({
         return languages.map((l, i) => (
           <Text key={l.id ?? i} style={styles.skillLine}>
             <Text style={styles.skillCat}>{`${l.name}: `}</Text>
-            {LEVEL_TEXT[l.level] ?? l.level}
+            {resumeLevelText(lang, l.level)}
           </Text>
         ));
       case "courses":
@@ -273,7 +263,7 @@ export function CatalogResumeDocument({
         return certs.map((cert, i) => {
           const dates = [cert.issueDate, cert.expirationDate]
             .filter(Boolean)
-            .map((d) => formatDate(d))
+            .map((d) => formatDate(d, lang))
             .join(" – ");
           return (
             <View key={cert.id ?? i} style={i === 0 ? styles.firstEntry : styles.entry} wrap={false}>
@@ -336,7 +326,7 @@ export function CatalogResumeDocument({
 
         {sections.map(({ key, content }, i) => (
           <View key={key} style={i === 0 ? [styles.section, styles.firstSection] : styles.section}>
-            <Heading title={CATALOG_HEADINGS[key]} spec={spec} styles={styles} />
+            <Heading title={resumeTexts(lang).headings[key]} spec={spec} styles={styles} />
             {content}
           </View>
         ))}
@@ -346,7 +336,7 @@ export function CatalogResumeDocument({
             fixed
             style={styles.pageNumber}
             render={({ pageNumber, totalPages }) =>
-              totalPages > 1 ? `Page ${pageNumber} of ${totalPages}` : ""
+              totalPages > 1 ? resumePageText(lang, pageNumber, totalPages) : ""
             }
           />
         )}

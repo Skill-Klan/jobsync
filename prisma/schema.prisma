@@ -106,6 +106,16 @@ model Resume {
   // (ResumeExportSettings), read through coerceResumeExportSettings. Null: not
   // chosen yet, the browser's last choice is used (resume builder R2, 2026-12-09).
   exportSettings String?
+  // The language the resume is written in, "en" or "uk": its fixed texts —
+  // headings, months, "Present", language levels, page numbers — follow it
+  // (D176, D177). Every resume made before is English (D169).
+  language       String          @default("en")
+  // Set on the second-language version of a resume (D179: one resume, tabs
+  // UA | EN): the resume it was made from. Deleting that one leaves this a
+  // resume of its own.
+  translationOfId String?        @unique
+  translationOf   Resume?        @relation("ResumeTranslation", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translation     Resume?        @relation("ResumeTranslation")
 }
 
 model CoverLetter {

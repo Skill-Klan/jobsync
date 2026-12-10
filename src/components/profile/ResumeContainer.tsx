@@ -64,9 +64,12 @@ import { useFeatures } from "@/context/FeaturesContext";
 function ResumeContainer({
   resume: storedResume,
   defaultResumeId,
+  original,
 }: {
   resume: Resume;
   defaultResumeId?: string | null;
+  // R7 (D179): the resume this one is the other-language version of.
+  original?: Resume | null;
 }) {
   const router = useRouter();
   const t = useTranslations("profile");
@@ -111,6 +114,8 @@ function ResumeContainer({
         resumeId={resume?.id}
         target={inlineEdit}
         onClose={() => setInlineEdit(null)}
+        resume={resume}
+        original={resumeTemplates ? original : null}
       />
     ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);

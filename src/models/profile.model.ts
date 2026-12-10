@@ -13,6 +13,12 @@ export interface Resume {
   reviewData?: string | null;
   // The resume's own PDF look, JSON (resume builder R2); read with coerceResumeExportSettings.
   exportSettings?: string | null;
+  // The language it is written in, "en" or "uk" (R7, D176); read with coerceResumeLang.
+  language?: string | null;
+  // The second-language version: the resume it was made from (D179).
+  translationOfId?: string | null;
+  translationOf?: { id: string; language: string } | null;
+  translation?: { id: string; language: string } | null;
   _count?: {
     Job?: number;
     ResumeSections?: number;

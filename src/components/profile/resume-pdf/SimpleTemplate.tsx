@@ -1,15 +1,15 @@
 import React from "react";
 import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
-import { format } from "date-fns";
 import { Resume, SectionType } from "@/models/profile.model";
+import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumePageText, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import { buildContactParts } from "../pdf-contact-parts";
 import type { SimpleStyles } from "./styles/simple.styles";
 import { ResumeHtmlNodes } from "./generateResumePdf";
 import { extraBlocks } from "./extraEntries";
 
-function formatDate(date: Date | undefined | null): string {
-  if (!date) return "Present";
-  return format(new Date(date), "MMM yyyy");
+function formatDate(date: Date | undefined | null, lang: ResumeLang): string {
+  if (!date) return resumeTexts(lang).present;
+  return resumeMonthYear(lang, date);
 }
 
 function formatLocation(label: string | undefined): string {
@@ -52,6 +52,7 @@ export function SimpleResumeDocument({
   styles,
   showPageNumbers,
 }: Props) {
+  const lang = coerceResumeLang(resume.language);
   const { ContactInfo, ResumeSections } = resume;
 
   const skillsSection = ResumeSections?.find(
@@ -155,7 +156,7 @@ export function SimpleResumeDocument({
                       {joined(
                         exp.Company.label,
                         formatLocation(exp.location?.label),
-                        `${formatDate(exp.startDate)} – ${formatDate(exp.endDate)}`,
+                        `${formatDate(exp.startDate, lang)} – ${formatDate(exp.endDate, lang)}`,
                       )}
                     </Text>
                   </View>
@@ -178,7 +179,7 @@ export function SimpleResumeDocument({
                       {joined(
                         [edu.degree, edu.fieldOfStudy].filter(Boolean).join(", "),
                         formatLocation(edu.location?.label),
-                        `${formatDate(edu.startDate)} – ${edu.endDate ? formatDate(edu.endDate) : "Present"}`,
+                        `${formatDate(edu.startDate, lang)} – ${edu.endDate ? formatDate(edu.endDate, lang) : resumeTexts(lang).present}`,
                       )}
                     </Text>
                   </View>
@@ -200,8 +201,8 @@ export function SimpleResumeDocument({
                     {joined(
                       cert.organization,
                       [
-                        cert.issueDate ? formatDate(cert.issueDate) : null,
-                        cert.expirationDate ? formatDate(cert.expirationDate) : null,
+                        cert.issueDate ? formatDate(cert.issueDate, lang) : null,
+                        cert.expirationDate ? formatDate(cert.expirationDate, lang) : null,
                       ]
                         .filter(Boolean)
                         .join(" – "),
@@ -215,7 +216,7 @@ export function SimpleResumeDocument({
             </View>
           )}
         {/* Projects, volunteering, languages (R1) */}
-        {extraBlocks(ResumeSections).map((block) => (
+        {extraBlocks(ResumeSections, lang).map((block) => (
           <View key={block.heading}>
             {block.entries.map((entry, i) => (
               // The heading goes with the first entry, never alone at the foot of a page.
@@ -237,7 +238,7 @@ export function SimpleResumeDocument({
             fixed
             style={styles.pageNumber}
             render={({ pageNumber, totalPages }) =>
-              totalPages > 1 ? `Page ${pageNumber} of ${totalPages}` : ""
+              totalPages > 1 ? resumePageText(lang, pageNumber, totalPages) : ""
             }
           />
         )}

@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -18,6 +19,7 @@ import {
 } from "../ui/form";
 import { Input } from "../ui/input";
 import TiptapEditor from "../TiptapEditor";
+import { useFeatures } from "@/context/FeaturesContext";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { Combobox } from "../ComboBox";
 import { DatePicker } from "../DatePicker";
@@ -51,6 +53,7 @@ function AddExperience({
   const [locations, setLocations] = useState<JobLocation[]>([]);
   const [jobTitles, setJobTitles] = useState<JobTitle[]>([]);
   const t = useTranslations("profile");
+  const { resumeTemplates } = useFeatures();
   const pageTitle = experienceToEdit
     ? t("experience.editTitle")
     : t("experience.addTitle");
@@ -317,6 +320,8 @@ function AddExperience({
                     <FormControl>
                       <TiptapEditor field={field} />
                     </FormControl>
+                    {/* Resume builder R7: what a strong entry for a middle role says (D178). */}
+                    {resumeTemplates && <FormDescription>{t("experience.descriptionHint")}</FormDescription>}
                     <FormMessage />
                   </FormItem>
                 )}

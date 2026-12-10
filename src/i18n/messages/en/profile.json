@@ -280,7 +280,8 @@
     "updated": "Summary has been updated successfully",
     "created": "Summary has been created successfully",
     "sectionTitlePlaceholder": "Ex: Summary",
-    "contentLabel": "Resume Summary"
+    "contentLabel": "Resume Summary",
+    "contentHint": "2–3 sentences: your role, how many years in it, what you know well and what you bring to a team. E.g.: “QA engineer, 3 years testing web apps and APIs: test design, regression, Postman automation.”"
   },
   "experience": {
     "editTitle": "Edit Experience",
@@ -297,7 +298,8 @@
     "currentJob": "Current Job",
     "jobEnded": "Job Ended",
     "endDate": "End Date",
-    "description": "Job Description"
+    "description": "Job Description",
+    "descriptionHint": "3–5 points: what you owned and what came of it, with numbers. E.g.: “Automated 150 API checks — regression down from 3 days to 1.”"
   },
   "education": {
     "editTitle": "Edit Education",
@@ -398,7 +400,7 @@
     "resumeLookSaveFailed": "Could not save the resume look. Try again."
   },
   "extras": {
-    "englishHint": "The resume is in English — write in English.",
+    "languageHint": "Write in this resume's language — the headings and dates follow it.",
     "present": "Present",
     "deleteDescription": "This will remove \"{title}\" from this resume.",
     "project": {
@@ -484,6 +486,35 @@
       "skills": "at least {min} skills",
       "experience": "work experience or projects",
       "education": "education"
+    }
+  },
+  "resumeLanguage": {
+    "tabsLabel": "Resume language",
+    "short": {
+      "uk": "UA",
+      "en": "EN"
+    },
+    "name": {
+      "uk": "Українська",
+      "en": "English"
+    },
+    "add": {
+      "uk": "+ Українська",
+      "en": "+ English"
+    },
+    "addTitle": {
+      "uk": "Make a Ukrainian version of the resume",
+      "en": "Make an English version of the resume"
+    },
+    "adding": "Creating…",
+    "created": "Version created: translate your text — the original shows in grey under each entry.",
+    "written": "Resume written in",
+    "original": "Original ({lang})",
+    "errors": {
+      "isTranslation": "This is already the other-language version.",
+      "hasTranslation": "A resume with a version in the other language keeps its language.",
+      "translationFailed": "Could not create the version in the other language.",
+      "languageFailed": "Could not change the resume language."
     }
   }
 }

@@ -1,6 +1,6 @@
 import { SectionType, type Resume } from "@/models/profile.model";
+import { coerceResumeLang, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import {
-  CATALOG_HEADINGS,
   catalogSectionOrder,
   catalogTemplate,
   isCatalogTemplate,
@@ -93,7 +93,11 @@ function catalogHeading(spec: CatalogTemplateSpec): HeadingLook {
   }
 }
 
-function catalogLook(spec: CatalogTemplateSpec, id: Parameters<typeof catalogSectionOrder>[0]): DocxLook {
+function catalogLook(
+  spec: CatalogTemplateSpec,
+  id: Parameters<typeof catalogSectionOrder>[0],
+  lang: ResumeLang,
+): DocxLook {
   return {
     header: {
       center: spec.header === "center",
@@ -112,7 +116,7 @@ function catalogLook(spec: CatalogTemplateSpec, id: Parameters<typeof catalogSec
     heading: catalogHeading(spec),
     leftBar: spec.heading === "leftbar" ? rule(2.25) : undefined,
     divider: spec.heading === "divider" ? rule(0.75, "BBBBBB") : undefined,
-    sections: catalogSectionOrder(id).map((key) => ({ key, title: CATALOG_HEADINGS[key] })),
+    sections: catalogSectionOrder(id).map((key) => ({ key, title: resumeTexts(lang).headings[key] })),
     datesBelow: Boolean(spec.datesBelow),
     skillSep: ", ",
     bigSummary: Boolean(spec.bigSummary),
@@ -122,24 +126,25 @@ function catalogLook(spec: CatalogTemplateSpec, id: Parameters<typeof catalogSec
 // The two original sheets print the section titles the resume holds, in their
 // own fixed order, with projects, volunteering and languages after the rest.
 function ownTitles(resume: Resume, summaryTitle: string | null) {
+  const h = resumeTexts(resume.language).headings;
   const title = (type: SectionType, fallback: string) =>
     resume.ResumeSections?.find((s) => s.sectionType === type)?.sectionTitle || fallback;
   return [
-    { key: "summary" as const, title: summaryTitle ?? title(SectionType.SUMMARY, "Summary") },
-    { key: "skills" as const, title: title(SectionType.SKILLS, "Skills") },
-    { key: "experience" as const, title: title(SectionType.EXPERIENCE, "Experience") },
-    { key: "education" as const, title: title(SectionType.EDUCATION, "Education") },
-    { key: "certifications" as const, title: title(SectionType.CERTIFICATION, "Certifications") },
-    { key: "projects" as const, title: "Projects" },
-    { key: "volunteering" as const, title: "Volunteering" },
-    { key: "languages" as const, title: "Languages" },
+    { key: "summary" as const, title: summaryTitle ?? title(SectionType.SUMMARY, h.summary) },
+    { key: "skills" as const, title: title(SectionType.SKILLS, h.skills) },
+    { key: "experience" as const, title: title(SectionType.EXPERIENCE, h.experience) },
+    { key: "education" as const, title: title(SectionType.EDUCATION, h.education) },
+    { key: "certifications" as const, title: title(SectionType.CERTIFICATION, h.certifications) },
+    { key: "projects" as const, title: h.projects },
+    { key: "volunteering" as const, title: h.volunteering },
+    { key: "languages" as const, title: h.languages },
   ];
 }
 
 const ACCENT = "34506E";
 
 export function docxLook(template: ResumeLayout, resume: Resume): DocxLook {
-  if (isCatalogTemplate(template)) return catalogLook(catalogTemplate(template), template);
+  if (isCatalogTemplate(template)) return catalogLook(catalogTemplate(template), template, coerceResumeLang(resume.language));
   if (template === "professional") {
     return {
       header: {
@@ -174,7 +179,7 @@ export function docxLook(template: ResumeLayout, resume: Resume): DocxLook {
       contactSep: " · ",
     },
     heading: { bold: true, caps: true, scale: 1, below: rule(0.5, "000000") },
-    sections: ownTitles(resume, "Summary"),
+    sections: ownTitles(resume, resumeTexts(resume.language).headings.summary),
     datesBelow: false,
     skillSep: " · ",
     bigSummary: false,

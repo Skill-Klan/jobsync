@@ -1,25 +1,15 @@
-import { format } from "date-fns";
 import { SectionType, type ResumeSection } from "@/models/profile.model";
+import { resumeDateRange, resumeLevelText, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 
 // The resume builder's R1 sections — projects, volunteering, languages — as
 // plain rows for the Simple and Professional templates, which draw them with
 // their own styles at the end of the resume. (The catalog templates place them
-// themselves, CatalogTemplate.) English only (D37, D169).
+// themselves, CatalogTemplate.) Fixed texts in the resume's own language (D176).
 
 export type ExtraEntry = { title: string; meta: string[]; body: string[] };
 export type ExtraBlock = { heading: string; entries: ExtraEntry[] };
 
-const LEVEL_TEXT: Record<string, string> = {
-  native: "Native",
-  C2: "C2 (Proficient)",
-  C1: "C1 (Advanced)",
-  B2: "B2 (Upper-intermediate)",
-  B1: "B1 (Intermediate)",
-  A2: "A2 (Elementary)",
-  A1: "A1 (Beginner)",
-};
 
-const month = (d: Date | string) => format(new Date(d), "MMM yyyy");
 // A line the student started with "-", "*" or "•" is a bullet; it is drawn as
 // "• " like the other sections' bullets, not as a raw hyphen.
 const lines = (text: string | null | undefined) =>
@@ -30,18 +20,19 @@ const lines = (text: string | null | undefined) =>
     .map((l) => l.replace(/^[-*•]\s*/, "• "));
 const SEP = " · "; // the separator both templates use in their meta lines
 
-export function extraBlocks(sections: ResumeSection[] | undefined): ExtraBlock[] {
+export function extraBlocks(sections: ResumeSection[] | undefined, lang: ResumeLang = "en"): ExtraBlock[] {
+  const h = resumeTexts(lang).headings;
   const find = (type: SectionType) => sections?.find((s) => s.sectionType === type);
   const blocks: ExtraBlock[] = [];
 
   const projects = find(SectionType.PROJECT)?.projects ?? [];
   if (projects.length) {
     blocks.push({
-      heading: "Projects",
+      heading: h.projects,
       entries: projects.map((p) => ({
         title: p.name,
         meta: [
-          [p.role, p.startDate ? `${month(p.startDate)} – ${p.endDate ? month(p.endDate) : "Present"}` : ""]
+          [p.role, resumeDateRange(lang, p.startDate, p.endDate)]
             .filter(Boolean)
             .join(SEP),
           p.url ?? "",
@@ -54,10 +45,10 @@ export function extraBlocks(sections: ResumeSection[] | undefined): ExtraBlock[]
   const volunteering = find(SectionType.VOLUNTEERING)?.volunteering ?? [];
   if (volunteering.length) {
     blocks.push({
-      heading: "Volunteering",
+      heading: h.volunteering,
       entries: volunteering.map((v) => ({
         title: v.role,
-        meta: [`${v.organization}${SEP}${month(v.startDate)} – ${v.endDate ? month(v.endDate) : "Present"}`],
+        meta: [`${v.organization}${SEP}${resumeDateRange(lang, v.startDate, v.endDate)}`],
         body: lines(v.description),
       })),
     });
@@ -66,8 +57,8 @@ export function extraBlocks(sections: ResumeSection[] | undefined): ExtraBlock[]
   const languages = find(SectionType.LANGUAGE)?.languages ?? [];
   if (languages.length) {
     blocks.push({
-      heading: "Languages",
-      entries: languages.map((l) => ({ title: `${l.name}: ${LEVEL_TEXT[l.level] ?? l.level}`, meta: [], body: [] })),
+      heading: h.languages,
+      entries: languages.map((l) => ({ title: `${l.name}: ${resumeLevelText(lang, l.level)}`, meta: [], body: [] })),
     });
   }
 
