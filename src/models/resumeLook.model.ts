@@ -6,8 +6,10 @@ import type { CatalogHeader, CatalogHeading, CatalogTemplateSpec } from "./resum
 // "scale", "pad" and "gap" are multiples of the person's base font size.
 
 export type Rule = { width: number; color: string };
-/** A rule with the space between it and the text, in base sizes. */
-export type PaddedRule = Rule & { pad?: number };
+/** A rule with the space between it and the text: in base sizes (pad) or in fixed points (padPt). */
+export type PaddedRule = Rule & { pad?: number; padPt?: number };
+/** A space: in base sizes (em), in fixed points (pt), or both added. */
+export type Space = { em?: number; pt?: number };
 
 /**
  * A rule drawn as a shape of its own, never as characters a parser could read
@@ -132,6 +134,15 @@ export function catalogSectionRules(spec: CatalogTemplateSpec): {
 /** Width of a list marker's column, in base sizes. */
 export const CATALOG_BULLET_WIDTH = 1.15;
 
+/** The larger summary of a template for a long gap or a career change (bigSummary). */
+export const CATALOG_BIG_SUMMARY = { scale: 1.18, lineHeight: 1.5 } as const;
+
+/** What sits between the employer and the dates, and between contacts. */
+export const CATALOG_SEPARATOR = " | ";
+
+/** The page number, in base sizes at 11 pt (9 pt), and its colour per sheet. */
+export const PAGE_NUMBER = { size: 9, catalog: "444444", simple: "444444", professional: "555555" } as const;
+
 // --- the two original sheets. Sizes are points at the base size of 11 ---
 
 export const PROFESSIONAL_LOOK = {
@@ -139,14 +150,16 @@ export const PROFESSIONAL_LOOK = {
   ink: "1A1A1A",
   grey: "555555",
   size: { name: 24, headline: 12, contacts: 10, meta: 10, bullet: 12 },
-  /** The thick rule under the header. */
-  headerRule: { width: 2, color: "000000" },
+  /** The thick rule under the header, 8 pt under the contacts. */
+  headerRule: { width: 2, color: "000000", padPt: 8 },
+  /** Fixed points, not scaled with the font size, as the sheet was drawn. */
+  space: { underName: 16, underHeadline: 2, underHeaderRule: 10, underHeading: 6, headingToRule: 6 },
   heading: {
     scale: 1,
     caps: true,
     tracking: MAX_TRACKING_EM,
     color: "34506E",
-    // The rule beside the heading, 6 pt after its text.
+    // The rule beside the heading, after its text.
     shape: { kind: "side", rule: { width: 0.75, color: "34506E" }, gap: 6 / 11 } satisfies SideRule,
   } satisfies HeadingLook,
   separator: " · ",
@@ -160,7 +173,10 @@ export const SIMPLE_LOOK = {
     scale: 1,
     caps: true,
     tracking: MAX_TRACKING_EM,
-    below: { width: 0.5, color: "000000" },
+    // The rule 3 pt under the heading's text.
+    below: { width: 0.5, color: "000000", padPt: 3 },
   } satisfies HeadingLook,
+  /** Fixed points, not scaled with the font size, as the sheet was drawn. */
+  space: { underName: 8, underHeadline: 2, underHeader: 12, underHeadingRule: 6 },
   separator: " · ",
 } as const;

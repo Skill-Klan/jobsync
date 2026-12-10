@@ -98,9 +98,10 @@ describe("export dialog: PDF or Word (R6)", () => {
     const user = userEvent.setup();
     renderDialog(true);
     await user.click(screen.getByRole("radio", { name: "Word" }));
-    expect(screen.getByText("Adjust the settings and download the resume as a Word file.")).toBeInTheDocument();
+    expect(screen.getByText("Adjust the look and download the resume as a Word file.")).toBeInTheDocument();
     expect(screen.queryByText(/preview the file before exporting/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/The preview shows the PDF\. The Word file will look the same, and you can edit its text\./)).toBeInTheDocument();
+    // Word draws a few rules its own way: "almost", not a promise of the same.
+    expect(screen.getByText(/The preview shows the PDF\. The Word file will look almost the same, and you can edit its text\./)).toBeInTheDocument();
     expect(screen.queryByText(/one column/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download Word" })).toBeInTheDocument();
     // Harvard is set in Tinos, which Times New Roman matches: no font warning.
@@ -159,7 +160,8 @@ describe("downloading the Word file (R6)", () => {
 
   it("says so when the file cannot be made, and logs why", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    generateResumeDocxBlob.mockRejectedValue(new Error("boom"));
+    // A library's message can quote the text it choked on — the resume's.
+    generateResumeDocxBlob.mockRejectedValue(new TypeError("bad run: Alex Sample, QA Engineer"));
     const { result } = renderHook(() => useResumeDocxExport(SAMPLE_RESUME));
     await act(() => result.current.handleExportDocx(settings));
     expect(triggerDownload).not.toHaveBeenCalled();
@@ -168,7 +170,7 @@ describe("downloading the Word file (R6)", () => {
     expect(toastError.mock.calls[0][2]).toEqual({ id: "toast-1" });
     expect(log).toHaveBeenCalled();
     const logged = log.mock.calls.flat().map(String).join(" ");
-    expect(logged).toContain("boom");
+    expect(logged).toContain("TypeError");
     // Nothing of the person's resume goes to the console.
     expect(logged).not.toContain("Alex");
     log.mockRestore();

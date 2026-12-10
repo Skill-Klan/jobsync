@@ -7,7 +7,6 @@ import {
   HeadingLevel,
   LeaderType,
   LevelFormat,
-  LineRuleType,
   Packer,
   PageNumber,
   Paragraph,
@@ -23,7 +22,7 @@ import {
 import { SectionType, type Resume, type ResumeSection } from "@/models/profile.model";
 import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import type { CatalogSection } from "@/models/resumeCatalog.model";
-import { CATALOG_TEXT, MAX_TRACKING_EM, PROFESSIONAL_LOOK, type PaddedRule, type Rule } from "@/models/resumeLook.model";
+import { CATALOG_SEPARATOR, CATALOG_TEXT, MAX_TRACKING_EM, PROFESSIONAL_LOOK, type PaddedRule, type Rule } from "@/models/resumeLook.model";
 import {
   RESUME_LAYOUT_LABELS,
   defaultResumeExportSettings,
@@ -33,7 +32,7 @@ import type { PdfFont } from "@/models/pdfExport.model";
 import { sanitizeFilename } from "@/components/pdf-export/download";
 import { buildContactParts } from "../pdf-contact-parts";
 import { extraBlocks } from "../resume-pdf/extraEntries";
-import { docxLook, type DocxLook } from "./docxLook";
+import { docxLook, points, type DocxLook } from "./docxLook";
 import { htmlToBlocks, plainTextToBlocks, type Block } from "./htmlToBlocks";
 
 // The resume as a Word file (R6, D174): what the PDF prints, in the template's
@@ -48,9 +47,11 @@ import { htmlToBlocks, plainTextToBlocks, type Block } from "./htmlToBlocks";
 //   - a rule beside a heading (side-rule, Professional) is a right tab with an
 //     underscore leader: it runs from the text to the margin at the baseline,
 //     with the leader's own thickness, not the PDF's 0.75 pt at mid-height;
-//   - a short stroke under a heading (center-short, short-left) is an empty
-//     "Heading Rule" paragraph whose indents leave the stroke's length, since a
-//     paragraph border always spans the paragraph's width;
+//     the tab is a run of its own, not bold and in the rule's colour, so the
+//     leader is as thin as the body font allows; Google Docs drops it quietly;
+//   - a short stroke under a heading (center-short, short-left) is not drawn:
+//     a paragraph border spans the paragraph's width, and an empty 1 pt
+//     paragraph to carry one was a trap for the cursor (docxLook);
 //   - the black band across the top of the page is a thick rule over the name.
 
 export const DOCX_MIME =
@@ -70,7 +71,8 @@ const twips = (points: number) => Math.round(points * 20);
 const halfPoints = (points: number) => Math.max(2, Math.round(points * 2));
 /** The deepest list level Word keeps (0–8). */
 const MAX_LEVEL = 8;
-const HEADING_RULE_STYLE = "HeadingRule";
+// Bullets by depth, as a word processor alternates them.
+const BULLETS = ["•", "◦", "▪"];
 
 const formatDate = (date: Date | string | undefined | null, lang: ResumeLang) =>
   date ? resumeMonthYear(lang, date) : resumeTexts(lang).present;
@@ -84,6 +86,9 @@ export function linkTarget(url: string): string {
   if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(trimmed)) return trimmed;
   return `https://${trimmed.replace(/^\/+/, "")}`;
 }
+
+/** The space between a rule and its text, in points. */
+const ruleSpace = (r: PaddedRule, fs: number, fallbackEm: number) => r.padPt ?? fs * (r.pad ?? fallbackEm);
 
 /** A border, its width in eighths of a point as Word keeps it; the space to the text is in points (0–31). */
 const border = (rule: Rule, space: number) => ({
@@ -122,7 +127,7 @@ function link(ctx: Ctx, url: string, options: IRunOptions = {}) {
   return new ExternalHyperlink({ link: linkTarget(url), children: [ctx.run(url, options)] });
 }
 
-function blocksToParagraphs(ctx: Ctx, blocks: Block[], scale = 1): Paragraph[] {
+function blocksToParagraphs(ctx: Ctx, blocks: Block[], scale = 1, lineHeight?: number): Paragraph[] {
   const size = halfPoints(ctx.fs * scale);
   const instances = new Map<number, number>();
   return blocks.map((b) => {
@@ -136,7 +141,11 @@ function blocksToParagraphs(ctx: Ctx, blocks: Block[], scale = 1): Paragraph[] {
     }
     return para(ctx, {
       ...(numbering ? { numbering } : {}),
-      spacing: { before: b.kind === "h2" ? twips(3) : 0, after: twips(2) },
+      spacing: {
+        before: b.kind === "h2" ? twips(3) : 0,
+        after: twips(2),
+        ...(lineHeight ? { line: Math.round(240 * lineHeight) } : {}),
+      },
       children: b.runs.map((r) =>
         r.br
           ? new TextRun({ break: 1 })
@@ -169,7 +178,7 @@ function orgLines(ctx: Ctx, place: string, dates: string, colors: OrgColors): Pa
   }
   const children: ParagraphChild[] = [];
   if (place) children.push(ctx.run(place, { italics: true, color: colors.org }));
-  if (place && dates) children.push(ctx.run(" | ", { color: colors.separator }));
+  if (place && dates) children.push(ctx.run(CATALOG_SEPARATOR, { color: colors.separator }));
   if (dates) children.push(ctx.run(dates, { color: colors.dates }));
   return children.length ? [para(ctx, { keepNext: true, children })] : [];
 }
@@ -191,7 +200,8 @@ function sectionBody(ctx: Ctx, key: CatalogSection, resume: Resume, colors: OrgC
       return blocksToParagraphs(
         ctx,
         htmlToBlocks(find(SectionType.SUMMARY)?.summary?.content),
-        ctx.look.bigSummary ? 1.18 : 1,
+        ctx.look.summaryScale,
+        ctx.look.summaryLineHeight,
       );
     case "skills": {
       const skills = [...(find(SectionType.SKILLS)?.skills ?? [])].sort((a, b) => a.order - b.order);
@@ -397,8 +407,8 @@ function header(ctx: Ctx, resume: Resume): Paragraph[] {
   const name = `${info.firstName ?? ""} ${info.lastName ?? ""}`.trim();
   const out: Paragraph[] = [];
   const parts = buildContactParts(info);
-  const lastGap = { after: twips(fs * CATALOG_TEXT.headerGap) };
-  const space = (r: PaddedRule, fallback: number) => fs * (r.pad ?? fallback);
+  const lastGap = { after: twips(points(h.after, fs)) };
+  const space = (r: PaddedRule, fallback: number) => ruleSpace(r, fs, fallback);
 
   out.push(
     new Paragraph({
@@ -414,7 +424,7 @@ function header(ctx: Ctx, resume: Resume): Paragraph[] {
       new Paragraph({
         alignment,
         keepNext: true,
-        spacing: { before: twips(fs * 0.2), ...(parts.length ? {} : lastGap) },
+        spacing: { before: twips(points(h.headlineBefore, fs)), ...(parts.length ? {} : lastGap) },
         children: [
           ctx.run(info.headline, {
             size: halfPoints(fs * h.headlineScale),
@@ -443,7 +453,7 @@ function header(ctx: Ctx, resume: Resume): Paragraph[] {
     out.push(
       new Paragraph({
         alignment,
-        spacing: { before: twips(fs * 0.35), ...lastGap },
+        spacing: { before: twips(points(h.contactsBefore, fs)), ...lastGap },
         border: {
           ...(h.contactsAbove ? { top: border(h.contactsAbove, space(h.contactsAbove, 0.4)) } : {}),
           ...(h.below ? { bottom: border(h.below, space(h.below, 0.6)) } : {}),
@@ -453,7 +463,7 @@ function header(ctx: Ctx, resume: Resume): Paragraph[] {
     );
   } else if (h.below && out.length) {
     // The rule goes under whatever closes the header.
-    out.push(new Paragraph({ border: { bottom: border(h.below, 1) }, spacing: lastGap, children: [] }));
+    out.push(new Paragraph({ border: { bottom: border(h.below, space(h.below, 0.1)) }, spacing: lastGap, children: [] }));
   }
   return out;
 }
@@ -490,27 +500,27 @@ export function buildResumeDocx(
         ...(i === 0 ? { spacing: { before: 0 } } : {}),
         children: [
           new TextRun({ text: title }),
-          ...(shape?.kind === "side" ? [new TextRun({ children: [new Tab()] })] : []),
+          ...(shape?.kind === "side"
+            ? [
+                new TextRun({
+                  children: [new Tab()],
+                  bold: false,
+                  color: shape.rule.color,
+                  size: halfPoints(fs),
+                }),
+              ]
+            : []),
         ],
       }),
-      ...(shape?.kind === "short" ? [para(sectionCtx, { style: HEADING_RULE_STYLE, children: [] })] : []),
       ...body,
     ]);
 
   const headingBorders: IBordersOptions = {
-    ...(hd.below ? { bottom: border(hd.below, fs * (hd.below.pad ?? 0.1)) } : {}),
-    ...(hd.above ? { top: border(hd.above, fs * (hd.above.pad ?? 0.3)) } : {}),
-    ...(look.divider ? { top: border(look.divider, fs * (look.divider.pad ?? 0.45)) } : {}),
+    ...(hd.below ? { bottom: border(hd.below, ruleSpace(hd.below, fs, 0.1)) } : {}),
+    ...(hd.above ? { top: border(hd.above, ruleSpace(hd.above, fs, 0.3)) } : {}),
+    ...(look.divider ? { top: border(look.divider, ruleSpace(look.divider, fs, 0.45)) } : {}),
   };
-  const headingAfter = shape?.kind === "short" ? 0 : twips(fs * look.headingGap);
-
-  // The short stroke's paragraph: its indents leave the stroke's length.
-  const ruleIndent =
-    shape?.kind === "short"
-      ? shape.align === "center"
-        ? { left: Math.round((contentWidth - twips(shape.length)) / 2), right: Math.round((contentWidth - twips(shape.length)) / 2) }
-        : { left: 0, right: contentWidth - twips(shape.length) }
-      : undefined;
+  const headingAfter = twips(points(look.headingAfter, fs));
 
   const listLevels = (format: (typeof LevelFormat)[keyof typeof LevelFormat], text: (level: number) => string): ILevelsOptions[] =>
     Array.from({ length: MAX_LEVEL + 1 }, (_, level) => ({
@@ -538,8 +548,8 @@ export function buildResumeDocx(
                   new TextRun({
                     children: [resumeTexts(lang).pageParts[0], PageNumber.CURRENT, resumeTexts(lang).pageParts[1], PageNumber.TOTAL_PAGES],
                     font,
-                    size: halfPoints(fs * (9 / 11)),
-                    color: "444444",
+                    size: halfPoints(fs * look.pageNumber.scale),
+                    color: look.pageNumber.color,
                   }),
                 ],
               }),
@@ -583,29 +593,18 @@ export function buildResumeDocx(
         },
       },
       paragraphStyles: [
-        { id: "Normal", name: "Normal", quickFormat: true, run: { font, size: halfPoints(fs), color: look.ink } },
-        ...(shape?.kind === "short" && ruleIndent
-          ? [
-              {
-                id: HEADING_RULE_STYLE,
-                name: "Heading Rule",
-                basedOn: "Normal",
-                next: "Normal",
-                paragraph: {
-                  keepNext: true,
-                  indent: ruleIndent,
-                  spacing: { before: twips(fs * shape.above), after: twips(fs * shape.below), line: 20, lineRule: LineRuleType.EXACT },
-                  border: { bottom: border(shape.rule, 0) },
-                },
-                run: { size: 2 },
-              },
-            ]
-          : []),
+        {
+          id: "Normal",
+          name: "Normal",
+          quickFormat: true,
+          // Word checks spelling in the resume's own language.
+          run: { font, size: halfPoints(fs), color: look.ink, language: { value: lang === "uk" ? "uk-UA" : "en-US" } },
+        },
       ],
     },
     numbering: {
       config: [
-        { reference: "bullets", levels: listLevels(LevelFormat.BULLET, () => "•") },
+        { reference: "bullets", levels: listLevels(LevelFormat.BULLET, (level) => BULLETS[level % BULLETS.length]) },
         { reference: "numbers", levels: listLevels(LevelFormat.DECIMAL, (level) => `%${level + 1}.`) },
       ],
     },

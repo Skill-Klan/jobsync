@@ -1,7 +1,7 @@
 import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
-import { MAX_TRACKING_EM, PROFESSIONAL_LOOK as LOOK } from "@/models/resumeLook.model";
+import { MAX_TRACKING_EM, PAGE_NUMBER, PROFESSIONAL_LOOK as LOOK } from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
 // The numbers live in resumeLook.model, which the Word file reads as well.
@@ -28,12 +28,12 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       lineHeight: t.lineHeight,
     },
     // Header — one column: name, headline, contacts under each other
-    header: { marginBottom: 8 },
+    header: { marginBottom: LOOK.headerRule.padPt },
     name: {
       fontFamily: t.font.bold,
       fontSize: t.pt(LOOK.size.name),
       color: NEAR_BLACK,
-      marginBottom: 16,
+      marginBottom: LOOK.space.underName,
     },
     headline: {
       fontFamily: t.font.regular,
@@ -41,7 +41,7 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       color: ACCENT,
       textTransform: "uppercase",
       letterSpacing: tracking(t.pt(LOOK.size.headline)),
-      marginBottom: 2,
+      marginBottom: LOOK.space.underHeadline,
     },
     contactLine: {
       fontFamily: t.font.regular,
@@ -52,13 +52,13 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
     thickRule: {
       borderBottomWidth: LOOK.headerRule.width,
       borderBottomColor: color(LOOK.headerRule.color),
-      marginBottom: 10,
+      marginBottom: LOOK.space.underHeaderRule,
     },
     // Section heading
     sectionHeadingRow: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: 6,
+      marginBottom: LOOK.space.underHeading,
       marginTop: t.sectionSpacing,
     },
     sectionHeadingLabel: {
@@ -67,7 +67,7 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       color: ACCENT,
       textTransform: "uppercase",
       letterSpacing: tracking(t.fontSize),
-      marginRight: 6,
+      marginRight: LOOK.space.headingToRule,
     },
     sectionHeadingRule: {
       flex: 1,
@@ -128,9 +128,9 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       left: t.marginHorizontal,
       right: t.marginHorizontal,
       textAlign: "right",
-      fontSize: t.pt(9),
+      fontSize: t.pt(PAGE_NUMBER.size),
       lineHeight: 1,
-      color: GRAY,
+      color: color(PAGE_NUMBER.professional),
     },
   });
 

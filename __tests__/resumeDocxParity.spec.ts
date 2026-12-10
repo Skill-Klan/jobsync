@@ -6,7 +6,7 @@
 import JSZip from "jszip";
 import { describe, expect, it, beforeAll } from "vitest";
 import { generateResumeDocxBlob } from "@/components/profile/resume-docx";
-import { docxLook } from "@/components/profile/resume-docx/docxLook";
+import { docxLook, points } from "@/components/profile/resume-docx/docxLook";
 import { generateResumePdfBlob } from "@/components/profile/resume-pdf/generateResumePdf";
 import { buildCatalogStyles } from "@/components/profile/resume-pdf/styles/catalog.styles";
 import { buildProfessionalStyles } from "@/components/profile/resume-pdf/styles/professional.styles";
@@ -49,17 +49,20 @@ describe("Word look = PDF look, catalog templates", () => {
     // The rule drawn beside or under the heading (CatalogTemplate's Heading).
     if (spec.heading === "side-rule") {
       expect(word.heading.shape).toMatchObject({ kind: "side", rule: { width: pdf.sideRule.borderBottomWidth } });
+      close(points(word.headingAfter, FS), pdf.sideRuleRow.marginBottom);
     } else if (spec.heading === "center-short" || spec.heading === "short-left") {
+      // A deliberate difference: Word has no sound way to draw the PDF's short
+      // stroke (an empty paragraph was a trap for the cursor), so the Word
+      // file goes without it and keeps the stroke's space instead.
       const stroke = spec.heading === "center-short" ? pdf.shortRuleCenter : pdf.shortRuleLeft;
-      expect(word.heading.shape).toMatchObject({
-        kind: "short",
-        align: spec.heading === "center-short" ? "center" : "left",
-        length: stroke.width,
-        rule: { width: stroke.borderBottomWidth },
-      });
+      expect(word.heading.shape).toBeUndefined();
+      close(points(word.headingAfter, FS), Number(stroke.marginTop) + Number(stroke.marginBottom));
     } else {
       expect(word.heading.shape).toBeUndefined();
+      close(points(word.headingAfter, FS), h.marginBottom);
     }
+    close(FS * word.summaryScale, spec.bigSummary ? pdf.summary.fontSize : FS);
+    expect(word.summaryLineHeight).toBe(pdf.summary.lineHeight);
 
     // Header
     close(FS * word.header.nameScale, pdf.name.fontSize);
@@ -70,6 +73,11 @@ describe("Word look = PDF look, catalog templates", () => {
     expect(word.header.separatorColor).toBe(hex(pdf.contactSep.color));
     expect(word.header.below?.width).toBe(pdf.header.borderBottomWidth);
     expect(word.header.contactsAbove?.width).toBe(pdf.contacts.borderTopWidth);
+    close(points(word.header.headlineBefore, FS), pdf.headline.marginTop);
+    close(points(word.header.contactsBefore, FS), pdf.contacts.marginTop);
+    close(points(word.header.after, FS), pdf.header.marginBottom);
+    expect(word.pageNumber.color).toBe(hex(pdf.pageNumber.color));
+    expect(FS * word.pageNumber.scale).toBeCloseTo(Number(pdf.pageNumber.fontSize), 1);
     // The band across the top becomes the rule over the name.
     expect(word.header.above?.width).toBe(spec.topBand ? pdf.topBand.height : pdf.header.borderTopWidth);
 
@@ -84,6 +92,17 @@ describe("Word look = PDF look, catalog templates", () => {
 
 describe("Word look = PDF look, the original sheets", () => {
   it("professional", () => {
+    // At another size too: its spacing is fixed points, not scaled.
+    for (const size of [11, FS]) {
+      const p = buildProfessionalStyles({ ...RESUME_TEMPLATE_DEFAULTS.professional, fontSize: size }).styles as unknown as Record<string, Style>;
+      const w = docxLook("professional", SAMPLE_RESUME);
+      close(points(w.headingAfter, size), p.sectionHeadingRow.marginBottom);
+      close(points(w.header.headlineBefore, size), p.name.marginBottom);
+      close(points(w.header.contactsBefore, size), p.headline.marginBottom);
+      close(points({ pt: w.header.below?.padPt }, size), p.header.marginBottom);
+      close(points(w.header.after, size), p.thickRule.marginBottom);
+      expect(w.pageNumber.color).toBe(hex(p.pageNumber.color));
+    }
     const settings = { ...RESUME_TEMPLATE_DEFAULTS.professional, fontSize: 11 };
     const pdf = buildProfessionalStyles(settings).styles as unknown as Record<string, Style>;
     const word = docxLook("professional", SAMPLE_RESUME);
@@ -108,6 +127,16 @@ describe("Word look = PDF look, the original sheets", () => {
   });
 
   it("simple", () => {
+    for (const size of [11, FS]) {
+      const p = buildSimpleStyles({ ...RESUME_TEMPLATE_DEFAULTS.simple, fontSize: size }).styles as unknown as Record<string, Style>;
+      const w = docxLook("simple", SAMPLE_RESUME);
+      close(points({ pt: w.heading.below?.padPt }, size), p.sectionTitle.marginBottom);
+      close(points(w.headingAfter, size), p.divider.marginBottom);
+      close(points(w.header.headlineBefore, size), p.heading.marginBottom);
+      close(points(w.header.contactsBefore, size), p.subheading.marginBottom);
+      close(points(w.header.after, size), p.headerBlock.marginBottom);
+      expect(w.pageNumber.color).toBe(hex(p.pageNumber.color));
+    }
     const settings = { ...RESUME_TEMPLATE_DEFAULTS.simple, fontSize: 11 };
     const pdf = buildSimpleStyles(settings).styles as unknown as Record<string, Style>;
     const word = docxLook("simple", SAMPLE_RESUME);

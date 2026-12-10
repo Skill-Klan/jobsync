@@ -375,7 +375,8 @@ describe("Word file: named styles (retro review of R6)", () => {
     expect(style(d.styles, "Heading1")).toMatch(/<w:name w:val="heading 1"\/>/i);
     expect(style(d.styles, "Heading1")).toContain('<w:outlineLvl w:val="0"/>');
     // The look sits in the style, so changing the style changes every heading.
-    const runs = [...heading.matchAll(/<w:r>[\s\S]*?<\/w:r>/g)].map((m) => m[0]);
+    // Its text runs, that is: the tab drawing a side rule has a look of its own.
+    const runs = [...heading.matchAll(/<w:r>[\s\S]*?<\/w:r>/g)].map((m) => m[0]).filter((r) => /<w:t[ >]/.test(r));
     for (const r of runs) {
       expect(r).not.toContain("<w:caps/>");
       expect(r).not.toContain("<w:sz ");
@@ -418,29 +419,32 @@ describe("Word file: rules beside and under headings (retro review of R6)", () =
     },
   );
 
-  it("harvard: a short centred stroke under the heading, 52 pt long", async () => {
-    const d = await docx("harvard");
+  // Second review: an empty 1 pt paragraph under the heading was a trap — the
+  // cursor lands in it and typed text is near invisible; Google Docs stretches
+  // it to a full line. Word has no sound way to draw a short stroke, so the
+  // Word file goes without one (a deliberate difference, see resumeDocxParity).
+  it.each(["harvard", "calm-weight"] as const)("%s: no stroke paragraph under the heading", async (id) => {
+    const d = await docx(id);
+    expect(d.xml).not.toContain("HeadingRule");
+    expect(d.styles).not.toContain("HeadingRule");
     const all = paragraphs(d.xml);
     const i = all.findIndex((p) => text(p) === "Experience");
-    const stroke = all[i + 1];
-    expect(stroke).toContain('<w:pStyle w:val="HeadingRule"/>');
-    const rule = style(d.styles, "HeadingRule");
-    expect(rule).toMatch(/<w:bottom [^>]*w:sz="6"/);
-    const left = Number(/<w:ind [^>]*w:left="(\d+)"/.exec(rule)?.[1]);
-    const right = Number(/<w:ind [^>]*w:right="(\d+)"/.exec(rule)?.[1]);
-    expect(left).toBe(right);
-    expect(contentWidth("harvard") - left - right).toBeCloseTo(52 * 20, -1);
+    expect(text(all[i + 1])).not.toBe("");
   });
 
-  it("calm-weight: a short stroke at the left, 33 pt long and 1.5 pt thick", async () => {
-    const d = await docx("calm-weight");
-    const rule = style(d.styles, "HeadingRule");
-    expect(rule).toMatch(/<w:bottom [^>]*w:sz="12"/);
-    const left = Number(/<w:ind [^>]*w:left="(\d+)"/.exec(rule)?.[1] ?? 0);
-    const right = Number(/<w:ind [^>]*w:right="(\d+)"/.exec(rule)?.[1]);
-    expect(left).toBe(0);
-    expect(contentWidth("calm-weight") - right).toBe(33 * 20);
-  });
+  it.each([["junior-ba", "111111"], ["professional", "34506E"]] as const)(
+    "%s: the tab that draws the side rule is a run of its own, not bold, in the rule's colour",
+    async (id, color) => {
+      const d = await docx(id);
+      const tabRun = [...paragraphWith(d.xml, "Experience").matchAll(/<w:r>[\s\S]*?<\/w:r>/g)]
+        .map((m) => m[0])
+        .find((r) => r.includes("<w:tab/>"));
+      expect(tabRun).toBeDefined();
+      expect(tabRun).not.toMatch(/<w:t[ >]/);
+      expect(tabRun).toMatch(/<w:b w:val="(false|0)"\/>/);
+      expect(tabRun).toContain(`<w:color w:val="${color}"/>`);
+    },
+  );
 
   it("a template without a stroke has no stroke paragraphs", async () => {
     const d = await docx("junior-qa");
@@ -462,3 +466,53 @@ describe("Word file: characters XML reserves (retro review of R6)", () => {
     expect(parsed.getElementsByTagName("parsererror")).toHaveLength(0);
   });
 });
+
+describe("Word file: second review of the fixes", () => {
+  it("spells in the resume's language", async () => {
+    const uk = await docx("junior-qa", {}, { ...SAMPLE_RESUME, language: "uk" } as Resume);
+    expect(style(uk.styles, "Normal")).toContain('<w:lang w:val="uk-UA"/>');
+    const en = await docx("junior-qa", {}, { ...SAMPLE_RESUME, language: "en" } as Resume);
+    expect(style(en.styles, "Normal")).toContain('<w:lang w:val="en-US"/>');
+    const before = await docx("junior-qa", {}, { ...SAMPLE_RESUME, language: undefined } as Resume);
+    expect(style(before.styles, "Normal")).toContain('<w:lang w:val="en-US"/>');
+  });
+
+  it("marks nested bullets •, ◦, ▪ by depth, then again", async () => {
+    const d = await withDescription(
+      "<ul><li><p>L0</p><ul><li><p>L1</p><ul><li><p>L2</p><ul><li><p>L3</p></li></ul></li></ul></li></ul></li></ul>",
+    );
+    const marks = await Promise.all(["L0", "L1", "L2", "L3"].map(async (t) => (await listOf(d, paragraphWith(d.xml, t)))?.text));
+    expect(marks).toEqual(["•", "◦", "▪", "•"]);
+  });
+
+  it("sets a big summary at the PDF's size and line height (comeback)", async () => {
+    const s = RESUME_TEMPLATE_DEFAULTS.comeback;
+    const d = await docx("comeback");
+    const p = paragraphs(d.xml).find((x) => text(x).startsWith("QA engineer with three years"))!;
+    expect(p).toContain(`<w:sz w:val="${Math.round(s.fontSize * 1.18 * 2)}"/>`);
+    expect(p).toMatch(/<w:spacing [^>]*w:line="360"/);
+  });
+
+  it("Professional: 6 pt under a heading at any font size, as its PDF", async () => {
+    const d = await docx("professional", { fontSize: 13 });
+    expect(style(d.styles, "Heading1")).toMatch(/<w:spacing [^>]*w:after="120"/);
+  });
+
+  it("Simple: the rule 3 pt under the heading text, 6 pt over the content, as its PDF", async () => {
+    const d = await docx("simple", { fontSize: 13 });
+    const h = style(d.styles, "Heading1");
+    expect(h).toMatch(/<w:bottom [^>]*w:space="3"/);
+    expect(h).toMatch(/<w:spacing [^>]*w:after="120"/);
+  });
+
+  it("numbers pages in the template's grey", async () => {
+    const footer = async (id: ResumeLayout) => {
+      const { zip } = await docx(id, { showPageNumbers: true });
+      const names = Object.keys(zip.files).filter((n) => /word\/footer\d*\.xml$/.test(n));
+      return (await Promise.all(names.map((n) => zip.file(n)!.async("string")))).join("");
+    };
+    expect(await footer("professional")).toContain('<w:color w:val="555555"/>');
+    expect(await footer("junior-qa")).toContain('<w:color w:val="444444"/>');
+  });
+});
+

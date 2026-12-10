@@ -30,11 +30,9 @@ export function useResumeDocxExport(resume: Resume) {
       triggerDownload(blob, filename);
       toastSuccess(t("pdfExport.savedToDownloads"), t("docxExport.exported"), { id });
     } catch (error) {
-      // The error only — never the resume, which is the person's data.
-      console.error(
-        "Resume Word export failed:",
-        error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : "non-Error thrown",
-      );
+      // The error's kind only: a library's message or stack can quote the
+      // text it failed on, which is the person's resume.
+      console.error("[resume-docx] Word export failed:", error instanceof Error ? error.name : typeof error);
       toastError(t("docxExport.generateFailed"), undefined, { id });
     }
   };

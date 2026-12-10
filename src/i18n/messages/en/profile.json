@@ -121,8 +121,8 @@
   "docxExport": {
     "format": "File format",
     "title": "Export to Word",
-    "description": "Adjust the settings and download the resume as a Word file.",
-    "hint": "The preview shows the PDF. The Word file will look the same, and you can edit its text.",
+    "description": "Adjust the look and download the resume as a Word file.",
+    "hint": "The preview shows the PDF. The Word file will look almost the same, and you can edit its text.",
     "fontHint": "Word has no Inter, so the text is set in Arial and lines may wrap a little differently.",
     "download": "Download Word",
     "preparing": "Preparing the Word file…",

@@ -3,7 +3,9 @@ import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
 import type { CatalogTemplateSpec } from "@/models/resumeCatalog.model";
 import {
+  CATALOG_BIG_SUMMARY,
   CATALOG_BULLET_WIDTH,
+  PAGE_NUMBER,
   CATALOG_HEADING_GAP,
   CATALOG_HEADING_LOOK,
   CATALOG_INK,
@@ -182,7 +184,9 @@ export function buildCatalogStyles(
       color: color(CATALOG_TEXT.datesBelow.color),
     },
     orgSep: { fontFamily: t.font.regular, color: color(CATALOG_TEXT.separator) },
-    summary: spec.bigSummary ? { fontSize: fs * 1.18, lineHeight: 1.5 } : {},
+    summary: spec.bigSummary
+      ? { fontSize: fs * CATALOG_BIG_SUMMARY.scale, lineHeight: CATALOG_BIG_SUMMARY.lineHeight }
+      : {},
     skillLine: { marginBottom: 1 },
     skillCat: { fontFamily: t.font.bold },
     bold: { fontFamily: t.font.bold },
@@ -199,9 +203,9 @@ export function buildCatalogStyles(
       left: t.marginHorizontal,
       right: t.marginHorizontal,
       textAlign: "right",
-      fontSize: t.pt(9),
+      fontSize: t.pt(PAGE_NUMBER.size),
       lineHeight: 1,
-      color: "#444444",
+      color: color(PAGE_NUMBER.catalog),
     },
   });
 

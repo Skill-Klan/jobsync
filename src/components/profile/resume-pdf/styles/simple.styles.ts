@@ -1,7 +1,7 @@
 import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
-import { MAX_TRACKING_EM, SIMPLE_LOOK as LOOK } from "@/models/resumeLook.model";
+import { MAX_TRACKING_EM, PAGE_NUMBER, SIMPLE_LOOK as LOOK } from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
 // The numbers live in resumeLook.model, which the Word file reads as well.
@@ -27,11 +27,11 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
     heading: {
       fontSize: t.pt(LOOK.size.name),
       fontFamily: t.font.bold,
-      marginBottom: 8,
+      marginBottom: LOOK.space.underName,
     },
     subheading: {
       fontSize: t.pt(LOOK.size.headline),
-      marginBottom: 2,
+      marginBottom: LOOK.space.underHeadline,
     },
     contactLine: {
       fontSize: t.pt(LOOK.size.contacts),
@@ -43,13 +43,13 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       fontFamily: t.font.bold,
       textTransform: "uppercase",
       letterSpacing: tracking(t.fontSize),
-      marginBottom: 3,
+      marginBottom: LOOK.heading.below.padPt,
       marginTop: t.sectionSpacing,
     },
     divider: {
       borderBottomWidth: LOOK.heading.below.width,
       borderBottomColor: color(LOOK.heading.below.color),
-      marginBottom: 6,
+      marginBottom: LOOK.space.underHeadingRule,
     },
     bold: { fontFamily: t.font.bold },
     italic: { fontFamily: t.font.italic },
@@ -80,7 +80,7 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
     // R4: one category per line, no label column.
     skillLine: { fontSize: t.fontSize, marginBottom: 3 },
     // Lifted out of SimpleTemplate so the settings can reach them
-    headerBlock: { marginBottom: 12 },
+    headerBlock: { marginBottom: LOOK.space.underHeader },
     contactRow: { flexDirection: "row", flexWrap: "wrap" },
     entryBlock: { marginBottom: t.entrySpacing },
     certBlock: { marginBottom: t.certSpacing },
@@ -93,9 +93,9 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       left: t.marginHorizontal,
       right: t.marginHorizontal,
       textAlign: "right",
-      fontSize: t.pt(9),
+      fontSize: t.pt(PAGE_NUMBER.size),
       lineHeight: 1,
-      color: "#444444",
+      color: color(PAGE_NUMBER.simple),
     },
   });
 
