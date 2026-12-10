@@ -180,3 +180,43 @@ describe("ResumeContainer — the template gallery", () => {
     expect(screen.queryByRole("button", { name: /^templates$/i })).toBeNull();
   });
 });
+
+// R6 (D174): Word is offered in the export dialog only with «Шаблони резюме» on.
+describe("ResumeContainer — export to Word", () => {
+  const filled: Resume = {
+    id: "r6",
+    title: "Word resume",
+    ContactInfo: { firstName: "Ada", lastName: "Lovelace" },
+  } as Resume;
+
+  const openExport = async () => {
+    const menu = screen
+      .getAllByRole("button")
+      .find((b) => b.getAttribute("aria-haspopup") === "menu")!;
+    await userEvent.click(menu);
+    await userEvent.click(await screen.findByRole("menuitem", { name: /export to pdf/i }));
+  };
+
+  it("offers PDF or Word with the switch on", async () => {
+    render(<ResumeContainer resume={filled} defaultResumeId={null} />);
+    const menu = screen
+      .getAllByRole("button")
+      .find((b) => b.getAttribute("aria-haspopup") === "menu")!;
+    await userEvent.click(menu);
+    expect(await screen.findByRole("menuitem", { name: "Export to PDF or Word" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Export to PDF or Word" }));
+    expect(await screen.findByRole("radiogroup", { name: "File format" })).toBeInTheDocument();
+  });
+
+  it("paired: PDF only with the switch off", async () => {
+    render(
+      <FeaturesProvider value={{ ...ALL_FEATURES_ON, resumeTemplates: false }}>
+        <ResumeContainer resume={filled} defaultResumeId={null} />
+      </FeaturesProvider>,
+    );
+    await openExport();
+    expect(screen.queryByRole("menuitem", { name: /word/i })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Export to PDF" })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "File format" })).toBeNull();
+  });
+});

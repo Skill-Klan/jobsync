@@ -39,6 +39,7 @@ import {
 } from "./resume-container/ResumeDialogs";
 import { useResumeImport } from "./resume-container/useResumeImport";
 import { useResumePdfExport } from "./resume-container/useResumePdfExport";
+import { useResumeDocxExport } from "./resume-container/useResumeDocxExport";
 import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
 import {
   RESUME_FORM_PANEL_ID,
@@ -164,6 +165,7 @@ function ResumeContainer({
     handleAttachChoice,
     cancelAttach,
   } = useResumePdfExport(resume);
+  const { handleExportDocx } = useResumeDocxExport(resume);
 
   const { title, ContactInfo, ResumeSections } = resume ?? {};
   const summarySection = ResumeSections?.find(
@@ -479,6 +481,7 @@ function ResumeContainer({
         onOpenChange={setShowExportDialog}
         resume={resume}
         onExport={handleExportPdf}
+        onExportDocx={resumeTemplates ? handleExportDocx : undefined}
         look={resumeTemplates ? look : undefined}
       />
 

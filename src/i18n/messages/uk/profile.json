@@ -7,6 +7,7 @@
     "goBack": "Назад",
     "setAsDefault": "Зробити основним",
     "exportToPdf": "Експорт у PDF",
+    "exportToPdfOrWord": "Експорт у PDF або Word",
     "toggleMenu": "Відкрити меню"
   },
   "badges": {
@@ -116,6 +117,13 @@
     },
     "decrease": "{label}: зменшити",
     "increase": "{label}: збільшити"
+  },
+  "docxExport": {
+    "format": "Формат файлу",
+    "title": "Експорт у Word",
+    "hint": "Перегляд показує PDF. У Word — той самий шаблон в одну колонку, текст можна правити.",
+    "exported": "Word-файл експортовано",
+    "generateFailed": "Не вдалося створити Word-файл. Спробуйте ще раз."
   },
   "pdfPreview": {
     "heading": "Попередній перегляд",
