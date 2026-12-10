@@ -6,6 +6,7 @@
     "aiProvider": "AI Provider",
     "aiUsage": "AI Usage",
     "apiKeys": "API Keys",
+    "claude": "Claude",
     "appearance": "Appearance",
     "data": "Data",
     "features": "Features"
@@ -321,6 +322,11 @@
         "summary": "AI chat, job match, resume review, letter generation.",
         "description": "Everything that uses an AI model: the AI chat, job match, resume review and structuring, cover letter generation, and the AI provider, AI usage and API keys sections of Settings. When off, saved matches and reviews are kept — they are just not shown, and calls to a model are refused."
       },
+      "claude": {
+        "label": "Claude",
+        "summary": "Students connect their own Claude to Job and work with their jobs through it.",
+        "description": "A student adds SkillKlan Job to their own Claude as a connector and asks Claude to add a job, find it, change its status or add a note. The student pays with their own Claude plan; Job pays nothing for AI. Settings get a «Claude» section with the address and connections. Claude can delete nothing. Off: no section, and Claude is refused; connections are kept and work again once it is on."
+      },
       "coverLetters": {
         "label": "Cover letters",
         "summary": "Cover letters in the profile and on a job.",
@@ -348,5 +354,39 @@
     },
     "enabledCount": "{on} of {total} on",
     "details": "Details"
+  },
+  "claude": {
+    "title": "Work with Job through your own Claude",
+    "description": "Connect SkillKlan Job to your Claude and ask it to add a job, find one or change its status. You only pay for your own Claude plan; the free plan allows one custom connector.",
+    "howTitle": "How to connect",
+    "step1": "On a computer, in Claude (claude.ai or the app) open Settings → Connectors → «Add custom connector».",
+    "step2": "Name it «SkillKlan Job» and paste the address below into the address field. Save.",
+    "step3": "Click «Connect» next to SkillKlan Job, then «Allow» on the Job page that opens.",
+    "address": "Connector address",
+    "copy": "Copy",
+    "copied": "Address copied",
+    "canTitle": "What Claude can do",
+    "canList": "See your jobs and read them in full",
+    "canAdd": "Add jobs",
+    "canStatus": "Change a job’s status",
+    "canNote": "Add notes to a job",
+    "cannotDelete": "It can’t delete anything",
+    "connectionsTitle": "Connections",
+    "none": "Not connected yet. Once you allow access in Claude, the connection shows up here.",
+    "connectedAt": "connected {date}",
+    "lastUsedAt": "last used {date}",
+    "neverUsed": "not used yet",
+    "disconnect": "Disconnect",
+    "disconnected": "Claude disconnected",
+    "disconnectFailed": "Couldn’t disconnect. Try again.",
+    "loadFailed": "Couldn’t load your connections.",
+    "step4": "Done: write in a chat with Claude, for example, «Add this job to my Job» or «Which of my jobs are applied?». Once connected, it works in the Claude phone app too.",
+    "copiedShort": "Copied",
+    "noAddress": "The address is unavailable right now. Try later or write to your curator.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "confirmTitle": "Disconnect Claude?",
+    "confirmBody": "Claude will no longer have access to your Job. You can connect again any time.",
+    "cancel": "Cancel"
   }
 }

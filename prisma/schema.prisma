@@ -49,6 +49,7 @@ model User {
   aiCalls        AiCall[]
   ChatConversation ChatConversation?
   RecordingTranscript RecordingTranscript[]
+  ClaudeGrant    ClaudeGrant[]
   defaultResumeId String?
   defaultResume   Resume?          @relation("UserDefaultResume", fields: [defaultResumeId], references: [id], onDelete: SetNull)
 }
@@ -1014,4 +1015,57 @@ model SharedDocumentComment {
 
   @@index([documentId, createdAt])
   @@index([threadId])
+}
+
+// The student's own Claude, connected to SkillKlan Job over MCP (owner
+// 2026-12-10, D188, D189). Claude registers itself (OAuth dynamic client
+// registration), the student allows it on Job's own page, and Claude then calls
+// /api/mcp with a token. Only Claude's callback addresses are accepted
+// (src/skillklan/claude/oauth.ts).
+model ClaudeClient {
+  // The client_id Claude was given at registration.
+  id           String        @id
+  name         String
+  // JSON array of the callback addresses it registered.
+  redirectUris String
+  createdAt    DateTime      @default(now())
+  grants       ClaudeGrant[]
+}
+
+// One connection: a student allowed one Claude client. «Відʼєднати» in
+// Settings → Claude deletes it, and its codes and tokens with it.
+model ClaudeGrant {
+  id         String        @id @default(uuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String
+  client     ClaudeClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  // What the student allowed, space-separated. "jobs" in M1; a later stage
+  // that adds resumes asks again rather than widening old connections.
+  scope      String        @default("jobs")
+  createdAt  DateTime      @default(now())
+  lastUsedAt DateTime?
+  tokens     ClaudeToken[]
+
+  @@unique([userId, clientId])
+}
+
+// Authorization codes, access and refresh tokens of a connection. Only a hash
+// is stored: the database never holds a token that works.
+model ClaudeToken {
+  id            String      @id @default(uuid())
+  grantId       String
+  grant         ClaudeGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  // "code" | "access" | "refresh"
+  kind          String
+  hash          String      @unique
+  // For a code: the PKCE challenge (S256) and the callback it was issued for.
+  codeChallenge String?
+  redirectUri   String?
+  expiresAt     DateTime
+  // A code or refresh token is spent once; set when it is.
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([grantId])
 }

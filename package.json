@@ -26,6 +26,7 @@
     "@ai-sdk/openai": "^3.0.99",
     "@ai-sdk/react": "^3.0.242",
     "@hookform/resolvers": "^5.2.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nivo/bar": "^0.99.0",
     "@nivo/calendar": "^0.99.0",
     "@nivo/core": "^0.99.0",
