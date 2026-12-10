@@ -7,8 +7,12 @@
 -- 2026-11-16 migration every issued copy is exactly the current template of its
 -- track, so a topic is found by its track, its module's title and its own title.
 -- Only the new column changes: ids, ticks, notes and documents stay as they are.
--- The last step is the guard: it fails (and changes nothing) if a topic of these
--- tracks is left without a key.
+-- The guard fails (and changes nothing) if a topic of these four tracks is left
+-- without a key. A plan of any other track keeps NULL keys: it has no template, so it
+-- has no bank, no test and no lock (D200).
+-- The rows of _topic_key are also the register of issued keys: a key here is never
+-- removed from its track's template or given to another topic (planTemplate.spec.ts).
+-- A topic's key is unique in its plan: a topic test finds its topic by (plan, key).
 
 BEGIN;
 
@@ -22,23 +26,23 @@ CREATE TEMP TABLE _topic_key (
 INSERT INTO _topic_key VALUES
 ('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 1: SDLC, STLC, Agile, Scrum', 'sdlc-stlc-agile'),
 ('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 2: Тест-кейси, баг-репорти, чеклісти', 'test-cases-bugs-checklists'),
-('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 3: Вступ до Java для тестувальників (базовий синтаксис)', 'lang-syntax'),
-('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 4: Java для простих автоматизаційних сценаріїв', 'lang-scripting'),
+('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 3: Вступ до Java для тестувальників (базовий синтаксис)', 'java-syntax'),
+('java', 'Модуль 1. Основи тестування + Java Basics (2-3 тижні)', 'Тема 4: Java для простих автоматизаційних сценаріїв', 'java-scripting'),
 ('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 1: Техніки тест-дизайну', 'test-design-techniques'),
 ('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 2: Поглиблена робота з тест-кейсами та тестовою документацією', 'test-documentation'),
-('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 3: Java — класи та ООП', 'lang-oop'),
-('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 4: Java — колекції, винятки, lambda та Stream', 'lang-collections'),
+('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 3: Java — класи та ООП', 'java-oop'),
+('java', 'Модуль 2: Тест-дизайн та Java для QA (2 тижні)', 'Тема 4: Java — колекції, винятки, lambda та Stream', 'java-collections'),
 ('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 1: Web-основи (мануально)', 'web-basics'),
-('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 2: Selenium WebDriver, локатори та очікування', 'ui-driver-locators'),
-('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 3: TestNG framework', 'test-framework'),
-('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 4: Page Object Model та патерни', 'page-object-model'),
-('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 5: Selenide та стабільність тестів (Optional)', 'ui-stability'),
-('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'ui-mini-project'),
+('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 2: Selenium WebDriver, локатори та очікування', 'java-ui-driver-locators'),
+('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 3: TestNG framework', 'java-test-framework'),
+('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 4: Page Object Model та патерни', 'java-page-object-model'),
+('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 5: Selenide та стабільність тестів (Optional)', 'java-ui-stability'),
+('java', 'Модуль 3: Web-основи + UI Automation — Selenium + TestNG (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'java-ui-mini-project'),
 ('java', 'Модуль 4: API Testing — Postman + RestAssured (2 тижні)', 'Тема 1: Введення в API', 'api-intro'),
 ('java', 'Модуль 4: API Testing — Postman + RestAssured (2 тижні)', 'Тема 2: Ручне тестування API (Postman)', 'api-postman'),
-('java', 'Модуль 4: API Testing — Postman + RestAssured (2 тижні)', 'Тема 3: Автоматизація API-тестів (RestAssured)', 'api-automation'),
+('java', 'Модуль 4: API Testing — Postman + RestAssured (2 тижні)', 'Тема 3: Автоматизація API-тестів (RestAssured)', 'java-api-automation'),
 ('java', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 1: GitHub Actions', 'ci-github-actions'),
-('java', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (Allure Reports)', 'test-reporting'),
+('java', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (Allure Reports)', 'java-test-reporting'),
 ('java', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 3: Git поглиблено (Optional)', 'git-advanced'),
 ('java', 'Модуль 6: Основи баз даних', 'Тема 0: Базові знання про БД', 'db-basics'),
 ('java', 'Модуль 6: Основи баз даних', 'Тема 1: SQL-запити (SELECT, INSERT)', 'sql-select-insert'),
@@ -47,7 +51,7 @@ INSERT INTO _topic_key VALUES
 ('java', 'Модуль 6: Основи баз даних', 'Тема 4: Агрегація та групування', 'sql-aggregation'),
 ('java', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 0: Базові знання про мобільне тестування', 'mobile-basics'),
 ('java', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 1: Інструменти та середовища тестування', 'mobile-tools'),
-('java', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'mobile-automation'),
+('java', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'java-mobile-automation'),
 ('java', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 3: Charles — перехоплення HTTP/HTTPS трафіку', 'charles-proxy'),
 ('java', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 1: Що таке AI і LLM (базові поняття)', 'ai-llm-basics'),
 ('java', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 2: Як спілкуватись з AI (промпти)', 'ai-prompting'),
@@ -61,25 +65,25 @@ INSERT INTO _topic_key VALUES
 ('java', 'Модуль 9: Підготовка резюме, легенди та тестові співбесіди', 'Тема 4: Профіль в LinkedIn та Djinni', 'career-linkedin-djinni'),
 ('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 1: SDLC, STLC, Agile, Scrum', 'sdlc-stlc-agile'),
 ('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 2: Тест-кейси, баг-репорти, чеклісти', 'test-cases-bugs-checklists'),
-('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 3: Вступ до JavaScript для тестувальників (базовий синтаксис)', 'lang-syntax'),
-('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 4: JavaScript для простих автоматизаційних сценаріїв', 'lang-scripting'),
+('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 3: Вступ до JavaScript для тестувальників (базовий синтаксис)', 'javascript-syntax'),
+('javascript', 'Модуль 1. Основи тестування + JavaScript Basics (2-3 тижні)', 'Тема 4: JavaScript для простих автоматизаційних сценаріїв', 'javascript-scripting'),
 ('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 1: Техніки тест-дизайну', 'test-design-techniques'),
 ('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 2: Поглиблена робота з тест-кейсами та тестовою документацією', 'test-documentation'),
-('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 3: JavaScript — класи та ООП', 'lang-oop'),
-('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 4: JavaScript — колекції, помилки та async/await', 'lang-collections'),
+('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 3: JavaScript — класи та ООП', 'javascript-oop'),
+('javascript', 'Модуль 2: Тест-дизайн та JavaScript для QA (2 тижні)', 'Тема 4: JavaScript — колекції, помилки та async/await', 'javascript-collections'),
 ('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 1: Web-основи (мануально)', 'web-basics'),
-('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 2: Playwright — запуск, локатори та автоочікування', 'ui-driver-locators'),
-('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 3: Playwright Test — тест-раннер і перевірки', 'test-framework'),
-('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 4: Page Object Model та патерни', 'page-object-model'),
-('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 5: Стабільність тестів і Trace Viewer (Optional)', 'ui-stability'),
-('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'ui-mini-project'),
+('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 2: Playwright — запуск, локатори та автоочікування', 'javascript-ui-driver-locators'),
+('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 3: Playwright Test — тест-раннер і перевірки', 'javascript-test-framework'),
+('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 4: Page Object Model та патерни', 'javascript-page-object-model'),
+('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 5: Стабільність тестів і Trace Viewer (Optional)', 'javascript-ui-stability'),
+('javascript', 'Модуль 3: Web-основи + UI Automation — Playwright (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'javascript-ui-mini-project'),
 ('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 1: Введення в API', 'api-intro'),
 ('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 2: Ручне тестування API (Postman)', 'api-postman'),
-('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 3: Автоматизація API-тестів (Playwright API)', 'api-automation'),
+('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 3: Автоматизація API-тестів (Playwright API)', 'javascript-api-automation'),
 ('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 4: Мокування API (WireMock) (Optional)', 'api-mocking'),
 ('javascript', 'Модуль 4: API Testing — Postman + Playwright API (2 тижні)', 'Тема 5: Брокери повідомлень і Kafka (основи) (Optional)', 'message-brokers-kafka'),
 ('javascript', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 1: GitHub Actions', 'ci-github-actions'),
-('javascript', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (HTML-звіт Playwright і Allure)', 'test-reporting'),
+('javascript', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (HTML-звіт Playwright і Allure)', 'javascript-test-reporting'),
 ('javascript', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 3: Git поглиблено (Optional)', 'git-advanced'),
 ('javascript', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 4: Docker: основи (Optional)', 'docker-basics'),
 ('javascript', 'Модуль 6: Основи баз даних', 'Тема 0: Базові знання про БД', 'db-basics'),
@@ -89,7 +93,7 @@ INSERT INTO _topic_key VALUES
 ('javascript', 'Модуль 6: Основи баз даних', 'Тема 4: Агрегація та групування', 'sql-aggregation'),
 ('javascript', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 0: Базові знання про мобільне тестування', 'mobile-basics'),
 ('javascript', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 1: Інструменти та середовища тестування', 'mobile-tools'),
-('javascript', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'mobile-automation'),
+('javascript', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'javascript-mobile-automation'),
 ('javascript', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 3: Charles — перехоплення HTTP/HTTPS трафіку', 'charles-proxy'),
 ('javascript', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 1: Що таке AI і LLM (базові поняття)', 'ai-llm-basics'),
 ('javascript', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 2: Як спілкуватись з AI (промпти)', 'ai-prompting'),
@@ -103,25 +107,25 @@ INSERT INTO _topic_key VALUES
 ('javascript', 'Модуль 9: Підготовка резюме, легенди та тестові співбесіди', 'Тема 4: Профіль в LinkedIn та Djinni', 'career-linkedin-djinni'),
 ('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 1: SDLC, STLC, Agile, Scrum', 'sdlc-stlc-agile'),
 ('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 2: Тест-кейси, баг-репорти, чеклісти', 'test-cases-bugs-checklists'),
-('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 3: Вступ до Python для тестувальників (базовий синтаксис)', 'lang-syntax'),
-('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 4: Python для простих автоматизаційних сценаріїв', 'lang-scripting'),
+('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 3: Вступ до Python для тестувальників (базовий синтаксис)', 'python-syntax'),
+('python', 'Модуль 1. Основи тестування + Python Basics (2-3 тижні)', 'Тема 4: Python для простих автоматизаційних сценаріїв', 'python-scripting'),
 ('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 1: Техніки тест-дизайну', 'test-design-techniques'),
 ('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 2: Поглиблена робота з тест-кейсами та тестовою документацією', 'test-documentation'),
-('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 3: Python — класи та ООП', 'lang-oop'),
-('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 4: Python — колекції, винятки та comprehensions', 'lang-collections'),
+('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 3: Python — класи та ООП', 'python-oop'),
+('python', 'Модуль 2: Тест-дизайн та Python для QA (2 тижні)', 'Тема 4: Python — колекції, винятки та comprehensions', 'python-collections'),
 ('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 1: Web-основи (мануально)', 'web-basics'),
-('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 2: Selenium WebDriver, локатори та очікування', 'ui-driver-locators'),
-('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 3: PyTest framework', 'test-framework'),
-('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 4: Page Object Model та патерни', 'page-object-model'),
-('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 5: Selene та стабільність тестів (Optional)', 'ui-stability'),
-('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'ui-mini-project'),
+('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 2: Selenium WebDriver, локатори та очікування', 'python-ui-driver-locators'),
+('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 3: PyTest framework', 'python-test-framework'),
+('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 4: Page Object Model та патерни', 'python-page-object-model'),
+('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 5: Selene та стабільність тестів (Optional)', 'python-ui-stability'),
+('python', 'Модуль 3: Web-основи + UI Automation — Selenium + PyTest (2 тижні)', 'Тема 6: Власні автотести (міні-проєкт) (Optional)', 'python-ui-mini-project'),
 ('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 1: Введення в API', 'api-intro'),
 ('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 2: Ручне тестування API (Postman)', 'api-postman'),
-('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 3: Автоматизація API-тестів (requests + PyTest)', 'api-automation'),
+('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 3: Автоматизація API-тестів (requests + PyTest)', 'python-api-automation'),
 ('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 4: Мокування API (WireMock) (Optional)', 'api-mocking'),
 ('python', 'Модуль 4: API Testing — Postman + requests (2 тижні)', 'Тема 5: Брокери повідомлень і Kafka (основи) (Optional)', 'message-brokers-kafka'),
 ('python', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 1: GitHub Actions', 'ci-github-actions'),
-('python', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (Allure Reports)', 'test-reporting'),
+('python', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 2: Репортинг (Allure Reports)', 'python-test-reporting'),
 ('python', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 3: Git поглиблено (Optional)', 'git-advanced'),
 ('python', 'Модуль 5: CI/CD — GitHub Actions та репортинг (1 тиждень)', 'Тема 4: Docker: основи (Optional)', 'docker-basics'),
 ('python', 'Модуль 6: Основи баз даних', 'Тема 0: Базові знання про БД', 'db-basics'),
@@ -131,7 +135,7 @@ INSERT INTO _topic_key VALUES
 ('python', 'Модуль 6: Основи баз даних', 'Тема 4: Агрегація та групування', 'sql-aggregation'),
 ('python', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 0: Базові знання про мобільне тестування', 'mobile-basics'),
 ('python', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 1: Інструменти та середовища тестування', 'mobile-tools'),
-('python', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'mobile-automation'),
+('python', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 2: Автоматизація мобільного тестування', 'python-mobile-automation'),
 ('python', 'Модуль 7: Мобільне тестування + Charles (1 тиждень)', 'Тема 3: Charles — перехоплення HTTP/HTTPS трафіку', 'charles-proxy'),
 ('python', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 1: Що таке AI і LLM (базові поняття)', 'ai-llm-basics'),
 ('python', 'Модуль 8: AI для QA — від основ до агентів (Optional)', 'Тема 2: Як спілкуватись з AI (промпти)', 'ai-prompting'),
@@ -187,6 +191,9 @@ INSERT INTO _topic_key_guard
 SELECT 'a topic of a known track has no key', count(*)
 FROM "PlanItem" i JOIN "Plan" p ON p.id = i."planId"
 WHERE i.kind = 'topic' AND i."templateKey" IS NULL AND p.track IN ('java', 'javascript', 'python', 'manual');
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PlanItem_planId_templateKey_key" ON "PlanItem"("planId", "templateKey");
 
 DROP TABLE _topic_key_guard;
 DROP TABLE _topic_key;

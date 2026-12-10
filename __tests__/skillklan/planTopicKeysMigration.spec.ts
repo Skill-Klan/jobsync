@@ -7,6 +7,7 @@
 //   · a plan of another track (not one of the four templates) is left as it is;
 //   · a topic of the four tracks that matches no template topic stops the migration,
 //     and it changes nothing (no half-keyed plans);
+//   · a key is unique in its plan (a topic test finds its topic by plan + key);
 //   · no drift between the migrations and schema.prisma.
 // Real migration history, real Prisma CLI, plans stored the way assignPlan stored them.
 import fs from "fs";
@@ -130,6 +131,14 @@ describe("plan topic keys migration", () => {
       expect(await db.planItem.count({ where: { kind: { not: "topic" }, templateKey: { not: null } } })).toBe(0);
       expect((await db.planItem.findUniqueOrThrow({ where: { id: "t-go" } })).templateKey).toBeNull();
       expect(await db.plan.count()).toBe(5);
+      // a topic test finds its topic by (plan, key): one topic per key in a plan
+      const topic = await db.planItem.findFirstOrThrow({ where: { planId: "p-manual", templateKey: "sdlc-stlc-agile" } });
+      await expect(
+        db.planItem.create({ data: { planId: "p-manual", parentId: topic.parentId, kind: "topic", title: "Дубль", position: 99, templateKey: "sdlc-stlc-agile" } }),
+      ).rejects.toThrow(/Unique constraint/);
+      // the paired case: the same key in another plan and keyless rows in the same plan are fine
+      await db.planItem.create({ data: { planId: "p-other", parentId: "m-go", kind: "topic", title: "Ще", position: 1, templateKey: "sdlc-stlc-agile" } });
+      await db.planItem.create({ data: { planId: "p-manual", parentId: topic.id, kind: "item", title: "Без ключа", position: 99 } });
     });
   }, 180_000);
 

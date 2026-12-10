@@ -47,6 +47,14 @@ function outlineOfCopy(rows: Row[], parentId: string | null = null, depth = 0): 
     .flatMap((r) => [`${depth}|${r.kind}|${r.title}`, ...outlineOfCopy(rows, r.id, depth + 1)]);
 }
 
+// «module / topic → key» in reading order, from the template and from a copy.
+const topicKeysOfTemplate = (modules: PlanNode[]) =>
+  modules.flatMap((m) => m.children!.map((t) => `${m.title} / ${t.title} → ${t.key}`));
+function topicKeysOfCopy(rows: (Row & { templateKey: string | null })[]): string[] {
+  const sorted = (parentId: string | null) => rows.filter((r) => r.parentId === parentId).sort((x, y) => x.position - y.position);
+  return sorted(null).flatMap((m) => sorted(m.id).filter((t) => t.kind === "topic").map((t) => `${m.title} / ${t.title} → ${t.templateKey}`));
+}
+
 describe("assignPlan", () => {
   const java = getPlanTemplate("java")!;
 
@@ -72,10 +80,7 @@ describe("assignPlan", () => {
     const links = (n: PlanNode[]): number => n.reduce((s, x) => s + (x.materialUrl ? 1 : 0) + links(x.children ?? []), 0);
     expect(rows.filter((r) => r.materialUrl).length).toBe(links(java.children));
     // D192: every topic of the copy keeps the template's key; nothing else has one
-    const keyOf = new Map<string, string>(java.children.flatMap((m) => m.children!.map((t) => [t.title, t.key!] as [string, string])));
-    const topics = rows.filter((r) => r.kind === "topic");
-    expect(topics).toHaveLength(39);
-    for (const t of topics) expect(t.templateKey).toBe(keyOf.get(t.title));
+    expect(topicKeysOfCopy(rows)).toEqual(topicKeysOfTemplate(java.children));
     expect(rows.filter((r) => r.kind !== "topic" && r.templateKey !== null)).toEqual([]);
   }, 60_000);
 
@@ -86,6 +91,7 @@ describe("assignPlan", () => {
     if (!result.ok) return;
     const rows = await db.planItem.findMany({ where: { planId: result.planId } });
     expect(outlineOfCopy(rows)).toEqual(outline(template.children));
+    expect(topicKeysOfCopy(rows)).toEqual(topicKeysOfTemplate(template.children));
     expect((await db.plan.findUniqueOrThrow({ where: { id: result.planId } })).title).toBe(template.title);
     // «Java» and «JavaScript» are different plans of one student
     expect(await db.plan.count({ where: { userId: "b", track } })).toBe(1);

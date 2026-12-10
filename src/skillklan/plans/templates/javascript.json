@@ -214,7 +214,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-syntax",
+          "key": "javascript-syntax",
           "title": "Тема 3: Вступ до JavaScript для тестувальників (базовий синтаксис)",
           "children": [
             {
@@ -325,7 +325,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-scripting",
+          "key": "javascript-scripting",
           "title": "Тема 4: JavaScript для простих автоматизаційних сценаріїв",
           "children": [
             {
@@ -560,7 +560,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-oop",
+          "key": "javascript-oop",
           "title": "Тема 3: JavaScript — класи та ООП",
           "children": [
             {
@@ -617,7 +617,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-collections",
+          "key": "javascript-collections",
           "title": "Тема 4: JavaScript — колекції, помилки та async/await",
           "children": [
             {
@@ -781,7 +781,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-driver-locators",
+          "key": "javascript-ui-driver-locators",
           "title": "Тема 2: Playwright — запуск, локатори та автоочікування",
           "children": [
             {
@@ -866,7 +866,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-framework",
+          "key": "javascript-test-framework",
           "title": "Тема 3: Playwright Test — тест-раннер і перевірки",
           "children": [
             {
@@ -911,7 +911,7 @@
         },
         {
           "kind": "topic",
-          "key": "page-object-model",
+          "key": "javascript-page-object-model",
           "title": "Тема 4: Page Object Model та патерни",
           "children": [
             {
@@ -972,7 +972,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-stability",
+          "key": "javascript-ui-stability",
           "title": "Тема 5: Стабільність тестів і Trace Viewer (Optional)",
           "children": [
             {
@@ -1025,7 +1025,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-mini-project",
+          "key": "javascript-ui-mini-project",
           "title": "Тема 6: Власні автотести (міні-проєкт) (Optional)",
           "children": [
             {
@@ -1164,7 +1164,7 @@
         },
         {
           "kind": "topic",
-          "key": "api-automation",
+          "key": "javascript-api-automation",
           "title": "Тема 3: Автоматизація API-тестів (Playwright API)",
           "children": [
             {
@@ -1330,7 +1330,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-reporting",
+          "key": "javascript-test-reporting",
           "title": "Тема 2: Репортинг (HTML-звіт Playwright і Allure)",
           "children": [
             {
@@ -1732,7 +1732,7 @@
         },
         {
           "kind": "topic",
-          "key": "mobile-automation",
+          "key": "javascript-mobile-automation",
           "title": "Тема 2: Автоматизація мобільного тестування",
           "children": [
             {

@@ -880,6 +880,7 @@ model PlanItem {
   document    SharedDocument?
   submissions PlanItemSubmission[]
 
+  @@unique([planId, templateKey])
   @@index([planId, parentId, position])
 }
 

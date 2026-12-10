@@ -196,7 +196,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-syntax",
+          "key": "java-syntax",
           "title": "Тема 3: Вступ до Java для тестувальників (базовий синтаксис)",
           "children": [
             {
@@ -304,7 +304,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-scripting",
+          "key": "java-scripting",
           "title": "Тема 4: Java для простих автоматизаційних сценаріїв",
           "children": [
             {
@@ -540,7 +540,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-oop",
+          "key": "java-oop",
           "title": "Тема 3: Java — класи та ООП",
           "children": [
             {
@@ -594,7 +594,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-collections",
+          "key": "java-collections",
           "title": "Тема 4: Java — колекції, винятки, lambda та Stream",
           "children": [
             {
@@ -747,7 +747,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-driver-locators",
+          "key": "java-ui-driver-locators",
           "title": "Тема 2: Selenium WebDriver, локатори та очікування",
           "children": [
             {
@@ -827,7 +827,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-framework",
+          "key": "java-test-framework",
           "title": "Тема 3: TestNG framework",
           "children": [
             {
@@ -873,7 +873,7 @@
         },
         {
           "kind": "topic",
-          "key": "page-object-model",
+          "key": "java-page-object-model",
           "title": "Тема 4: Page Object Model та патерни",
           "children": [
             {
@@ -935,7 +935,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-stability",
+          "key": "java-ui-stability",
           "title": "Тема 5: Selenide та стабільність тестів (Optional)",
           "children": [
             {
@@ -988,7 +988,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-mini-project",
+          "key": "java-ui-mini-project",
           "title": "Тема 6: Власні автотести (міні-проєкт) (Optional)",
           "children": [
             {
@@ -1127,7 +1127,7 @@
         },
         {
           "kind": "topic",
-          "key": "api-automation",
+          "key": "java-api-automation",
           "title": "Тема 3: Автоматизація API-тестів (RestAssured)",
           "children": [
             {
@@ -1224,7 +1224,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-reporting",
+          "key": "java-test-reporting",
           "title": "Тема 2: Репортинг (Allure Reports)",
           "children": [
             {
@@ -1588,7 +1588,7 @@
         },
         {
           "kind": "topic",
-          "key": "mobile-automation",
+          "key": "java-mobile-automation",
           "title": "Тема 2: Автоматизація мобільного тестування",
           "children": [
             {

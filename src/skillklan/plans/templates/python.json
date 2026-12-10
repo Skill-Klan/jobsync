@@ -214,7 +214,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-syntax",
+          "key": "python-syntax",
           "title": "Тема 3: Вступ до Python для тестувальників (базовий синтаксис)",
           "children": [
             {
@@ -321,7 +321,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-scripting",
+          "key": "python-scripting",
           "title": "Тема 4: Python для простих автоматизаційних сценаріїв",
           "children": [
             {
@@ -578,7 +578,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-oop",
+          "key": "python-oop",
           "title": "Тема 3: Python — класи та ООП",
           "children": [
             {
@@ -635,7 +635,7 @@
         },
         {
           "kind": "topic",
-          "key": "lang-collections",
+          "key": "python-collections",
           "title": "Тема 4: Python — колекції, винятки та comprehensions",
           "children": [
             {
@@ -781,7 +781,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-driver-locators",
+          "key": "python-ui-driver-locators",
           "title": "Тема 2: Selenium WebDriver, локатори та очікування",
           "children": [
             {
@@ -860,7 +860,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-framework",
+          "key": "python-test-framework",
           "title": "Тема 3: PyTest framework",
           "children": [
             {
@@ -905,7 +905,7 @@
         },
         {
           "kind": "topic",
-          "key": "page-object-model",
+          "key": "python-page-object-model",
           "title": "Тема 4: Page Object Model та патерни",
           "children": [
             {
@@ -966,7 +966,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-stability",
+          "key": "python-ui-stability",
           "title": "Тема 5: Selene та стабільність тестів (Optional)",
           "children": [
             {
@@ -1019,7 +1019,7 @@
         },
         {
           "kind": "topic",
-          "key": "ui-mini-project",
+          "key": "python-ui-mini-project",
           "title": "Тема 6: Власні автотести (міні-проєкт) (Optional)",
           "children": [
             {
@@ -1158,7 +1158,7 @@
         },
         {
           "kind": "topic",
-          "key": "api-automation",
+          "key": "python-api-automation",
           "title": "Тема 3: Автоматизація API-тестів (requests + PyTest)",
           "children": [
             {
@@ -1324,7 +1324,7 @@
         },
         {
           "kind": "topic",
-          "key": "test-reporting",
+          "key": "python-test-reporting",
           "title": "Тема 2: Репортинг (Allure Reports)",
           "children": [
             {
@@ -1722,7 +1722,7 @@
         },
         {
           "kind": "topic",
-          "key": "mobile-automation",
+          "key": "python-mobile-automation",
           "title": "Тема 2: Автоматизація мобільного тестування",
           "children": [
             {

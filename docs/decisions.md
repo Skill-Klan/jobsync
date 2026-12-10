@@ -141,7 +141,8 @@ Only decisions that matter for code are listed.
 
 | # | Decision |
 |---|---|
-| D190 | **A topic counts as passed by its ticks or its accepted homework**; a topic with no ticks is not asked. |
+| D190 | **A topic counts as passed by its ticks or its accepted homework**; a topic with no ticks is not asked. Made exact by D193. |
+| D191 | ~~The exam is assigned on the plan's monthly anniversary~~ → replaced by D192. |
 | D192 | **A mandatory test after every closed topic; the student does not move on until it is passed** (replaces the monthly exam, D191). |
 | D193 | A topic is closed when all its points are ticked **or** its homework is accepted — then its test appears. |
 | D194 | Until the test is passed, the next topics refuse ticks and «Здати завдання»; they stay visible. |

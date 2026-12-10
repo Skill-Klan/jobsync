@@ -9,6 +9,8 @@
 //   · a topic with no homework (the mentor's résumé work, optional topics) has none;
 //   · a template that breaks the shape is refused when the app starts, not when
 //     a student opens it.
+import fs from "fs";
+import path from "path";
 import { getPlanTemplate, PLAN_TRACKS, PlanNode, validatePlanTemplate } from "@/skillklan/plans/template";
 
 function walk(nodes: PlanNode[], visit: (n: PlanNode, depth: number) => void, depth = 1): void {
@@ -265,8 +267,13 @@ describe("looking a template up", () => {
 //   · only a topic has one;
 //   · a key once issued is never changed or reused — the bank and the students' test
 //     history point at it, so the list below is the contract, not a snapshot;
-//   · a topic of the same subject in several tracks may share a key (questions are
-//     limited to their tracks by the bank, not by the key).
+//   · a subject that does not depend on the language (SDLC, SQL, AI, the résumé) shares
+//     its key across tracks; a topic taught in the track's language or tool (OOP,
+//     Selenium / Playwright, TestNG / PyTest, Page Object, API automation, reporting,
+//     mobile automation) has a key of its track, «java-oop», so a Python student never
+//     gets a Java question by a shared key;
+//   · every key ever issued (the register in the 2026-12-10 migration) stays in its
+//     track's template.
 const topicKeys = (t: { children: PlanNode[] }) => t.children.flatMap((m) => m.children!.map((c) => c.key));
 
 describe("topic keys", () => {
@@ -296,8 +303,28 @@ describe("topic keys", () => {
     expect([tracks.java, tracks.javascript, tracks.python].map((t) => topicKeys(t).length)).toEqual([39, 42, 42]);
     for (const t of [tracks.java, tracks.javascript, tracks.python]) {
       expect(topicKeys(t).slice(0, 2)).toEqual(["sdlc-stlc-agile", "test-cases-bugs-checklists"]);
-      expect(topicKeys(t)).toContain("page-object-model");
     }
+  });
+
+  it("a topic in the track's language or tool has a key of its track; no such key is shared", () => {
+    const own = ["syntax", "scripting", "oop", "collections", "ui-driver-locators", "test-framework", "page-object-model",
+      "ui-stability", "ui-mini-project", "api-automation", "test-reporting", "mobile-automation"];
+    for (const name of ["java", "javascript", "python"] as const) {
+      expect(topicKeys(tracks[name]).filter((k) => k!.startsWith(`${name}-`)).sort()).toEqual(own.map((o) => `${name}-${o}`).sort());
+    }
+    // none of the language-free subjects carries a track: they are shared
+    expect(topicKeys(tracks.manual).filter((k) => /^(java|javascript|python|manual)-/.test(k!))).toEqual([]);
+    const shared = (a: string[], b: string[]) => a.filter((k) => b.includes(k));
+    const [j, js, py] = [tracks.java, tracks.javascript, tracks.python].map((t) => topicKeys(t) as string[]);
+    expect(shared(j, js).filter((k) => /^(java|javascript|python)-/.test(k))).toEqual([]);
+    expect(shared(js, py).filter((k) => /^(java|javascript|python)-/.test(k))).toEqual([]);
+  });
+
+  it("every key ever issued stays in its track's template (the register in the 2026-12-10 migration)", () => {
+    const sql = fs.readFileSync(path.resolve(__dirname, "../../prisma/migrations/20261210200000_plan_topic_keys/migration.sql"), "utf8");
+    const issued = [...sql.matchAll(/^\('(java|javascript|python|manual)', '(?:[^']|'')*', '(?:[^']|'')*', '([a-z0-9-]+)'\)[,;]$/gm)].map((m) => [m[1] as (typeof ALL_TRACKS)[number], m[2]] as const);
+    expect(issued).toHaveLength(29 + 39 + 42 + 42);
+    for (const [track, key] of issued) expect(topicKeys(tracks[track])).toContain(key);
   });
 
   const topic = (extra: Record<string, unknown>) => ({
