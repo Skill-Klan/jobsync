@@ -93,7 +93,7 @@ describe("ExportSettingsPanel — template catalog", () => {
   it("switches to the template picked", async () => {
     const { user, onChange } = renderPanel();
     await user.click(screen.getByRole("combobox", { name: "Template" }));
-    await user.click(screen.getByRole("option", { name: "Junior QA" }));
+    await user.click(screen.getByRole("option", { name: "QA Engineer" }));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ template: "junior-qa" }),
     );

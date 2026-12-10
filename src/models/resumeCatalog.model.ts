@@ -78,11 +78,12 @@ const C6 = ["profile", "experience", "projects", "education", "skills", "languag
 const C7 = ["experience", "projects", "education", "skills"] as const;
 const C9 = ["profile", "education", "experience", "volunteering", "skills"] as const;
 
-// Ordered by rank. Names follow the gallery the owner chose from.
+// Ordered by rank. Names follow the gallery the owner chose from, without its
+// grade words (D178): the ids keep them, since people's saved settings hold them.
 export const RESUME_CATALOG = [
   { id: "harvard", rank: 1, name: { en: "Harvard", uk: "Гарвард" }, family: "serif", fs: 15.5, m: 62, header: "center", heading: "center-short", order: C1 },
-  { id: "junior-qa", rank: 2, name: { en: "Junior QA", uk: "Junior QA" }, family: "sans", fs: 13.5, m: 44, header: "left", heading: "caps-rule", order: C3 },
-  { id: "junior-ba", rank: 3, name: { en: "Junior BA", uk: "Junior BA" }, family: "sans", fs: 13.5, m: 52, header: "left", heading: "side-rule", order: C3 },
+  { id: "junior-qa", rank: 2, name: { en: "QA Engineer", uk: "QA-інженер" }, family: "sans", fs: 13.5, m: 44, header: "left", heading: "caps-rule", order: C3 },
+  { id: "junior-ba", rank: 3, name: { en: "Business Analyst", uk: "Бізнес-аналітик" }, family: "sans", fs: 13.5, m: 52, header: "left", heading: "side-rule", order: C3 },
   { id: "career-change", rank: 4, name: { en: "Career change", uk: "Перехід" }, family: "sans", fs: 13.5, m: 52, header: "left", heading: "caps-rule", order: C5 },
   { id: "qualifications", rank: 5, name: { en: "Qualifications", uk: "Кваліфікація" }, family: "sans", fs: 13.5, m: 52, header: "center", heading: "caps-rule", order: ["quals", "experience", "projects", "education"] },
   { id: "classic", rank: 6, name: { en: "Classic", uk: "Класика" }, family: "serif", fs: 14, m: 54, header: "center", heading: "caps-rule", order: C1 },
@@ -105,8 +106,8 @@ export const RESUME_CATALOG = [
   { id: "airy", rank: 23, name: { en: "Airy", uk: "Повітря" }, family: "sans", fs: 13.5, m: 72, header: "left", heading: "caps-grey", order: C7, gap: 1.5 },
   { id: "top-line", rank: 24, name: { en: "Top line", uk: "Верхня лінія" }, family: "sans", fs: 13.5, m: 54, header: "left", heading: "caps", order: C7, topBand: true },
   { id: "first-role", rank: 25, name: { en: "First role", uk: "Перша роль" }, family: "sans", fs: 14, m: 58, header: "left-small", heading: "bold", order: ["summary", "education", "projects", "volunteering", "experience", "skills"] },
-  { id: "junior-dou", rank: 26, name: { en: "Junior DOU", uk: "Junior DOU" }, family: "sans", fs: 14.5, m: 56, header: "center", heading: "bold", order: ["skills", "experience", "education", "courses", "languages"] },
-  { id: "junior-pm", rank: 27, name: { en: "Junior PM", uk: "Junior PM" }, family: "serif", fs: 13.5, m: 46, header: "center", heading: "thick", order: C3 },
+  { id: "junior-dou", rank: 26, name: { en: "DOU", uk: "DOU" }, family: "sans", fs: 14.5, m: 56, header: "center", heading: "bold", order: ["skills", "experience", "education", "courses", "languages"] },
+  { id: "junior-pm", rank: 27, name: { en: "Project Manager", uk: "Проєктний менеджер" }, family: "serif", fs: 13.5, m: 46, header: "center", heading: "thick", order: C3 },
   { id: "portfolio", rank: 28, name: { en: "Portfolio", uk: "Портфоліо" }, family: "sans", fs: 14, m: 56, header: "left", heading: "bold", order: C4 },
   { id: "pet-projects", rank: 29, name: { en: "Pet projects", uk: "Пет-проєкти" }, family: "sans", fs: 14, m: 56, header: "left", heading: "underline", order: ["summary", "experience", "skills", "projects", "education"] },
   { id: "comeback", rank: 30, name: { en: "Comeback", uk: "Повернення" }, family: "serif", fs: 14, m: 60, lh: 1.6, header: "left", heading: "bold", order: ["summary", "experience", "education", "skills"], bigSummary: true },

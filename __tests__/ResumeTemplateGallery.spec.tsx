@@ -76,7 +76,7 @@ describe("ResumeTemplateGallery", () => {
 
   it("draws whichever template is looked at, without choosing it", async () => {
     const { onChoose } = open();
-    await userEvent.click(within(list()).getByRole("option", { name: named("Junior QA") }));
+    await userEvent.click(within(list()).getByRole("option", { name: named("QA Engineer") }));
     await waitFor(() => expect(lastTemplate()).toBe("junior-qa"));
     expect(generate.mock.calls.at(-1)![0]).toBe(SAMPLE_RESUME);
     expect(generate.mock.calls.at(-1)![1]).toEqual(RESUME_TEMPLATE_DEFAULTS["junior-qa"]);

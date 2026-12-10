@@ -3,9 +3,10 @@ import { SectionType, type Resume } from "./profile.model";
 // The made-up resume the template gallery draws every template on (resume
 // builder R3), so a template can be seen before a single field is filled.
 // No real person: the e-mail and links are on the reserved example.com and
-// the phone is all zeros. English, as every resume is (D169). Every section a
-// student can fill in has something in it, so a template shows its whole
-// layout, and it fits one page in each, as a junior's resume should.
+// the phone is all zeros. Every section a student can fill in has something in
+// it, so a template shows its whole layout, and it fits one page in each. It
+// reads like the candidate SkillKlan students are — applying for middle roles —
+// and names no grade (D178).
 const d = (s: string) => new Date(s);
 const place = (label: string) => ({ id: label, label, value: label });
 const skill = (order: number, category: string, label: string) => ({
@@ -23,7 +24,7 @@ export const SAMPLE_RESUME: Resume = {
     resumeId: "sample-resume",
     firstName: "Alex",
     lastName: "Sample",
-    headline: "Junior QA Engineer",
+    headline: "QA Engineer",
     email: "alex.sample@example.com",
     phone: "+380 00 000 00 00",
     address: "Kyiv, Ukraine",
@@ -37,7 +38,7 @@ export const SAMPLE_RESUME: Resume = {
       sectionTitle: "Summary",
       summary: {
         content:
-          "<p>Junior QA engineer moving from retail into software testing: clear test cases, API checks, reproducible bug reports.</p>",
+          "<p>QA engineer with three years of testing web and mobile products: test design, API and regression testing, bug reports developers act on.</p>",
       },
     },
     {
@@ -59,23 +60,23 @@ export const SAMPLE_RESUME: Resume = {
       workExperiences: [
         {
           id: "sample-job-1",
-          jobTitle: place("QA Intern"),
+          jobTitle: place("QA Engineer"),
           Company: place("Example Apps"),
           location: place("Kyiv"),
-          startDate: d("2026-01-01"),
-          endDate: d("2026-06-01"),
+          startDate: d("2024-02-01"),
+          endDate: null,
           description:
-            "<ul><li>Wrote 120 test cases for a shopping app; found 45 bugs, 12 blocking the release.</li></ul>",
+            "<ul><li>Own testing of a shopping app: 300 test cases, escaped bugs down by 40%.</li></ul>",
         },
         {
           id: "sample-job-2",
-          jobTitle: place("Store Supervisor"),
-          Company: place("Example Retail"),
+          jobTitle: place("QA Engineer"),
+          Company: place("Example Soft"),
           location: place("Lviv"),
-          startDate: d("2022-03-01"),
-          endDate: d("2025-12-01"),
+          startDate: d("2022-01-01"),
+          endDate: d("2024-01-01"),
           description:
-            "<ul><li>Led a team of six; cut stock-count errors by a third.</li></ul>",
+            "<ul><li>Automated 150 API checks in Postman; regression down from 3 days to 1.</li></ul>",
         },
       ],
     },
@@ -102,7 +103,7 @@ export const SAMPLE_RESUME: Resume = {
       licenseOrCertifications: [
         {
           id: "sample-course",
-          title: "Manual QA Course",
+          title: "Test Automation Course",
           organization: "Example Academy",
           issueDate: d("2025-11-01"),
         },
