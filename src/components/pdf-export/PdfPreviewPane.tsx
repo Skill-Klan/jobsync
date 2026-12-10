@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Toggle } from "@/components/ui/toggle";
 import { APP_CONSTANTS } from "@/lib/constants";
@@ -27,6 +28,10 @@ type PdfPreviewPaneProps = {
   emptyMessage: string;
   /** Must be stable (a state setter): it is an effect dependency. */
   onPageCountChange?: (count: number) => void;
+  /** Visible heading over the pages; "Preview" when not given. */
+  heading?: string;
+  /** Given, a failed preview offers "Try again". */
+  onRetry?: () => void;
   className?: string;
 };
 
@@ -47,6 +52,8 @@ export function PdfPreviewPane({
   previewLabel,
   emptyMessage,
   onPageCountChange,
+  heading,
+  onRetry,
   className,
 }: PdfPreviewPaneProps) {
   const t = useTranslations("profile");
@@ -239,7 +246,7 @@ export function PdfPreviewPane({
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">
-          {t("pdfPreview.heading")}
+          {heading ?? t("pdfPreview.heading")}
         </span>
         <div className="flex items-center gap-2">
           {hasPages && (
@@ -298,7 +305,14 @@ export function PdfPreviewPane({
             {showEmpty ? (
               emptyMessage
             ) : showError ? (
-              t("pdfPreview.unavailable")
+              <div className="flex flex-col items-center gap-2">
+                <span>{t("pdfPreview.unavailable")}</span>
+                {onRetry && (
+                  <Button variant="outline" size="sm" onClick={onRetry}>
+                    {t("pdfPreview.retry")}
+                  </Button>
+                )}
+              </div>
             ) : (
               <Spinner className="size-6" />
             )}

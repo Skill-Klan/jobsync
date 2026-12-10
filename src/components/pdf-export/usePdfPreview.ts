@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { settingsKey } from "@/models/pdfExport.model";
 
 const PREVIEW_DEBOUNCE_MS = 250;
@@ -22,6 +22,8 @@ export function usePdfPreview<T extends object>(
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // Bumped only by retry(): until then the effect runs exactly as before.
+  const [attempt, setAttempt] = useState(0);
 
   const cacheRef = useRef(new Map<string, PreviewResult>());
   const hasRenderedRef = useRef(false);
@@ -36,6 +38,8 @@ export function usePdfPreview<T extends object>(
   // Sorted, so a rebuilt settings object hits the same cache entry as a
   // spread one and key order carries no meaning.
   const key = `${revision}|${settingsKey(settings)}`;
+  const keyRef = useRef(key);
+  keyRef.current = key;
 
   useEffect(() => {
     if (!active) {
@@ -88,12 +92,21 @@ export function usePdfPreview<T extends object>(
 
     const timer = setTimeout(() => void run(), PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [active, key]);
+  }, [active, key, attempt]);
+
+  // Draws the current document again, at once: a failed generation is not
+  // cached, and a blob pdf.js could not draw is dropped, so a fresh one is made.
+  const retry = useCallback(() => {
+    cacheRef.current.delete(keyRef.current);
+    hasRenderedRef.current = false;
+    setAttempt((n) => n + 1);
+  }, []);
 
   return {
     blob: result?.blob ?? null,
     filename: result?.filename ?? null,
     isGenerating,
     error,
+    retry,
   };
 }
