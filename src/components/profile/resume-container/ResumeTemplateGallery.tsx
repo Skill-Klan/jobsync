@@ -19,7 +19,7 @@ import {
 } from "@/models/resumeExport.model";
 import { SAMPLE_RESUME } from "@/models/resumeSample";
 import { coerceResumeLang } from "@/models/resumeLanguage.model";
-import { useTemplateLabels } from "../export-pdf-dialog/ExportSettingsPanel";
+import { useTemplateLabels } from "../useTemplateLabels";
 import { useResumePdfPreview } from "./useResumePdfPreview";
 
 // Resume builder R3 (owner 2026-12-09): every template, drawn on a made-up
