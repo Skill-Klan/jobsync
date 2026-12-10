@@ -53,10 +53,11 @@ A viewer who may not open individual banks gets the same shape without `fullName
 | `firstName` | the student's first name, trimmed; `null` when empty. The only name a student viewer is shown (D180) |
 | `fullName` | first and last name, **only** when `canViewStudentBanks` is `true`, so the viewer can tell students apart when picking one |
 
-**Who is a student here.** Every account with role `student` that is not excluded, with the same rule as
-the sign-in contract (active, not on a temporary password); students assigned to any mentor and students
-without one. Accounts in the backend's test-account list (`JOBSYNC_TEST_ACCOUNT_IDS`) are **not** listed
-(D186). A mentor whose account role is `student` stays in the list.
+**Who is a student here.** A person on the school's student list (not excluded) whose cabinet account has
+role `student` and passes the sign-in rule (active, not on a temporary password); students assigned to any
+mentor and students without one. Accounts in the backend's test-account list (`JOBSYNC_TEST_ACCOUNT_IDS`)
+are **not** listed (D186). A mentor whose account role is `student` is listed only while they study
+themselves (the school's student list keeps a mentor only then). Two records of one person give one entry.
 
 **Never in the response:** last name for a student viewer, Telegram username or ID (D182), email, phone,
 contact records.
@@ -81,7 +82,7 @@ gets HTTP 200 with `canViewStudentBanks: false` and `students: []` — not 403 o
 
 - An active student gets `canViewStudentBanks: false` and the roster with `userId` and `firstName` only.
 - An active mentor whose account role is `student` gets `canViewStudentBanks: true` and `fullName` on every
-  entry; they are also listed as a student.
+  entry; they are listed as a student only while they study themselves.
 - The `admin` and the `qa_moderator`, mentors or not, get `canViewStudentBanks: true`, the same roster and
   `fullName` (D183, D184).
 - The roster includes students of other mentors and students without a mentor.
