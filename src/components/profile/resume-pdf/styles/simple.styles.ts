@@ -1,11 +1,13 @@
 import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
+import { MAX_TRACKING_EM, PAGE_NUMBER, SIMPLE_LOOK as LOOK } from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
+// The numbers live in resumeLook.model, which the Word file reads as well.
 // Letter-spacing above 0.06 em makes a parser read a heading letter by letter:
 // "E X P E R I E N C E" (knowledge base, «Каталог шаблонів резюме» §5а).
-const MAX_TRACKING_EM = 0.06;
+const color = (hex: string) => `#${hex.toLowerCase()}`;
 // Two decimals: 11 × 0.06 is 0.6599999999999999 in floating point.
 const tracking = (size: number) => Math.round(size * MAX_TRACKING_EM * 100) / 100;
 
@@ -19,21 +21,21 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       paddingTop: t.marginVertical,
       paddingBottom: t.marginVertical,
       paddingHorizontal: t.marginHorizontal,
-      color: "#000000",
+      color: color(LOOK.ink),
       lineHeight: t.lineHeight,
     },
     heading: {
-      fontSize: t.pt(20),
+      fontSize: t.pt(LOOK.size.name),
       fontFamily: t.font.bold,
-      marginBottom: 8,
+      marginBottom: LOOK.space.underName,
     },
     subheading: {
-      fontSize: t.pt(12),
-      marginBottom: 2,
+      fontSize: t.pt(LOOK.size.headline),
+      marginBottom: LOOK.space.underHeadline,
     },
     contactLine: {
-      fontSize: t.pt(10),
-      color: "#444444",
+      fontSize: t.pt(LOOK.size.contacts),
+      color: color(LOOK.contactsColor),
       marginBottom: 2,
     },
     sectionTitle: {
@@ -41,13 +43,13 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       fontFamily: t.font.bold,
       textTransform: "uppercase",
       letterSpacing: tracking(t.fontSize),
-      marginBottom: 3,
+      marginBottom: LOOK.heading.below.padPt,
       marginTop: t.sectionSpacing,
     },
     divider: {
-      borderBottomWidth: 0.5,
-      borderBottomColor: "#000000",
-      marginBottom: 6,
+      borderBottomWidth: LOOK.heading.below.width,
+      borderBottomColor: color(LOOK.heading.below.color),
+      marginBottom: LOOK.space.underHeadingRule,
     },
     bold: { fontFamily: t.font.bold },
     italic: { fontFamily: t.font.italic },
@@ -67,7 +69,7 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       flexDirection: "row",
       marginBottom: 1,
     },
-    bullet: { width: t.pt(14), fontSize: t.fontSize },
+    bullet: { width: t.pt(LOOK.size.bullet), fontSize: t.fontSize },
     listText: { flex: 1, fontSize: t.fontSize },
     h2text: {
       fontFamily: t.font.bold,
@@ -78,7 +80,7 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
     // R4: one category per line, no label column.
     skillLine: { fontSize: t.fontSize, marginBottom: 3 },
     // Lifted out of SimpleTemplate so the settings can reach them
-    headerBlock: { marginBottom: 12 },
+    headerBlock: { marginBottom: LOOK.space.underHeader },
     contactRow: { flexDirection: "row", flexWrap: "wrap" },
     entryBlock: { marginBottom: t.entrySpacing },
     certBlock: { marginBottom: t.certSpacing },
@@ -91,9 +93,9 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       left: t.marginHorizontal,
       right: t.marginHorizontal,
       textAlign: "right",
-      fontSize: t.pt(9),
+      fontSize: t.pt(PAGE_NUMBER.size),
       lineHeight: 1,
-      color: "#444444",
+      color: color(PAGE_NUMBER.simple),
     },
   });
 

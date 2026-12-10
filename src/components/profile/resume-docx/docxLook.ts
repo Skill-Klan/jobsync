@@ -5,27 +5,44 @@ import {
   catalogTemplate,
   isCatalogTemplate,
   type CatalogSection,
+  type CatalogTemplateId,
   type CatalogTemplateSpec,
 } from "@/models/resumeCatalog.model";
+import {
+  CATALOG_BIG_SUMMARY,
+  CATALOG_BULLET_WIDTH,
+  CATALOG_SEPARATOR,
+  PAGE_NUMBER,
+  CATALOG_HEADING_GAP,
+  CATALOG_HEADING_LOOK,
+  CATALOG_INK,
+  CATALOG_TEXT,
+  PROFESSIONAL_LOOK,
+  SIMPLE_LOOK,
+  catalogHeaderRules,
+  catalogNameScale,
+  catalogSectionRules,
+  type HeadingLook,
+  type PaddedRule,
+  type Space,
+} from "@/models/resumeLook.model";
 import type { ResumeLayout } from "@/models/resumeExport.model";
 
+// The two original sheets keep their sizes in points at a base size of 11.
+const BASE = 11;
+
 // How a template looks in Word (R6, D174): the same typeface, header, headings
-// and section order as its PDF, in one column. Sizes are multiples of the
-// person's own base size; borders are in eighths of a point, as Word keeps them.
+// and section order as its PDF, in one column. Every number comes from
+// resumeLook.model, the table the PDF sheets read too; this file only picks
+// them for a template. Sizes are multiples of the person's own base size.
+//
+// A deliberate difference: the short stroke under a heading (center-short,
+// short-left) is not drawn — Word has no sound way to draw one (an empty 1 pt
+// paragraph was a trap for the cursor and Google Docs stretches it), so the
+// Word file keeps only the stroke's space.
 
-export type Border = { size: number; color: string };
-
-export type HeadingLook = {
-  bold: boolean;
-  caps: boolean;
-  underline?: boolean;
-  center?: boolean;
-  color?: string;
-  /** Size, in base sizes. */
-  scale: number;
-  below?: Border;
-  above?: Border;
-};
+/** A space in points at this base size. */
+export const points = (space: Space, fs: number) => (space.em ?? 0) * fs + (space.pt ?? 0);
 
 export type DocxLook = {
   header: {
@@ -39,98 +56,91 @@ export type DocxLook = {
     contactsScale: number;
     contactsColor: string;
     contactSep: string;
+    separatorColor: string;
     /** A band or rule above the name. */
-    above?: Border;
+    above?: PaddedRule;
     /** A rule under the whole header. */
-    below?: Border;
+    below?: PaddedRule;
     /** A thin rule between the headline and the contacts. */
-    contactsAbove?: Border;
+    contactsAbove?: PaddedRule;
+    /** Space over the headline, over the contacts, and under the header. */
+    headlineBefore: Space;
+    contactsBefore: Space;
+    after: Space;
   };
+  /** The body text's colour. */
+  ink: string;
   heading: HeadingLook;
+  /** Space under a heading. */
+  headingAfter: Space;
   /** A bar down the left of every section. */
-  leftBar?: Border;
+  leftBar?: PaddedRule;
   /** A light rule over every section. */
-  divider?: Border;
+  divider?: PaddedRule;
+  /** Catalog and Simple: the sections in print order. Professional lays out its own (generateResumeDocx). */
   sections: { key: CatalogSection; title: string }[];
   datesBelow: boolean;
   skillSep: string;
-  bigSummary: boolean;
+  /** The summary's size, in base sizes, and its line height (undefined: the document's). */
+  summaryScale: number;
+  summaryLineHeight?: number;
+  /** The list marker's column, in base sizes, and the marker's colour. */
+  list: { indent: number; color?: string };
+  /** Page number size, in base sizes, and colour. */
+  pageNumber: { scale: number; color: string };
 };
 
-const BLACK = "111111";
-const rule = (points: number, color = BLACK): Border => ({ size: Math.round(points * 8), color });
+const SHORT_RULE_SPACE = (h: HeadingLook): Space =>
+  h.shape?.kind === "short" ? { em: h.shape.above + h.shape.below } : { em: CATALOG_HEADING_GAP };
 
-function catalogHeading(spec: CatalogTemplateSpec): HeadingLook {
-  const base: HeadingLook = { bold: true, caps: false, scale: 1.06 };
-  const caps = { ...base, caps: true };
-  switch (spec.heading) {
-    case "bold":
-    case "short-left":
-    case "leftbar":
-      return base;
-    case "caps":
-      return caps;
-    case "caps-grey":
-      return { ...caps, color: "555555" };
-    case "caps-rule":
-      return { ...caps, below: rule(0.75) };
-    case "caps-over":
-      return { ...caps, above: rule(0.75) };
-    case "center-short":
-      return { ...caps, center: true, scale: 1.02 };
-    case "serif-center":
-      return { ...base, center: true, scale: 1.25 };
-    case "side-rule":
-      return { ...base, below: rule(0.75) };
-    case "rule-caps":
-      return { ...caps, scale: 0.98, below: rule(0.5, "555555") };
-    case "underline":
-      return { ...base, underline: true };
-    case "thick":
-      return { ...caps, below: rule(2.25) };
-    case "divider":
-      return { ...caps, scale: 0.95, color: "444444" };
-  }
-}
-
-function catalogLook(
-  spec: CatalogTemplateSpec,
-  id: Parameters<typeof catalogSectionOrder>[0],
-  lang: ResumeLang,
-): DocxLook {
+function catalogLook(spec: CatalogTemplateSpec, id: CatalogTemplateId, lang: ResumeLang): DocxLook {
+  const rules = catalogHeaderRules(spec);
+  const section = catalogSectionRules(spec);
+  const heading = CATALOG_HEADING_LOOK[spec.heading];
   return {
     header: {
       center: spec.header === "center",
-      nameScale: spec.header === "left-small" ? 1.5 : spec.header === "left-big" ? 3 : 2.25,
+      nameScale: catalogNameScale(spec.header),
       nameBold: spec.header !== "left-big",
-      headlineScale: 1.12,
-      headlineColor: "222222",
+      headlineScale: CATALOG_TEXT.headline.scale,
+      headlineColor: CATALOG_TEXT.headline.color,
       headlineCaps: false,
-      contactsScale: 0.92,
-      contactsColor: "333333",
-      contactSep: " | ",
-      above: spec.topBand ? rule(5) : spec.header === "letter" ? rule(1.5) : undefined,
-      below: spec.header === "left-rule" ? rule(0.75) : undefined,
-      contactsAbove: spec.header === "letter" ? rule(0.75, "999999") : undefined,
+      contactsScale: CATALOG_TEXT.contacts.scale,
+      contactsColor: CATALOG_TEXT.contacts.color,
+      contactSep: CATALOG_SEPARATOR,
+      separatorColor: CATALOG_TEXT.separator,
+      // Word has no band across the page's edge: the band becomes a thick rule over the name.
+      above: rules.band ?? rules.above,
+      below: rules.below,
+      contactsAbove: rules.contactsAbove,
+      headlineBefore: { em: CATALOG_TEXT.headline.gap },
+      contactsBefore: { em: rules.contactsAbove?.gap ?? CATALOG_TEXT.contacts.gap },
+      after: { em: CATALOG_TEXT.headerGap },
     },
-    heading: catalogHeading(spec),
-    leftBar: spec.heading === "leftbar" ? rule(2.25) : undefined,
-    divider: spec.heading === "divider" ? rule(0.75, "BBBBBB") : undefined,
+    ink: CATALOG_INK,
+    // Word goes without the short stroke (see above): the heading keeps its space.
+    heading: heading.shape?.kind === "short" ? { ...heading, shape: undefined } : heading,
+    headingAfter: SHORT_RULE_SPACE(heading),
+    leftBar: section.leftBar,
+    divider: section.divider,
     sections: catalogSectionOrder(id).map((key) => ({ key, title: resumeTexts(lang).headings[key] })),
     datesBelow: Boolean(spec.datesBelow),
     skillSep: ", ",
-    bigSummary: Boolean(spec.bigSummary),
+    summaryScale: spec.bigSummary ? CATALOG_BIG_SUMMARY.scale : 1,
+    summaryLineHeight: spec.bigSummary ? CATALOG_BIG_SUMMARY.lineHeight : undefined,
+    list: { indent: CATALOG_BULLET_WIDTH },
+    pageNumber: { scale: PAGE_NUMBER.size / BASE, color: PAGE_NUMBER.catalog },
   };
 }
 
-// The two original sheets print the section titles the resume holds, in their
-// own fixed order, with projects, volunteering and languages after the rest.
-function ownTitles(resume: Resume, summaryTitle: string | null) {
+// The Simple sheet prints the section titles the resume holds, in its own
+// fixed order, with projects, volunteering and languages after the rest.
+function ownTitles(resume: Resume) {
   const h = resumeTexts(resume.language).headings;
   const title = (type: SectionType, fallback: string) =>
     resume.ResumeSections?.find((s) => s.sectionType === type)?.sectionTitle || fallback;
   return [
-    { key: "summary" as const, title: summaryTitle ?? title(SectionType.SUMMARY, h.summary) },
+    { key: "summary" as const, title: h.summary },
     { key: "skills" as const, title: title(SectionType.SKILLS, h.skills) },
     { key: "experience" as const, title: title(SectionType.EXPERIENCE, h.experience) },
     { key: "education" as const, title: title(SectionType.EDUCATION, h.education) },
@@ -141,47 +151,66 @@ function ownTitles(resume: Resume, summaryTitle: string | null) {
   ];
 }
 
-const ACCENT = "34506E";
 
 export function docxLook(template: ResumeLayout, resume: Resume): DocxLook {
-  if (isCatalogTemplate(template)) return catalogLook(catalogTemplate(template), template, coerceResumeLang(resume.language));
+  if (isCatalogTemplate(template)) {
+    return catalogLook(catalogTemplate(template), template, coerceResumeLang(resume.language));
+  }
   if (template === "professional") {
+    const p = PROFESSIONAL_LOOK;
     return {
       header: {
         center: false,
-        nameScale: 24 / 11,
+        nameScale: p.size.name / BASE,
         nameBold: true,
-        headlineScale: 12 / 11,
-        headlineColor: ACCENT,
+        headlineScale: p.size.headline / BASE,
+        headlineColor: p.accent,
         headlineCaps: true,
-        contactsScale: 10 / 11,
-        contactsColor: "1A1A1A",
-        contactSep: " · ",
-        below: rule(2, "000000"),
+        contactsScale: p.size.contacts / BASE,
+        contactsColor: p.ink,
+        contactSep: p.separator,
+        separatorColor: p.ink,
+        below: p.headerRule,
+        headlineBefore: { pt: p.space.underName },
+        contactsBefore: { pt: p.space.underHeadline },
+        after: { pt: p.space.underHeaderRule },
       },
-      heading: { bold: true, caps: true, scale: 1, color: ACCENT, below: rule(0.75, ACCENT) },
-      sections: ownTitles(resume, null),
+      ink: p.ink,
+      heading: p.heading,
+      headingAfter: { pt: p.space.underHeading },
+      sections: [],
       datesBelow: false,
-      skillSep: " · ",
-      bigSummary: false,
+      skillSep: p.separator,
+      summaryScale: 1,
+      list: { indent: p.size.bullet / BASE, color: p.accent },
+      pageNumber: { scale: PAGE_NUMBER.size / BASE, color: PAGE_NUMBER.professional },
     };
   }
+  const s = SIMPLE_LOOK;
   return {
     header: {
       center: false,
-      nameScale: 20 / 11,
+      nameScale: s.size.name / BASE,
       nameBold: true,
-      headlineScale: 12 / 11,
-      headlineColor: "000000",
+      headlineScale: s.size.headline / BASE,
+      headlineColor: s.ink,
       headlineCaps: false,
-      contactsScale: 10 / 11,
-      contactsColor: "444444",
-      contactSep: " · ",
+      contactsScale: s.size.contacts / BASE,
+      contactsColor: s.contactsColor,
+      contactSep: s.separator,
+      separatorColor: s.contactsColor,
+      headlineBefore: { pt: s.space.underName },
+      contactsBefore: { pt: s.space.underHeadline },
+      after: { pt: s.space.underHeader },
     },
-    heading: { bold: true, caps: true, scale: 1, below: rule(0.5, "000000") },
-    sections: ownTitles(resume, resumeTexts(resume.language).headings.summary),
+    ink: s.ink,
+    heading: s.heading,
+    headingAfter: { pt: s.space.underHeadingRule },
+    sections: ownTitles(resume),
     datesBelow: false,
-    skillSep: " · ",
-    bigSummary: false,
+    skillSep: s.separator,
+    summaryScale: 1,
+    list: { indent: s.size.bullet / BASE },
+    pageNumber: { scale: PAGE_NUMBER.size / BASE, color: PAGE_NUMBER.simple },
   };
 }

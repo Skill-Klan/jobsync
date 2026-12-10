@@ -2,6 +2,24 @@ import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
 import type { CatalogTemplateSpec } from "@/models/resumeCatalog.model";
+import {
+  CATALOG_BIG_SUMMARY,
+  CATALOG_BULLET_WIDTH,
+  PAGE_NUMBER,
+  CATALOG_HEADING_GAP,
+  CATALOG_HEADING_LOOK,
+  CATALOG_INK,
+  CATALOG_SHORT_RULE,
+  CATALOG_SIDE_RULE,
+  CATALOG_TEXT,
+  CATALOG_TOP_BAND,
+  MAX_TRACKING_EM,
+  catalogHeaderRules,
+  catalogNameScale,
+  catalogSectionRules,
+  type HeadingLook,
+  type ShortRule,
+} from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
 // ATS rules every catalog sheet follows (the owner's ATS check, D169):
@@ -10,7 +28,36 @@ import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 //   - one column: no label gutter, no right-aligned date column — a date sits
 //     on its employer's line;
 //   - black text on white; grey only for secondary lines.
-const MAX_TRACKING_EM = 0.06;
+// The numbers live in resumeLook.model, which the Word file reads as well.
+const color = (hex: string) => `#${hex.toLowerCase()}`;
+
+function headingStyle(look: HeadingLook, fs: number) {
+  return {
+    fontSize: fs * look.scale,
+    ...(look.caps
+      ? { textTransform: "uppercase" as const, letterSpacing: fs * (look.tracking ?? MAX_TRACKING_EM) }
+      : {}),
+    ...(look.color ? { color: color(look.color) } : {}),
+    ...(look.center ? { textAlign: "center" as const } : {}),
+    ...(look.underline ? { textDecoration: "underline" as const } : {}),
+    // A heading with a rule shape leaves the space under it to the shape.
+    ...(look.shape ? { marginBottom: 0 } : {}),
+    ...(look.below
+      ? {
+          borderBottomWidth: look.below.width,
+          borderBottomColor: color(look.below.color),
+          ...(look.below.pad ? { paddingBottom: fs * look.below.pad } : {}),
+        }
+      : {}),
+    ...(look.above
+      ? {
+          borderTopWidth: look.above.width,
+          borderTopColor: color(look.above.color),
+          ...(look.above.pad ? { paddingTop: fs * look.above.pad } : {}),
+        }
+      : {}),
+  };
+}
 
 export function buildCatalogStyles(
   settings: ResumeExportSettings,
@@ -18,32 +65,22 @@ export function buildCatalogStyles(
 ) {
   const t = resumeStyleTokens(settings);
   const fs = t.fontSize;
-  const tracking = fs * MAX_TRACKING_EM;
-  const caps = { textTransform: "uppercase" as const, letterSpacing: tracking };
-  const nameSize =
-    spec.header === "left-small" ? fs * 1.5 : spec.header === "left-big" ? fs * 3 : fs * 2.25;
+  const nameSize = fs * catalogNameScale(spec.header);
+  const look = CATALOG_HEADING_LOOK[spec.heading];
+  const headerRules = catalogHeaderRules(spec);
+  const sectionRules = catalogSectionRules(spec);
+  const shortRule = (r: ShortRule) => ({
+    width: r.length,
+    borderBottomWidth: r.rule.width,
+    borderBottomColor: color(r.rule.color),
+    marginTop: fs * r.above,
+    marginBottom: fs * r.below,
+  });
 
   const headingBase = {
     fontFamily: t.font.bold,
-    fontSize: fs * 1.06,
     lineHeight: 1.25,
-    marginBottom: fs * 0.35,
-  };
-  const headingByStyle: Record<CatalogTemplateSpec["heading"], object> = {
-    bold: {},
-    caps: caps,
-    "caps-grey": { ...caps, color: "#555555" },
-    "caps-rule": { ...caps, borderBottomWidth: 0.75, borderBottomColor: "#111111", paddingBottom: fs * 0.15 },
-    "caps-over": { ...caps, borderTopWidth: 0.75, borderTopColor: "#111111", paddingTop: fs * 0.35 },
-    "center-short": { ...caps, letterSpacing: fs * 0.05, textAlign: "center", fontSize: fs * 1.02, marginBottom: 0 },
-    "serif-center": { textAlign: "center", fontSize: fs * 1.25 },
-    "short-left": { marginBottom: 0 },
-    "side-rule": { marginBottom: 0 },
-    "rule-caps": { ...caps, letterSpacing: fs * 0.05, fontSize: fs * 0.98, borderBottomWidth: 0.5, borderBottomColor: "#555555" },
-    underline: { textDecoration: "underline" },
-    thick: { ...caps, letterSpacing: fs * 0.05, borderBottomWidth: 2.25, borderBottomColor: "#111111", paddingBottom: fs * 0.1 },
-    leftbar: {},
-    divider: { ...caps, fontSize: fs * 0.95, color: "#444444" },
+    marginBottom: fs * CATALOG_HEADING_GAP,
   };
 
   const styles = StyleSheet.create({
@@ -53,7 +90,7 @@ export function buildCatalogStyles(
       paddingTop: t.marginVertical,
       paddingBottom: t.marginVertical,
       paddingHorizontal: t.marginHorizontal,
-      color: "#111111",
+      color: color(CATALOG_INK),
       lineHeight: t.lineHeight,
     },
     topBand: {
@@ -61,17 +98,25 @@ export function buildCatalogStyles(
       top: 0,
       left: 0,
       right: 0,
-      height: 5,
-      backgroundColor: "#111111",
+      height: CATALOG_TOP_BAND.width,
+      backgroundColor: color(CATALOG_TOP_BAND.color),
     },
     header: {
-      marginBottom: fs * 1.1,
+      marginBottom: fs * CATALOG_TEXT.headerGap,
       textAlign: spec.header === "center" ? "center" : "left",
-      ...(spec.header === "left-rule"
-        ? { borderBottomWidth: 0.75, borderBottomColor: "#111111", paddingBottom: fs * 0.7 }
+      ...(headerRules.below
+        ? {
+            borderBottomWidth: headerRules.below.width,
+            borderBottomColor: color(headerRules.below.color),
+            paddingBottom: fs * (headerRules.below.pad ?? 0),
+          }
         : {}),
-      ...(spec.header === "letter"
-        ? { borderTopWidth: 1.5, borderTopColor: "#111111", paddingTop: fs * 0.7 }
+      ...(headerRules.above
+        ? {
+            borderTopWidth: headerRules.above.width,
+            borderTopColor: color(headerRules.above.color),
+            paddingTop: fs * (headerRules.above.pad ?? 0),
+          }
         : {}),
     },
     name: {
@@ -79,55 +124,69 @@ export function buildCatalogStyles(
       fontSize: nameSize,
       lineHeight: 1.08,
     },
-    headline: { fontSize: fs * 1.12, marginTop: fs * 0.2, color: "#222222" },
+    headline: {
+      fontSize: fs * CATALOG_TEXT.headline.scale,
+      marginTop: fs * CATALOG_TEXT.headline.gap,
+      color: color(CATALOG_TEXT.headline.color),
+    },
     contacts: {
-      fontSize: fs * 0.92,
-      marginTop: fs * 0.35,
-      color: "#333333",
-      ...(spec.header === "letter"
-        ? { borderTopWidth: 0.75, borderTopColor: "#999999", paddingTop: fs * 0.4, marginTop: fs * 0.6 }
+      fontSize: fs * CATALOG_TEXT.contacts.scale,
+      marginTop: fs * CATALOG_TEXT.contacts.gap,
+      color: color(CATALOG_TEXT.contacts.color),
+      ...(headerRules.contactsAbove
+        ? {
+            borderTopWidth: headerRules.contactsAbove.width,
+            borderTopColor: color(headerRules.contactsAbove.color),
+            paddingTop: fs * (headerRules.contactsAbove.pad ?? 0),
+            marginTop: fs * headerRules.contactsAbove.gap,
+          }
         : {}),
     },
-    contactSep: { color: "#888888" },
-    link: { color: "#333333", textDecoration: "none" },
+    contactSep: { color: color(CATALOG_TEXT.separator) },
+    link: { color: color(CATALOG_TEXT.contacts.color), textDecoration: "none" },
     section: {
       marginTop: t.sectionSpacing,
-      ...(spec.heading === "leftbar"
-        ? { borderLeftWidth: 2.25, borderLeftColor: "#111111", paddingLeft: fs * 0.8 }
+      ...(sectionRules.leftBar
+        ? {
+            borderLeftWidth: sectionRules.leftBar.width,
+            borderLeftColor: color(sectionRules.leftBar.color),
+            paddingLeft: fs * (sectionRules.leftBar.pad ?? 0),
+          }
         : {}),
-      ...(spec.heading === "divider"
-        ? { borderTopWidth: 0.75, borderTopColor: "#bbbbbb", paddingTop: fs * 0.45 }
+      ...(sectionRules.divider
+        ? {
+            borderTopWidth: sectionRules.divider.width,
+            borderTopColor: color(sectionRules.divider.color),
+            paddingTop: fs * (sectionRules.divider.pad ?? 0),
+          }
         : {}),
     },
     firstSection: { marginTop: 0 },
-    heading: { ...headingBase, ...headingByStyle[spec.heading] },
+    heading: { ...headingBase, ...headingStyle(look, fs) },
     // The rule beside or under a heading is a shape, never a character a
     // parser could read into the heading.
-    sideRuleRow: { flexDirection: "row", alignItems: "center", marginBottom: fs * 0.35 },
-    sideRule: { flexGrow: 1, borderBottomWidth: 0.75, borderBottomColor: "#111111", marginLeft: fs * 0.6 },
-    shortRuleCenter: {
-      alignSelf: "center",
-      width: 52,
-      borderBottomWidth: 0.75,
-      borderBottomColor: "#111111",
-      marginTop: fs * 0.25,
-      marginBottom: fs * 0.35,
+    sideRuleRow: { flexDirection: "row", alignItems: "center", marginBottom: fs * CATALOG_HEADING_GAP },
+    sideRule: {
+      flexGrow: 1,
+      borderBottomWidth: CATALOG_SIDE_RULE.rule.width,
+      borderBottomColor: color(CATALOG_SIDE_RULE.rule.color),
+      marginLeft: fs * CATALOG_SIDE_RULE.gap,
     },
-    shortRuleLeft: {
-      width: 33,
-      borderBottomWidth: 1.5,
-      borderBottomColor: "#111111",
-      marginTop: fs * 0.25,
-      marginBottom: fs * 0.35,
-    },
+    shortRuleCenter: { alignSelf: "center", ...shortRule(CATALOG_SHORT_RULE.center) },
+    shortRuleLeft: shortRule(CATALOG_SHORT_RULE.left),
     entry: { marginTop: t.entrySpacing },
     firstEntry: { marginTop: 0 },
     entryTitle: { fontFamily: t.font.bold },
-    org: { fontFamily: t.font.italic, color: "#222222" },
-    dates: { fontFamily: t.font.regular, color: "#333333" },
-    datesBelow: { fontSize: fs * 0.92, color: "#555555" },
-    orgSep: { fontFamily: t.font.regular, color: "#888888" },
-    summary: spec.bigSummary ? { fontSize: fs * 1.18, lineHeight: 1.5 } : {},
+    org: { fontFamily: t.font.italic, color: color(CATALOG_TEXT.org) },
+    dates: { fontFamily: t.font.regular, color: color(CATALOG_TEXT.dates) },
+    datesBelow: {
+      fontSize: fs * CATALOG_TEXT.datesBelow.scale,
+      color: color(CATALOG_TEXT.datesBelow.color),
+    },
+    orgSep: { fontFamily: t.font.regular, color: color(CATALOG_TEXT.separator) },
+    summary: spec.bigSummary
+      ? { fontSize: fs * CATALOG_BIG_SUMMARY.scale, lineHeight: CATALOG_BIG_SUMMARY.lineHeight }
+      : {},
     skillLine: { marginBottom: 1 },
     skillCat: { fontFamily: t.font.bold },
     bold: { fontFamily: t.font.bold },
@@ -135,7 +194,7 @@ export function buildCatalogStyles(
     boldItalic: { fontFamily: t.font.boldItalic },
     bodyText: { marginBottom: 2 },
     listRow: { flexDirection: "row", marginTop: 1.5 },
-    bullet: { width: fs * 1.15 },
+    bullet: { width: fs * CATALOG_BULLET_WIDTH },
     listText: { flex: 1 },
     h2text: { fontFamily: t.font.bold, marginTop: 3, marginBottom: 2 },
     pageNumber: {
@@ -144,9 +203,9 @@ export function buildCatalogStyles(
       left: t.marginHorizontal,
       right: t.marginHorizontal,
       textAlign: "right",
-      fontSize: t.pt(9),
+      fontSize: t.pt(PAGE_NUMBER.size),
       lineHeight: 1,
-      color: "#444444",
+      color: color(PAGE_NUMBER.catalog),
     },
   });
 

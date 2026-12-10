@@ -70,7 +70,7 @@ export function ExportPdfDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={word ? t("docxExport.title") : t("pdfExport.title")}
-      description={t("pdfExport.description")}
+      description={word ? t("docxExport.description") : t("pdfExport.description")}
       previewLabel={t("resumeExport.previewLabel")}
       emptyMessage={t("resumeExport.emptyMessage")}
       blob={blob}
@@ -82,6 +82,8 @@ export function ExportPdfDialog({
       onExport={(prepared) =>
         word ? onExportDocx(settings) : onExport(settings, prepared)
       }
+      exportLabel={word ? t("docxExport.download") : undefined}
+      exportUsesPreview={!word}
       settingsPanel={
         <>
           {onExportDocx && (
@@ -89,7 +91,12 @@ export function ExportPdfDialog({
               value={fileFormat}
               onChange={setFileFormat}
               label={t("docxExport.format")}
-              hint={word ? t("docxExport.hint") : null}
+              hint={
+                word
+                  ? // Word has no Inter; Tinos and Cousine match Times New Roman and Courier New.
+                    [t("docxExport.hint"), settings.font === "helvetica" ? t("docxExport.fontHint") : null]
+                  : null
+              }
             />
           )}
           <ExportSettingsPanel
@@ -114,7 +121,7 @@ function FormatChoice({
   value: FileFormat;
   onChange: (value: FileFormat) => void;
   label: string;
-  hint: string | null;
+  hint: (string | null)[] | null;
 }) {
   return (
     <div className="mb-3 flex flex-col gap-2">
@@ -146,7 +153,11 @@ function FormatChoice({
           </button>
         ))}
       </div>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint?.filter(Boolean).map((line) => (
+        <p key={line} className="text-xs text-muted-foreground">
+          {line}
+        </p>
+      ))}
     </div>
   );
 }

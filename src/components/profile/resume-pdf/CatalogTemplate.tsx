@@ -8,6 +8,7 @@ import {
   type CatalogTemplateId,
   type CatalogTemplateSpec,
 } from "@/models/resumeCatalog.model";
+import { CATALOG_SEPARATOR } from "@/models/resumeLook.model";
 import { buildContactParts } from "../pdf-contact-parts";
 import type { CatalogStyles } from "./styles/catalog.styles";
 import type { ResumeHtmlNodes } from "./generateResumePdf";
@@ -84,7 +85,7 @@ function OrgLine({
   return (
     <Text style={styles.org}>
       {place}
-      {place ? <Text style={styles.orgSep}>{" | "}</Text> : null}
+      {place ? <Text style={styles.orgSep}>{CATALOG_SEPARATOR}</Text> : null}
       <Text style={styles.dates}>{dates}</Text>
     </Text>
   );
@@ -272,7 +273,7 @@ export function CatalogResumeDocument({
                 <Text style={styles.org}>
                   {cert.organization}
                   {cert.organization && dates ? (
-                    <Text style={styles.orgSep}>{" | "}</Text>
+                    <Text style={styles.orgSep}>{CATALOG_SEPARATOR}</Text>
                   ) : null}
                   {dates ? <Text style={styles.dates}>{dates}</Text> : null}
                 </Text>
@@ -309,7 +310,7 @@ export function CatalogResumeDocument({
               <Text style={styles.contacts}>
                 {contactParts.map((part, i) => (
                   <React.Fragment key={i}>
-                    {i > 0 ? <Text style={styles.contactSep}>{" | "}</Text> : null}
+                    {i > 0 ? <Text style={styles.contactSep}>{CATALOG_SEPARATOR}</Text> : null}
                     {part.href ? (
                       <Link src={part.href} style={styles.link}>
                         {part.text}

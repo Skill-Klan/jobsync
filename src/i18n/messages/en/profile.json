@@ -121,7 +121,11 @@
   "docxExport": {
     "format": "File format",
     "title": "Export to Word",
-    "hint": "The preview shows the PDF. In Word it is the same template in one column, with text you can edit.",
+    "description": "Adjust the look and download the resume as a Word file.",
+    "hint": "The preview shows the PDF. The Word file will look almost the same, and you can edit its text.",
+    "fontHint": "Word has no Inter, so the text is set in Arial and lines may wrap a little differently.",
+    "download": "Download Word",
+    "preparing": "Preparing the Word file…",
     "exported": "Word file exported",
     "generateFailed": "Failed to generate the Word file. Please try again."
   },

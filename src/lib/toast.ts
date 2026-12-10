@@ -11,15 +11,26 @@ function commonText() {
   return lang === "uk" ? ukCommon : enCommon;
 }
 
-export function toastSuccess(message: string, title?: string) {
-  if (title) toast.success(title, { description: message });
+export type ToastId = string | number;
+/** `id` replaces the toast shown under that id — a loading one, say — instead of adding another. */
+type ToastOptions = { id?: ToastId };
+
+export function toastSuccess(message: string, title?: string, options?: ToastOptions) {
+  if (title) toast.success(title, { description: message, ...options });
+  else if (options) toast.success(message, options);
   else toast.success(message);
 }
 
-export function toastError(message?: string, title?: string) {
+export function toastError(message?: string, title?: string, options?: ToastOptions) {
   const text = message ?? commonText().genericError;
-  if (title) toast.error(title, { description: text });
+  if (title) toast.error(title, { description: text, ...options });
+  else if (options) toast.error(text, options);
   else toast.error(text);
+}
+
+// For work that takes a while: shown until a success or an error replaces it.
+export function toastLoading(message: string): ToastId {
+  return toast.loading(message);
 }
 
 // For outcomes that are neither: a deliberate interruption is not an error.
