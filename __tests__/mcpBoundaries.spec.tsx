@@ -11,6 +11,7 @@ import SettingsSidebar from "@/components/settings/SettingsSidebar";
 import DataSettings from "@/components/settings/DataSettings";
 import { APP_CONSTANTS } from "@/lib/constants";
 import { config as middlewareConfig } from "@/middleware";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
 vi.mock("@/lib/toast", () => ({
   toastSuccess: vi.fn(),
@@ -50,8 +51,11 @@ describe("MCP: the old server stays removed (D7a), the student's Claude stays in
   // token themselves. Everything else under /api stays behind the session —
   // including names that only start the same way.
   it("lets only /api/auth, /api/mcp and /api/oauth/* skip the session middleware", () => {
+    // Next's own matching (path-to-regexp), not a hand-made RegExp.
     const covers = (p: string) =>
-      middlewareConfig.matcher.some((m) => new RegExp(`^${m}$`).test(p));
+      unstable_doesMiddlewareMatch({ config: middlewareConfig, url: `http://localhost${p}` });
+    expect(covers("/dashboard/settings")).toBe(true);
+    expect(covers("/oauth/authorize")).toBe(false);
     expect(covers("/api/mcp")).toBe(false);
     expect(covers("/api/oauth/token")).toBe(false);
     expect(covers("/api/oauth/register")).toBe(false);

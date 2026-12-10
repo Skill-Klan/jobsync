@@ -1,11 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Eye, Loader2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Copy, Loader2, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { useFormatDate, useTranslations } from "@/i18n/client";
 import type { DatePattern } from "@/i18n/dates";
@@ -27,8 +37,13 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
   const [connections, setConnections] = useState<ClaudeConnectionView[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<ClaudeConnectionView | null>(null);
+  const [copied, setCopied] = useState(false);
+  const connectionsHeading = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
+    setFailed(false);
+    setConnections(null);
     const result = await listClaudeConnections();
     if (result.ok) {
       setConnections(result.connections);
@@ -47,6 +62,8 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
     try {
       await navigator.clipboard.writeText(address);
       toastSuccess(t("copied"));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       toastError();
     }
@@ -59,6 +76,8 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
     if (result.ok) {
       toastSuccess(t("disconnected"));
       setConnections((list) => list?.filter((c) => c.id !== id) ?? null);
+      // The row and its button are gone; focus goes to the list's heading.
+      connectionsHeading.current?.focus();
     } else {
       toastError(t("disconnectFailed"));
     }
@@ -85,9 +104,13 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
             <li>{t("step1")}</li>
             <li>{t("step2")}</li>
             <li>{t("step3")}</li>
+            <li>{t("step4")}</li>
           </ol>
         </section>
 
+        {!address && (
+          <p role="alert" className="text-sm text-destructive">{t("noAddress")}</p>
+        )}
         {address && (
           <section className="space-y-2">
             <Label htmlFor="claude-address">{t("address")}</Label>
@@ -100,8 +123,8 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
                 onFocus={(e) => e.currentTarget.select()}
               />
               <Button type="button" variant="outline" onClick={copy}>
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                {t("copy")}
+                {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                {copied ? t("copiedShort") : t("copy")}
               </Button>
             </div>
           </section>
@@ -123,11 +146,21 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
         </section>
 
         <section className="border-t pt-4">
-          <h4 className="mb-2 text-sm font-medium">{t("connectionsTitle")}</h4>
+          <h4 ref={connectionsHeading} tabIndex={-1} className="mb-2 text-sm font-medium outline-none">
+            {t("connectionsTitle")}
+          </h4>
           {failed ? (
-            <p role="alert" className="text-sm text-destructive">{t("loadFailed")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="alert" className="text-sm text-destructive">{t("loadFailed")}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
+                {t("retry")}
+              </Button>
+            </div>
           ) : connections === null ? (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+            <div role="status">
+              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+              <span className="sr-only">{t("loading")}</span>
+            </div>
           ) : connections.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("none")}</p>
           ) : (
@@ -151,8 +184,9 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
                     size="sm"
                     disabled={busy === c.id}
                     aria-busy={busy === c.id}
-                    onClick={() => remove(c.id)}
+                    onClick={() => setConfirming(c)}
                   >
+                    {busy === c.id && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     {t("disconnect")}
                   </Button>
                 </li>
@@ -161,6 +195,26 @@ export default function ClaudeSettings({ address }: { address: string | null }) 
           )}
         </section>
       </CardContent>
+      <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const target = confirming;
+                setConfirming(null);
+                if (target) void remove(target.id);
+              }}
+            >
+              {t("disconnect")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

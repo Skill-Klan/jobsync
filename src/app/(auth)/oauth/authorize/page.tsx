@@ -74,16 +74,27 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
   const session = await auth();
   const userId = session?.user?.id;
+  // Signed out: the cabinet opens in a new tab (signing in there signs this
+  // browser in to Job), and «Продовжити» reloads this same request — Claude's
+  // request is not lost on the way.
   if (!userId) {
     const cabinet = cabinetLink();
+    const again = `/oauth/authorize?${new URLSearchParams(params as Record<string, string>)}`;
     return (
       <Card title={t("signInTitle")}>
-        <p className="mt-2 text-sm text-muted-foreground">{t("signInBody")}</p>
-        {cabinet && (
-          <Button asChild className="mt-6 w-full">
-            <a href={cabinet}>{(await getTranslations("auth"))("openCabinet")}</a>
+        <p className="mt-2 text-sm text-muted-foreground">{cabinet ? t("signInBody") : t("noCabinet")}</p>
+        <div className="mt-6 flex flex-col gap-2">
+          {cabinet && (
+            <Button asChild>
+              <a href={cabinet} target="_blank" rel="noopener noreferrer">
+                {(await getTranslations("auth"))("openCabinet")}
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <a href={again}>{t("continue")}</a>
           </Button>
-        )}
+        </div>
       </Card>
     );
   }
@@ -94,7 +105,11 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const { request } = check;
   return (
     <Card title={t("title")}>
-      <p className="mt-3 text-sm">{t("signedInAs", { name: session.user.name ?? session.user.email ?? "" })}</p>
+      <p className="mt-3 text-sm">
+        {session.user.name || session.user.email
+          ? t("signedInAs", { name: (session.user.name || session.user.email) as string })
+          : t("signedInAsNoName")}
+      </p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
         <li>{t("canRead")}</li>
         <li>{t("canWrite")}</li>

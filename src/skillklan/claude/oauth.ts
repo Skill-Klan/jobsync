@@ -26,9 +26,27 @@ export const ACCESS_TTL_MS = 60 * 60 * 1000;
 export const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // A connection's "last used" is written at most this often, not per call.
 const LAST_USED_STEP_MS = 60 * 1000;
-// Registration is open to anyone (Claude registers itself), so the number of
-// new clients an hour is capped: a flood fills a table, not the disk.
-export const REGISTRATIONS_PER_HOUR = 100;
+// Registration is open to anyone (Claude registers itself, before the student
+// is asked anything). Every «Add custom connector» in Claude is a new one, so
+// the cap is per address — one script cannot lock every student out — with a
+// ceiling for all, and a client nobody connected is deleted after a day.
+export const REGISTRATIONS_PER_IP_HOUR = 20;
+export const REGISTRATIONS_PER_HOUR = 2000;
+const UNUSED_CLIENT_MS = 24 * 60 * 60 * 1000;
+
+declare const globalThis: { skillklanClaudeRegistrations?: Map<string, number[]> } & typeof global;
+const registrations = (globalThis.skillklanClaudeRegistrations ??= new Map());
+
+function takeRegistration(ip: string, now: number): boolean {
+  for (const [key, times] of registrations) {
+    if (times.every((t: number) => now - t >= 3_600_000)) registrations.delete(key);
+  }
+  const recent = (registrations.get(ip) ?? []).filter((t: number) => now - t < 3_600_000);
+  if (recent.length >= REGISTRATIONS_PER_IP_HOUR) return false;
+  recent.push(now);
+  registrations.set(ip, recent);
+  return true;
+}
 
 export const SCOPE = "jobs";
 
@@ -117,6 +135,7 @@ function oauthError(error: string, error_description: string): OAuthError {
 
 export async function registerClient(
   body: unknown,
+  ip = "unknown",
 ): Promise<
   | { ok: true; client: Record<string, unknown> }
   | { ok: false; status: number; body: OAuthError }
@@ -133,27 +152,22 @@ export async function registerClient(
       body: oauthError("invalid_redirect_uri", "Only Claude's callback or a loopback address is accepted"),
     };
   }
-  const method = input.token_endpoint_auth_method;
-  if (method !== undefined && method !== "none") {
-    return { ok: false, status: 400, body: oauthError("invalid_client_metadata", "token_endpoint_auth_method must be none") };
-  }
-  const grantTypes = input.grant_types;
-  if (
-    grantTypes !== undefined &&
-    (!Array.isArray(grantTypes) ||
-      !grantTypes.every((g) => g === "authorization_code" || g === "refresh_token"))
-  ) {
-    return { ok: false, status: 400, body: oauthError("invalid_client_metadata", "Unsupported grant_types") };
-  }
+  // Job keeps no client secrets: whatever method the client asked for, it is
+  // registered as a public client with PKCE, and the answer says so
+  // (RFC 7591 §3.2.1 — the client uses what the server returns).
   const name =
     typeof input.client_name === "string" && input.client_name.trim()
       ? input.client_name.trim().slice(0, 100)
       : "Claude";
 
-  const lastHour = await prisma.claudeClient.count({
-    where: { createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+  const now = Date.now();
+  await prisma.claudeClient.deleteMany({
+    where: { createdAt: { lt: new Date(now - UNUSED_CLIENT_MS) }, grants: { none: {} } },
   });
-  if (lastHour >= REGISTRATIONS_PER_HOUR) {
+  const lastHour = await prisma.claudeClient.count({
+    where: { createdAt: { gte: new Date(now - 60 * 60 * 1000) } },
+  });
+  if (lastHour >= REGISTRATIONS_PER_HOUR || !takeRegistration(ip, now)) {
     return { ok: false, status: 429, body: oauthError("temporarily_unavailable", "Too many registrations, try later") };
   }
 
@@ -228,9 +242,8 @@ export async function checkAuthorizeRequest(
   if (params.code_challenge_method !== "S256" || !params.code_challenge || !/^[A-Za-z0-9_-]{43}$/.test(params.code_challenge)) {
     return back("invalid_request", "PKCE with S256 is required");
   }
-  if (params.scope && !params.scope.split(" ").every((s) => s === SCOPE)) {
-    return back("invalid_scope", `The only scope is ${SCOPE}`);
-  }
+  // A scope Job does not know is ignored, not refused (RFC 6749 §3.3): the
+  // connection gets what the student is shown and allows.
   if (params.resource && trimSlash(params.resource) !== mcpUrl(origin)) {
     return back("invalid_target", "Unknown resource");
   }
@@ -292,39 +305,40 @@ export type TokenPair = {
   scope: string;
 };
 
-export type Spent =
-  | { ok: true; grantId: string; userId: string }
+// A code or refresh token that passed every check, not spent yet: the token
+// endpoint asks whether the student may still use Job first, so a switched-off
+// `claude` or a slow cabinet does not burn the connection (D50 refuses; the
+// same refresh token works again once the answer is yes).
+export type Checked =
+  | { ok: true; tokenId: string; grantId: string; userId: string; scope: string }
   | { ok: false; body: OAuthError };
 
 const invalidGrant = (why: string) => ({ ok: false as const, body: oauthError("invalid_grant", why) });
 
 // A spent code or refresh token presented again: someone else may hold it.
-// Every token of that connection stops working; the student connects again.
-async function revokeConnectionTokens(grantId: string) {
-  await prisma.claudeToken.deleteMany({ where: { grantId } });
+// The whole connection goes — the grant row, and with it (cascade) every
+// token, including ones a concurrent request is issuing right now: those are
+// inserted in a transaction that fails without the grant.
+async function revokeConnection(grantId: string) {
+  await prisma.claudeGrant.deleteMany({ where: { id: grantId } });
 }
 
-// Marks a code or refresh token spent — exactly once, even under two
-// concurrent requests with the same value.
-async function spend(id: string): Promise<boolean> {
-  const { count } = await prisma.claudeToken.updateMany({
-    where: { id, usedAt: null },
-    data: { usedAt: new Date() },
-  });
-  return count === 1;
-}
+// Claude's own retry of a refresh whose answer it lost, or two of its calls
+// refreshing at once: within this window a spent refresh token is refused
+// without ending the connection.
+export const REFRESH_RETRY_MS = 60 * 1000;
 
 function pkceMatches(verifier: string, challenge: string): boolean {
   if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return false;
   return createHash("sha256").update(verifier).digest("base64url") === challenge;
 }
 
-export async function spendCode(input: {
+export async function checkCode(input: {
   code?: string;
   clientId?: string;
   redirectUri?: string;
   codeVerifier?: string;
-}): Promise<Spent> {
+}): Promise<Checked> {
   if (!input.code || !input.clientId || !input.codeVerifier) return invalidGrant("code, client_id and code_verifier are required");
   const token = await prisma.claudeToken.findUnique({
     where: { hash: hashToken(input.code) },
@@ -332,23 +346,19 @@ export async function spendCode(input: {
   });
   if (!token || token.kind !== "code" || token.grant.clientId !== input.clientId) return invalidGrant("Unknown code");
   if (token.usedAt) {
-    await revokeConnectionTokens(token.grantId);
+    await revokeConnection(token.grantId);
     return invalidGrant("Code already used");
   }
   if (token.expiresAt.getTime() <= Date.now()) return invalidGrant("Code expired");
   if (input.redirectUri !== token.redirectUri) return invalidGrant("redirect_uri does not match");
   if (!token.codeChallenge || !pkceMatches(input.codeVerifier, token.codeChallenge)) return invalidGrant("PKCE check failed");
-  if (!(await spend(token.id))) {
-    await revokeConnectionTokens(token.grantId);
-    return invalidGrant("Code already used");
-  }
-  return { ok: true, grantId: token.grantId, userId: token.grant.userId };
+  return { ok: true, tokenId: token.id, grantId: token.grantId, userId: token.grant.userId, scope: token.grant.scope };
 }
 
-export async function spendRefreshToken(input: {
+export async function checkRefreshToken(input: {
   refreshToken?: string;
   clientId?: string;
-}): Promise<Spent> {
+}): Promise<Checked> {
   if (!input.refreshToken || !input.clientId) return invalidGrant("refresh_token and client_id are required");
   const token = await prisma.claudeToken.findUnique({
     where: { hash: hashToken(input.refreshToken) },
@@ -356,36 +366,54 @@ export async function spendRefreshToken(input: {
   });
   if (!token || token.kind !== "refresh" || token.grant.clientId !== input.clientId) return invalidGrant("Unknown refresh token");
   if (token.usedAt) {
-    await revokeConnectionTokens(token.grantId);
+    if (Date.now() - token.usedAt.getTime() > REFRESH_RETRY_MS) await revokeConnection(token.grantId);
     return invalidGrant("Refresh token already used");
   }
   if (token.expiresAt.getTime() <= Date.now()) return invalidGrant("Refresh token expired");
-  if (!(await spend(token.id))) {
-    await revokeConnectionTokens(token.grantId);
-    return invalidGrant("Refresh token already used");
-  }
-  return { ok: true, grantId: token.grantId, userId: token.grant.userId };
+  return { ok: true, tokenId: token.id, grantId: token.grantId, userId: token.grant.userId, scope: token.grant.scope };
 }
 
-export async function issueTokens(grantId: string): Promise<TokenPair> {
+// Spends the checked code or refresh token and issues the new pair, together:
+// exactly once even under two concurrent requests with the same value. The
+// loser finds it spent and ends the connection — the winner's tokens with it.
+// Null when it was spent or the connection is gone.
+export async function redeem(checked: Extract<Checked, { ok: true }>): Promise<TokenPair | null> {
   const now = Date.now();
   const access = newSecret("skja");
   const refresh = newSecret("skjr");
-  // Expired rows of this connection are no use to anyone; spent refresh
-  // tokens stay until they expire, to catch one shown again.
-  await prisma.claudeToken.deleteMany({ where: { grantId, expiresAt: { lt: new Date(now) } } });
-  await prisma.claudeToken.createMany({
-    data: [
-      { grantId, kind: "access", hash: hashToken(access), expiresAt: new Date(now + ACCESS_TTL_MS) },
-      { grantId, kind: "refresh", hash: hashToken(refresh), expiresAt: new Date(now + REFRESH_TTL_MS) },
-    ],
-  });
+  let spent = false;
+  try {
+    spent = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.claudeToken.updateMany({
+        where: { id: checked.tokenId, usedAt: null },
+        data: { usedAt: new Date(now) },
+      });
+      if (count !== 1) return false;
+      // Expired rows are no use to anyone; spent refresh tokens stay until
+      // they expire, to catch one shown again.
+      await tx.claudeToken.deleteMany({ where: { grantId: checked.grantId, expiresAt: { lt: new Date(now) } } });
+      await tx.claudeToken.createMany({
+        data: [
+          { grantId: checked.grantId, kind: "access", hash: hashToken(access), expiresAt: new Date(now + ACCESS_TTL_MS) },
+          { grantId: checked.grantId, kind: "refresh", hash: hashToken(refresh), expiresAt: new Date(now + REFRESH_TTL_MS) },
+        ],
+      });
+      return true;
+    });
+  } catch {
+    // The connection was deleted meanwhile («Відʼєднати», or a revocation).
+    return null;
+  }
+  if (!spent) {
+    await revokeConnection(checked.grantId);
+    return null;
+  }
   return {
     access_token: access,
     token_type: "Bearer",
     expires_in: Math.floor(ACCESS_TTL_MS / 1000),
     refresh_token: refresh,
-    scope: SCOPE,
+    scope: checked.scope,
   };
 }
 
@@ -393,18 +421,18 @@ export async function issueTokens(grantId: string): Promise<TokenPair> {
 
 export async function resolveAccessToken(
   raw: string | null | undefined,
-): Promise<{ userId: string; grantId: string } | null> {
+): Promise<{ userId: string; grantId: string; scopes: string[] } | null> {
   if (!raw) return null;
   const token = await prisma.claudeToken.findUnique({
     where: { hash: hashToken(raw) },
-    include: { grant: { select: { userId: true, lastUsedAt: true } } },
+    include: { grant: { select: { userId: true, lastUsedAt: true, scope: true } } },
   });
   if (!token || token.kind !== "access" || token.expiresAt.getTime() <= Date.now()) return null;
   const last = token.grant.lastUsedAt?.getTime() ?? 0;
   if (Date.now() - last > LAST_USED_STEP_MS) {
     await prisma.claudeGrant.update({ where: { id: token.grantId }, data: { lastUsedAt: new Date() } });
   }
-  return { userId: token.grant.userId, grantId: token.grantId };
+  return { userId: token.grant.userId, grantId: token.grantId, scopes: token.grant.scope.split(" ") };
 }
 
 export function bearerFrom(header: string | null): string | null {

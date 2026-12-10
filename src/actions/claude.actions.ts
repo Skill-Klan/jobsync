@@ -5,7 +5,8 @@ import { requireUser } from "./shared";
 
 // Settings → «Claude»: the student's own connections and «Відʼєднати». Only
 // their own — every query is bound to the signed-in user. Refuses while the
-// `claude` switch is off, like every other part behind a switch.
+// `claude` switch is off, like every other part behind a switch — except
+// «Відʼєднати», which only takes access away.
 
 export type ClaudeConnectionView = {
   id: string;
@@ -39,7 +40,7 @@ export async function listClaudeConnections(): Promise<
 export async function disconnectClaude(connectionId: string): Promise<{ ok: boolean }> {
   try {
     if (typeof connectionId !== "string" || !connectionId) return { ok: false };
-    if (await isFeatureOff("claude")) return { ok: false };
+    // Not behind the switch: ending a connection only takes access away.
     const user = await requireUser();
     return { ok: await disconnect(user.id, connectionId) };
   } catch (error) {

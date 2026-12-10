@@ -1,5 +1,5 @@
 import { claudeAccess } from "@/skillklan/claude/access";
-import { issueTokens, spendCode, spendRefreshToken } from "@/skillklan/claude/oauth";
+import { checkCode, checkRefreshToken, redeem } from "@/skillklan/claude/oauth";
 
 // The token endpoint for the student's Claude: a one-time code (with PKCE) or
 // a refresh token in, a new access and refresh token out
@@ -24,23 +24,27 @@ export async function POST(request: Request): Promise<Response> {
   const field = (name: string) => form.get(name) ?? undefined;
 
   const grantType = field("grant_type");
-  const spent =
+  const checked =
     grantType === "authorization_code"
-      ? await spendCode({
+      ? await checkCode({
           code: field("code"),
           clientId: field("client_id"),
           redirectUri: field("redirect_uri"),
           codeVerifier: field("code_verifier"),
         })
       : grantType === "refresh_token"
-        ? await spendRefreshToken({ refreshToken: field("refresh_token"), clientId: field("client_id") })
+        ? await checkRefreshToken({ refreshToken: field("refresh_token"), clientId: field("client_id") })
         : null;
-  if (!spent) return fail("unsupported_grant_type", "authorization_code or refresh_token");
-  if (!spent.ok) return Response.json(spent.body, { status: 400, headers: NO_STORE });
+  if (!checked) return fail("unsupported_grant_type", "authorization_code or refresh_token");
+  if (!checked.ok) return Response.json(checked.body, { status: 400, headers: NO_STORE });
 
-  const access = await claudeAccess(spent.userId);
+  // Asked before the code or refresh token is spent: a "no" now leaves it
+  // usable once the answer is yes again.
+  const access = await claudeAccess(checked.userId);
   if (access !== "allowed") {
     return fail("invalid_grant", access === "switchedOff" ? "Claude is switched off in SkillKlan Job" : "No access to SkillKlan Job");
   }
-  return Response.json(await issueTokens(spent.grantId), { headers: NO_STORE });
+  const tokens = await redeem(checked);
+  if (!tokens) return fail("invalid_grant", "Already used");
+  return Response.json(tokens, { headers: NO_STORE });
 }

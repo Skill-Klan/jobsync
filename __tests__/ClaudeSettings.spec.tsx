@@ -42,7 +42,7 @@ describe("Settings → «Claude»", () => {
     render(<ClaudeSettings address={ADDRESS} />);
 
     expect(screen.getByText("Працюйте з Job через свій Claude")).toBeInTheDocument();
-    expect(screen.getByText(/Налаштування → Конектори → «Додати власний конектор»/)).toBeInTheDocument();
+    expect(screen.getByText(/Settings → Connectors → «Add custom connector»/)).toBeInTheDocument();
     expect(screen.getByLabelText("Адреса конектора")).toHaveValue(ADDRESS);
     await user.click(screen.getByRole("button", { name: "Скопіювати" }));
     expect(writeText).toHaveBeenCalledWith(ADDRESS);
@@ -53,14 +53,21 @@ describe("Settings → «Claude»", () => {
     }
   });
 
-  it("lists the connection with when it was made and last used; «Відʼєднати» removes it", async () => {
+  it("lists the connection with when it was made and last used; «Відʼєднати» asks first, then removes it", async () => {
     const user = userEvent.setup();
     render(<ClaudeSettings address={ADDRESS} />);
     const item = (await screen.findByText("Claude", { selector: "span.font-medium" })).closest("li")!;
     expect(item).toHaveTextContent("підключено 10 груд. 2026, 12:00");
-    expect(item).toHaveTextContent("востаннє 10 груд. 2026, 14:20");
+    expect(item).toHaveTextContent("востаннє користувалися 10 груд. 2026, 14:20");
 
     await user.click(within(item).getByRole("button", { name: "Відʼєднати" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Відʼєднати Claude?");
+    await user.click(within(dialog).getByRole("button", { name: "Скасувати" }));
+    expect(disconnectClaude).not.toHaveBeenCalled();
+
+    await user.click(within(item).getByRole("button", { name: "Відʼєднати" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Відʼєднати" }));
     expect(disconnectClaude).toHaveBeenCalledWith("g1");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Відʼєднати" })).toBeNull());
     expect(toastSuccess).toHaveBeenCalledWith("Claude відʼєднано");
@@ -71,8 +78,25 @@ describe("Settings → «Claude»", () => {
     const user = userEvent.setup();
     render(<ClaudeSettings address={ADDRESS} />);
     await user.click(await screen.findByRole("button", { name: "Відʼєднати" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Відʼєднати" }));
     expect(toastError).toHaveBeenCalledWith("Не вдалося відʼєднати. Спробуйте ще раз.");
     expect(screen.getByRole("button", { name: "Відʼєднати" })).toBeInTheDocument();
+  });
+
+  it("loading is announced; a failed load offers «Спробувати ще раз»", async () => {
+    vi.mocked(listClaudeConnections).mockResolvedValueOnce({ ok: false });
+    const user = userEvent.setup();
+    render(<ClaudeSettings address={ADDRESS} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Завантаження…");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не вдалося завантажити підключення.");
+    await user.click(screen.getByRole("button", { name: "Спробувати ще раз" }));
+    expect(await screen.findByRole("button", { name: "Відʼєднати" })).toBeInTheDocument();
+  });
+
+  it("no address from the server: says so instead of an empty field", () => {
+    render(<ClaudeSettings address={null} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Адреса тимчасово недоступна");
+    expect(screen.queryByLabelText("Адреса конектора")).toBeNull();
   });
 
   it("no connections yet: says where it will appear", async () => {

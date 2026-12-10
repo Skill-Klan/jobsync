@@ -8,10 +8,13 @@
 //       on Job's page, never redirected; PKCE (S256) is required.
 //   R3  A code becomes tokens once, only with its verifier, for its client and
 //       callback, within 10 minutes; a second use revokes the connection.
-//   R4  A refresh token is spent once; reuse revokes the connection.
+//   R4  A refresh token is spent once; reuse revokes the connection — except
+//       Claude's own retry within a minute, which is refused without that.
+//       Two exchanges of one code at once leave no working tokens.
 //   R5  Nothing is issued and nothing runs while the `claude` switch is off or
 //       the student has lost Job (excluded, or the cabinet does not answer —
-//       fail closed, D50): every call asks, not only the first.
+//       fail closed, D50): every call asks, not only the first. A "no" does
+//       not spend the refresh token: switched back on, the connection works.
 //   R6  /api/mcp without a valid token answers 401 and says where to get one.
 //   R7  M1 is the student's jobs: list, read, add, change status, add a note —
 //       nothing deletes (D189).
@@ -19,6 +22,9 @@
 //   R9  A status set by Claude is the same change as on the job page.
 //   R10 «Відʼєднати» ends the connection: its tokens stop working.
 //   R11 The database holds hashes, not tokens.
+//   R12 Registration cannot be used to lock students out: a cap per address,
+//       unused clients go after a day, nothing while the switch is off.
+//   R13 With the shared catalog on, add_job does not go around it.
 // Run on a real SQLite database built by the migrations, as in production.
 import fs from "fs";
 import os from "os";
@@ -95,7 +101,9 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  (globalThis as any).skillklanClaudeRegistrations?.clear();
   h.off.clear();
+  h.off.add("catalog"); // as at launch: the shared catalog is off
   h.access.clear();
   h.checks = 0;
   (globalThis as any).skillklanClaudeCalls?.clear();
@@ -228,9 +236,10 @@ describe("R1 registration", () => {
     expect(body.error).toBe("invalid_redirect_uri");
   });
 
-  it("refuses a confidential client: Job keeps no client secrets", async () => {
-    const res = await register(json({ redirect_uris: [CALLBACK], token_endpoint_auth_method: "client_secret_basic" }));
-    expect(res.status).toBe(400);
+  it("a client asking for a secret is registered as a public one, and told so (RFC 7591 §3.2.1)", async () => {
+    const res = await register(json({ redirect_uris: [CALLBACK], token_endpoint_auth_method: "client_secret_post", scope: "claudeai" }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).token_endpoint_auth_method).toBe("none");
   });
 });
 
@@ -324,20 +333,50 @@ describe("R3 code → tokens", () => {
 });
 
 describe("R4 refresh", () => {
-  it("rotates: the new pair works, the old refresh token shown again revokes the connection", async () => {
+  const refreshWith = (refresh_token: string, client_id: string) =>
+    token(form({ grant_type: "refresh_token", refresh_token, client_id }));
+
+  it("rotates; the old one shown again later revokes the connection", async () => {
     const user = await student();
     const { client, tokens } = await connect(user.id);
-    const res = await token(form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }));
+    const res = await refreshWith(tokens.refresh_token, client.client_id);
     expect(res.status).toBe(200);
     const next = await res.json();
     expect(next.refresh_token).not.toBe(tokens.refresh_token);
     expect((await mcp(rpc(next.access_token, "tools/list"))).status).toBe(200);
 
-    const reuse = await token(form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }));
-    expect(reuse.status).toBe(400);
+    await db.claudeToken.updateMany({ where: { hash: hashToken(tokens.refresh_token) }, data: { usedAt: new Date(Date.now() - 2 * 60_000) } });
+    expect((await refreshWith(tokens.refresh_token, client.client_id)).status).toBe(400);
     expect((await mcp(rpc(next.access_token, "tools/list"))).status).toBe(401);
-    const after = await token(form({ grant_type: "refresh_token", refresh_token: next.refresh_token, client_id: client.client_id }));
-    expect(after.status).toBe(400);
+    expect((await refreshWith(next.refresh_token, client.client_id)).status).toBe(400);
+    expect(await listConnections(user.id)).toEqual([]);
+  });
+
+  it("Claude's own retry within a minute is refused, and the connection lives on", async () => {
+    const user = await student();
+    const { client, tokens } = await connect(user.id);
+    const next = await (await refreshWith(tokens.refresh_token, client.client_id)).json();
+    expect((await refreshWith(tokens.refresh_token, client.client_id)).status).toBe(400);
+    expect((await mcp(rpc(next.access_token, "tools/list"))).status).toBe(200);
+    expect((await refreshWith(next.refresh_token, client.client_id)).status).toBe(200);
+  });
+
+  it("two exchanges of one code at once leave no working tokens", async () => {
+    const user = await student();
+    const { body: client } = await registerClaude();
+    const { verifier, challenge } = pkce();
+    const check = await checkAuthorizeRequest(
+      { response_type: "code", client_id: client.client_id, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: "S256" },
+      ORIGIN,
+    );
+    const code = await issueCode(user.id, (check as { request: ValidAuthorize }).request);
+    const exchange = () =>
+      token(form({ grant_type: "authorization_code", code, client_id: client.client_id, redirect_uri: CALLBACK, code_verifier: verifier }));
+    const answers = await Promise.all([exchange(), exchange()]);
+    const issued = [];
+    for (const res of answers) if (res.status === 200) issued.push(await res.json());
+    expect(issued.length).toBeLessThanOrEqual(1);
+    for (const pair of issued) expect((await mcp(rpc(pair.access_token, "tools/list"))).status).toBe(401);
   });
 
   it("a refresh token of another client is refused", async () => {
@@ -349,15 +388,26 @@ describe("R4 refresh", () => {
 });
 
 describe("R5 the switch and the student's access, on every call", () => {
-  it("switch off: no tokens and 403 from /api/mcp; switched back on, the same connection works", async () => {
+  it("switch off: no tokens and 403 from /api/mcp; switched back on, the same refresh token works", async () => {
     const user = await student();
     const { client, tokens } = await connect(user.id);
+    const refresh = () => token(form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }));
     h.off.add("claude");
     expect((await mcp(rpc(tokens.access_token, "tools/list"))).status).toBe(403);
-    const refresh = await token(form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }));
-    expect(refresh.status).toBe(400);
+    expect((await refresh()).status).toBe(400);
     h.off.delete("claude");
     expect((await mcp(rpc(tokens.access_token, "tools/list"))).status).toBe(200);
+    expect((await refresh()).status).toBe(200);
+  });
+
+  it("the cabinet saying no for a while does not end the connection", async () => {
+    const user = await student();
+    const { client, tokens } = await connect(user.id);
+    const refresh = () => token(form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }));
+    h.access.set(user.cabinetUserId!, "error");
+    expect((await refresh()).status).toBe(400);
+    h.access.set(user.cabinetUserId!, true);
+    expect((await refresh()).status).toBe(200);
   });
 
   it("an excluded student's Claude is refused at once, though its token has not expired", async () => {
@@ -534,5 +584,77 @@ describe("R11 hashes only", () => {
       expect(stored).not.toContain(secret);
       expect(rows.some((r) => r.hash === hashToken(secret))).toBe(true);
     }
+  });
+});
+
+describe("R12 registration", () => {
+  const from = (ip: string) =>
+    new Request(`${ORIGIN}/api/oauth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+      body: JSON.stringify({ redirect_uris: [CALLBACK] }),
+    });
+
+  it("one address gets a limited number an hour; another address is not affected", async () => {
+    for (let i = 0; i < 20; i += 1) expect((await register(from("203.0.113.1"))).status).toBe(201);
+    expect((await register(from("203.0.113.1"))).status).toBe(429);
+    expect((await register(from("203.0.113.2"))).status).toBe(201);
+  });
+
+  it("a client nobody connected goes after a day; a connected one stays", async () => {
+    const user = await student();
+    const used = await connect(user.id);
+    const { body: unused } = await registerClaude();
+    const dayAgo = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    await db.claudeClient.updateMany({ where: { id: { in: [unused.client_id, used.client.client_id] } }, data: { createdAt: dayAgo } });
+    await registerClaude();
+    expect(await db.claudeClient.findUnique({ where: { id: unused.client_id } })).toBeNull();
+    expect(await db.claudeClient.findUnique({ where: { id: used.client.client_id } })).not.toBeNull();
+  });
+
+  it("nothing is registered while the switch is off", async () => {
+    h.off.add("claude");
+    const before = await db.claudeClient.count();
+    expect((await registerClaude()).res.status).toBe(503);
+    expect(await db.claudeClient.count()).toBe(before);
+  });
+});
+
+describe("R13 add_job and the shared catalog", () => {
+  it("with the catalog on, add_job refuses and adds nothing — no company or title past the catalog", async () => {
+    const user = await student();
+    const { tokens } = await connect(user.id);
+    h.off.delete("catalog");
+    const res = await call(tokens.access_token, "add_job", { company: "Новa", jobTitle: "QA", jobDescription: "Опис вакансії, досить довгий." });
+    expect(res.isError).toBe(true);
+    expect(await db.job.count({ where: { userId: user.id } })).toBe(0);
+    expect(await db.company.count({ where: { createdBy: user.id } })).toBe(0);
+  });
+});
+
+describe("details", () => {
+  it("a job URL must be http or https", async () => {
+    const user = await student();
+    const { tokens } = await connect(user.id);
+    const res = await call(tokens.access_token, "add_job", { company: "A", jobTitle: "B", jobDescription: "Опис вакансії, досить довгий.", jobUrl: "javascript:alert(1)" });
+    expect(res.isError).toBe(true);
+    expect(await db.job.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("search finds Cyrillic titles whatever the case of the first letter", async () => {
+    const user = await student();
+    const { tokens } = await connect(user.id);
+    await call(tokens.access_token, "add_job", { company: "Компанія", jobTitle: "Розробник тестів", jobDescription: "Опис вакансії, досить довгий." });
+    expect((await call(tokens.access_token, "list_jobs", { search: "розробник" })).data.total).toBe(1);
+    expect((await call(tokens.access_token, "list_jobs", { search: "компанія" })).data.total).toBe(1);
+  });
+
+  it("a connection without the jobs group sees no job tools", async () => {
+    const user = await student();
+    const { tokens } = await connect(user.id);
+    await db.claudeGrant.updateMany({ where: { userId: user.id }, data: { scope: "" } });
+    const res = await mcp(rpc(tokens.access_token, "tools/list"));
+    const body = await res.json();
+    expect(body.result?.tools ?? []).toEqual([]);
   });
 });

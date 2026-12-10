@@ -177,16 +177,21 @@ describe("A4 the page", () => {
     expect(screen.getByText(`Ви увійшли як Олена ${n}. Claude зможе від вашого імені:`)).toBeInTheDocument();
     expect(screen.getByText(/додавати вакансії, змінювати їхній статус/)).toBeInTheDocument();
     expect(screen.getByText(/Видаляти нічого не зможе/)).toBeInTheDocument();
-    expect(screen.getByText(/повернеться на claude\.ai/)).toBeInTheDocument();
+    expect(screen.getByText(/вас поверне на claude\.ai/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Дозволити" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Скасувати" })).toBeInTheDocument();
   });
 
-  it("signed out: sends the student to the cabinet first", async () => {
+  it("signed out: the cabinet in a new tab, and «Продовжити» back to the same request", async () => {
     h.session = null;
     await show(params);
     expect(screen.getByRole("heading", { name: "Спершу увійдіть у SkillKlan Job" })).toBeInTheDocument();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "https://app.example.test/job");
+    const cabinet = screen.getByRole("link", { name: "Відкрити кабінет" });
+    expect(cabinet).toHaveAttribute("href", "https://app.example.test/job");
+    expect(cabinet).toHaveAttribute("target", "_blank");
+    const again = new URL(screen.getByRole("link", { name: "Продовжити" }).getAttribute("href")!, ORIGIN);
+    expect(again.pathname).toBe("/oauth/authorize");
+    expect(Object.fromEntries(again.searchParams)).toEqual(params);
     expect(screen.queryByRole("button", { name: "Дозволити" })).toBeNull();
   });
 

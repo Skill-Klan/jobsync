@@ -357,11 +357,11 @@
   },
   "claude": {
     "title": "Work with Job through your own Claude",
-    "description": "Connect SkillKlan Job to your Claude and ask it to add a job, find one or change its status. You only pay for your own Claude plan — the free one works too.",
+    "description": "Connect SkillKlan Job to your Claude and ask it to add a job, find one or change its status. You only pay for your own Claude plan; the free plan allows one custom connector.",
     "howTitle": "How to connect",
-    "step1": "In Claude: Settings → Connectors → «Add custom connector».",
-    "step2": "Name it SkillKlan Job and paste the address below.",
-    "step3": "Click «Connect» and allow access on the Job page.",
+    "step1": "On a computer, in Claude (claude.ai or the app) open Settings → Connectors → «Add custom connector».",
+    "step2": "Name it «SkillKlan Job» and paste the address below into the address field. Save.",
+    "step3": "Click «Connect» next to SkillKlan Job, then «Allow» on the Job page that opens.",
     "address": "Connector address",
     "copy": "Copy",
     "copied": "Address copied",
@@ -379,6 +379,14 @@
     "disconnect": "Disconnect",
     "disconnected": "Claude disconnected",
     "disconnectFailed": "Couldn’t disconnect. Try again.",
-    "loadFailed": "Couldn’t load your connections."
+    "loadFailed": "Couldn’t load your connections.",
+    "step4": "Done: write in a chat with Claude, for example, «Add this job to my Job» or «Which of my jobs are applied?». Once connected, it works in the Claude phone app too.",
+    "copiedShort": "Copied",
+    "noAddress": "The address is unavailable right now. Try later or write to your curator.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "confirmTitle": "Disconnect Claude?",
+    "confirmBody": "Claude will no longer have access to your Job. You can connect again any time.",
+    "cancel": "Cancel"
   }
 }

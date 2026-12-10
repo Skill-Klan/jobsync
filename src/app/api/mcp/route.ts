@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { claudeAccess, takeCall } from "@/skillklan/claude/access";
-import { buildJobServer } from "@/skillklan/claude/mcpServer";
+import { buildServer } from "@/skillklan/claude/mcpServer";
 import { bearerFrom, publicOrigin, resolveAccessToken } from "@/skillklan/claude/oauth";
 
 // The MCP endpoint for the student's own Claude (owner 2026-12-10, D188,
@@ -42,7 +42,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Too many calls, try again in a minute" }, { status: 429, headers: { "Retry-After": "60" } });
   }
 
-  const server = buildJobServer(token.userId);
+  const server = buildServer(token.userId, token.scopes);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
