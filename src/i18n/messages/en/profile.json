@@ -7,6 +7,7 @@
     "goBack": "Go Back",
     "setAsDefault": "Set as default",
     "exportToPdf": "Export to PDF",
+    "exportToPdfOrWord": "Export to PDF or Word",
     "toggleMenu": "Toggle menu"
   },
   "badges": {
@@ -116,6 +117,13 @@
     },
     "decrease": "Decrease {label}",
     "increase": "Increase {label}"
+  },
+  "docxExport": {
+    "format": "File format",
+    "title": "Export to Word",
+    "hint": "The preview shows the PDF. In Word it is the same template in one column, with text you can edit.",
+    "exported": "Word file exported",
+    "generateFailed": "Failed to generate the Word file. Please try again."
   },
   "pdfPreview": {
     "heading": "Preview",
