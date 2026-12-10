@@ -72,6 +72,16 @@ const defaultRun = (styles: string) => {
 
 const ALL_TEMPLATES = Object.keys(RESUME_TEMPLATE_DEFAULTS) as ResumeLayout[];
 
+// A style's own XML, looked up by its id.
+const style = (styles: string, id: string) =>
+  new RegExp(`<w:style [^>]*w:styleId="${id}"[^>]*>[\\s\\S]*?</w:style>`).exec(styles)?.[0] ?? "";
+// How a paragraph looks: its own formatting and its style's, as Word draws it.
+const look = (d: Doc, exact: string) => {
+  const p = paragraphWith(d.xml, exact);
+  const id = /<w:pStyle w:val="([^"]+)"\/>/.exec(p)?.[1];
+  return p + (id ? style(d.styles, id) : "");
+};
+
 describe("resume as a Word file (R6, D174)", () => {
   it("is a .docx named after the resume and its template", async () => {
     const d = await docx("harvard");
@@ -93,17 +103,29 @@ describe("resume as a Word file (R6, D174)", () => {
     expect(d.xml).toContain("<w:hyperlink");
   });
 
-  it.each(RESUME_CATALOG.map((t) => t.id))(
-    "%s: every filled section, in the template's order, under its headings",
-    async (id) => {
-      const d = await docx(id);
-      const all = texts(d.xml);
-      const expected = catalogSectionOrder(id).map((k) => CATALOG_HEADINGS[k]);
-      const found = expected.map((h) => all.indexOf(h));
-      expect(found.every((i) => i >= 0), `missing: ${expected.filter((_, i) => found[i] < 0)}`).toBe(true);
-      expect(found).toEqual([...found].sort((a, b) => a - b));
-    },
-  );
+  // Written out by hand from each template's spec and the rule that a
+  // template drops nothing the student filled (resumeCatalog.model): a missing
+  // summary goes first; missing experience, education, skills, certifications
+  // and then projects, volunteering, languages go last. Not computed with
+  // catalogSectionOrder, which is what draws them.
+  it.each([
+    ["harvard", ["Summary", "Experience", "Projects", "Education", "Skills", "Languages", "Certifications", "Volunteering"]],
+    ["junior-qa", ["Summary", "Skills", "Experience", "Projects", "Education", "Courses and Certificates", "Languages", "Volunteering"]],
+    ["qualifications", ["Summary of Qualifications", "Experience", "Projects", "Education", "Skills", "Certifications", "Volunteering", "Languages"]],
+    ["student", ["Summary", "Education", "Experience", "Volunteering", "Skills", "Languages", "Certifications", "Projects"]],
+    ["first-role", ["Summary", "Education", "Projects", "Volunteering", "Experience", "Skills", "Certifications", "Languages"]],
+    ["profile", ["Profile", "Experience", "Projects", "Education", "Skills", "Languages", "Certifications", "Volunteering"]],
+  ] as const)("%s: every filled section, in the template's order, under its headings", async (id, expected) => {
+    const d = await docx(id);
+    const headings = paragraphs(d.xml).filter((p) => p.includes('<w:pStyle w:val="Heading1"/>')).map(text);
+    expect(headings).toEqual(expected);
+  });
+
+  it.each(RESUME_CATALOG.map((t) => t.id))("%s: all eight sections the sample fills", async (id) => {
+    const d = await docx(id);
+    const headings = paragraphs(d.xml).filter((p) => p.includes('<w:pStyle w:val="Heading1"/>')).map(text);
+    expect(new Set(headings).size).toBe(8);
+  });
 
   it.each(["simple", "professional"] as const)(
     "%s: its own order and the section titles it prints",
@@ -133,22 +155,22 @@ describe("resume as a Word file (R6, D174)", () => {
 
   it("draws a heading in the template's style", async () => {
     // junior-qa: capitals over a rule.
-    const qa = paragraphWith((await docx("junior-qa")).xml, "Experience");
+    const qa = look(await docx("junior-qa"), "Experience");
     expect(qa).toContain("<w:caps/>");
     expect(qa).toMatch(/<w:bottom [^>]*w:val="single"/);
     // harvard: centred capitals.
-    const harvard = paragraphWith((await docx("harvard")).xml, "Experience");
+    const harvard = look(await docx("harvard"), "Experience");
     expect(harvard).toContain('<w:jc w:val="center"/>');
     expect(harvard).toContain("<w:caps/>");
     // easy-reading: a plain bold heading, no capitals, no rule.
-    const easy = paragraphWith((await docx("easy-reading")).xml, "Experience");
+    const easy = look(await docx("easy-reading"), "Experience");
     expect(easy).toContain("<w:b/>");
     expect(easy).not.toContain("<w:caps/>");
     expect(easy).not.toContain("<w:pBdr>");
     // underline: underlined.
-    expect(paragraphWith((await docx("pet-projects")).xml, "Experience")).toContain("<w:u ");
+    expect(look(await docx("pet-projects"), "Experience")).toContain("<w:u ");
     // professional: its blue-grey accent.
-    expect(paragraphWith((await docx("professional")).xml, "Experience")).toContain(
+    expect(look(await docx("professional"), "Experience")).toContain(
       'w:color w:val="34506E"',
     );
   });
@@ -159,7 +181,7 @@ describe("resume as a Word file (R6, D174)", () => {
       expect(paragraphWith(bar, t)).toMatch(/<w:left [^>]*w:val="single"/);
     }
     expect(paragraphWith(bar, "Alex Sample")).not.toMatch(/<w:left /);
-    expect(paragraphWith((await docx("thin-dividers")).xml, "Experience")).toMatch(/<w:top [^>]*w:color="BBBBBB"/);
+    expect(look(await docx("thin-dividers"), "Experience")).toMatch(/<w:top [^>]*w:color="BBBBBB"/);
     expect(paragraphWith((await docx("top-line")).xml, "Alex Sample")).toMatch(/<w:top [^>]*w:sz="40"/);
     expect(paragraphWith((await docx("junior-qa")).xml, "Alex Sample")).not.toMatch(/<w:top /);
   });
@@ -229,5 +251,199 @@ describe("resume as a Word file (R6, D174)", () => {
     };
     expect(await footers(true)).toMatch(/PAGE/);
     expect(await footers(false)).not.toMatch(/PAGE/);
+  });
+});
+
+// --- review fixes (retro review of R6) ---
+
+const withDescription = (html: string, template: ResumeLayout = "junior-qa") => {
+  const resume = structuredClone(SAMPLE_RESUME) as Resume;
+  const exp = resume.ResumeSections!.find((s) => s.sectionType === SectionType.EXPERIENCE)!;
+  exp.workExperiences![0].description = html;
+  return docx(template, {}, resume);
+};
+
+// The list a paragraph is in: its level's number format and the list's id.
+async function listOf(d: Doc, p: string) {
+  const numId = /<w:numId w:val="(\d+)"\/>/.exec(p)?.[1];
+  const ilvl = /<w:ilvl w:val="(\d+)"\/>/.exec(p)?.[1];
+  if (!numId || !ilvl) return null;
+  const numbering = (await d.zip.file("word/numbering.xml")?.async("string")) ?? "";
+  const num = new RegExp(`<w:num w:numId="${numId}"[^>]*>[\\s\\S]*?</w:num>`).exec(numbering)?.[0] ?? "";
+  const abstractId = /<w:abstractNumId w:val="(\d+)"\/>/.exec(num)?.[1];
+  const abstract =
+    new RegExp(`<w:abstractNum [^>]*w:abstractNumId="${abstractId}"[^>]*>[\\s\\S]*?</w:abstractNum>`).exec(numbering)?.[0] ?? "";
+  const lvl = new RegExp(`<w:lvl w:ilvl="${ilvl}"[^>]*>[\\s\\S]*?</w:lvl>`).exec(abstract)?.[0] ?? "";
+  return {
+    numId,
+    level: Number(ilvl),
+    format: /<w:numFmt w:val="([^"]+)"\/>/.exec(lvl)?.[1],
+    text: /<w:lvlText w:val="([^"]*)"\/>/.exec(lvl)?.[1],
+    indent: Number(/<w:ind [^>]*w:left="(\d+)"/.exec(lvl)?.[1] ?? 0),
+  };
+}
+
+describe("Word file: lists (retro review of R6)", () => {
+  it("numbers an ordered list 1., 2. as the PDF does, not with bullets", async () => {
+    const d = await withDescription("<ol><li>Plan tests</li><li>Run tests</li></ol>");
+    const first = await listOf(d, paragraphWith(d.xml, "Plan tests"));
+    const second = await listOf(d, paragraphWith(d.xml, "Run tests"));
+    expect(first).toMatchObject({ format: "decimal", text: "%1.", level: 0 });
+    expect(second?.numId).toBe(first?.numId);
+  });
+
+  it("starts a second ordered list from 1 again", async () => {
+    const d = await withDescription("<ol><li>One</li></ol><p>Then</p><ol><li>Again</li></ol>");
+    const a = await listOf(d, paragraphWith(d.xml, "One"));
+    const b = await listOf(d, paragraphWith(d.xml, "Again"));
+    expect(b?.format).toBe("decimal");
+    expect(b?.numId).not.toBe(a?.numId);
+  });
+
+  it("keeps a bullet list bulleted", async () => {
+    const d = await withDescription("<ul><li>Bullet item</li></ul>");
+    expect(await listOf(d, paragraphWith(d.xml, "Bullet item"))).toMatchObject({ format: "bullet", level: 0 });
+  });
+
+  it("keeps nested lists nested: a deeper level, indented further", async () => {
+    const d = await withDescription(
+      "<ul><li><p>Outer</p><ul><li><p>Inner</p><ol><li><p>Innermost</p></li></ol></li></ul></li></ul>",
+    );
+    const outer = await listOf(d, paragraphWith(d.xml, "Outer"));
+    const inner = await listOf(d, paragraphWith(d.xml, "Inner"));
+    const deepest = await listOf(d, paragraphWith(d.xml, "Innermost"));
+    expect(outer).toMatchObject({ level: 0, format: "bullet" });
+    expect(inner).toMatchObject({ level: 1, format: "bullet" });
+    expect(deepest).toMatchObject({ level: 2, format: "decimal", text: "%3." });
+    expect(inner!.indent).toBeGreaterThan(outer!.indent);
+    expect(deepest!.indent).toBeGreaterThan(inner!.indent);
+  });
+});
+
+describe("Word file: links and empty fields (retro review of R6)", () => {
+  const withLinks = (projectUrl: string, credentialUrl: string) => {
+    const resume = structuredClone(SAMPLE_RESUME) as Resume;
+    const find = (t: SectionType) => resume.ResumeSections!.find((s) => s.sectionType === t)!;
+    find(SectionType.PROJECT).projects![0].url = projectUrl;
+    find(SectionType.CERTIFICATION).licenseOrCertifications![0].credentialUrl = credentialUrl;
+    return resume;
+  };
+
+  it("makes an address typed without https:// a working link, and shows it as typed", async () => {
+    const d = await docx("junior-qa", {}, withLinks("github.com/alex/bookstore", "www.example.com/cert/1"));
+    expect(d.rels).toContain('Target="https://github.com/alex/bookstore"');
+    expect(d.rels).toContain('Target="https://www.example.com/cert/1"');
+    expect(d.rels).not.toContain('Target="github.com');
+    expect(texts(d.xml)).toContain("github.com/alex/bookstore");
+  });
+
+  it("leaves an address with its own scheme as it is", async () => {
+    const d = await docx("junior-qa", {}, withLinks("http://example.com/p", "mailto:cert@example.com"));
+    expect(d.rels).toContain('Target="http://example.com/p"');
+    expect(d.rels).toContain('Target="mailto:cert@example.com"');
+    expect(d.rels).not.toContain("https://mailto");
+  });
+
+  const undated = () => {
+    const resume = structuredClone(SAMPLE_RESUME) as Resume;
+    const cert = resume.ResumeSections!.find((s) => s.sectionType === SectionType.CERTIFICATION)!
+      .licenseOrCertifications![0];
+    cert.issueDate = undefined as unknown as Date;
+    cert.expirationDate = undefined;
+    return resume;
+  };
+
+  it("prints the issuer of an undated certificate without a dangling separator", async () => {
+    const all = texts((await docx("junior-qa", {}, undated())).xml);
+    expect(all).toContain("Example Academy");
+    expect(all.some((t) => /Example Academy\s*\|/.test(t))).toBe(false);
+  });
+
+  it("leaves no empty line where the dates would go, in a dates-below template", async () => {
+    const all = texts((await docx("thin-dividers", {}, undated())).xml);
+    const i = all.indexOf("Example Academy");
+    expect(i).toBeGreaterThan(0);
+    expect(all[i + 1]).not.toBe("");
+  });
+});
+
+describe("Word file: named styles (retro review of R6)", () => {
+  it.each(ALL_TEMPLATES)("%s: section headings are Heading 1, which Word's navigation lists", async (id) => {
+    const d = await docx(id);
+    const heading = paragraphWith(d.xml, id === "simple" || id === "professional" ? "Experience" : CATALOG_HEADINGS.experience);
+    expect(heading).toContain('<w:pStyle w:val="Heading1"/>');
+    expect(style(d.styles, "Heading1")).toMatch(/<w:name w:val="heading 1"\/>/i);
+    expect(style(d.styles, "Heading1")).toContain('<w:outlineLvl w:val="0"/>');
+    // The look sits in the style, so changing the style changes every heading.
+    const runs = [...heading.matchAll(/<w:r>[\s\S]*?<\/w:r>/g)].map((m) => m[0]);
+    for (const r of runs) {
+      expect(r).not.toContain("<w:caps/>");
+      expect(r).not.toContain("<w:sz ");
+      expect(r).not.toContain("<w:color ");
+    }
+  });
+
+  it("body text is Normal, in the template's typeface", async () => {
+    const d = await docx("harvard");
+    const normal = style(d.styles, "Normal");
+    expect(normal).toContain('w:ascii="Times New Roman"');
+    expect(paragraphWith(d.xml, "Example Apps, Kyiv | Feb 2024 – Present")).not.toContain("<w:pStyle");
+  });
+
+  it("only section titles are headings", async () => {
+    const d = await docx("junior-qa");
+    const headings = paragraphs(d.xml).filter((p) => p.includes('<w:pStyle w:val="Heading1"/>')).map(text);
+    expect(headings).toEqual(
+      catalogSectionOrder("junior-qa")
+        .map((k) => CATALOG_HEADINGS[k])
+        .filter((h) => texts(d.xml).includes(h)),
+    );
+  });
+});
+
+// The rules the PDF draws as shapes beside or under a heading, the closest Word
+// comes (generateResumeDocx's header comment says why not exactly).
+describe("Word file: rules beside and under headings (retro review of R6)", () => {
+  const contentWidth = (template: ResumeLayout) =>
+    11906 - 2 * Math.round(RESUME_TEMPLATE_DEFAULTS[template].marginHorizontal * 20);
+
+  it.each(["junior-ba", "engineering", "professional"] as const)(
+    "%s: a rule beside the heading to the margin, not a full-width rule under it",
+    async (id) => {
+      const d = await docx(id);
+      const heading = look(d, "Experience");
+      expect(paragraphWith(d.xml, "Experience")).toContain("<w:tab/>");
+      expect(heading).toMatch(new RegExp(`<w:tab w:val="right" w:pos="${contentWidth(id)}" w:leader="underscore"/>|<w:tab [^>]*w:val="right"[^>]*w:leader="underscore"[^>]*w:pos="${contentWidth(id)}"`));
+      expect(heading).not.toMatch(/<w:bottom /);
+    },
+  );
+
+  it("harvard: a short centred stroke under the heading, 52 pt long", async () => {
+    const d = await docx("harvard");
+    const all = paragraphs(d.xml);
+    const i = all.findIndex((p) => text(p) === "Experience");
+    const stroke = all[i + 1];
+    expect(stroke).toContain('<w:pStyle w:val="HeadingRule"/>');
+    const rule = style(d.styles, "HeadingRule");
+    expect(rule).toMatch(/<w:bottom [^>]*w:sz="6"/);
+    const left = Number(/<w:ind [^>]*w:left="(\d+)"/.exec(rule)?.[1]);
+    const right = Number(/<w:ind [^>]*w:right="(\d+)"/.exec(rule)?.[1]);
+    expect(left).toBe(right);
+    expect(contentWidth("harvard") - left - right).toBeCloseTo(52 * 20, -1);
+  });
+
+  it("calm-weight: a short stroke at the left, 33 pt long and 1.5 pt thick", async () => {
+    const d = await docx("calm-weight");
+    const rule = style(d.styles, "HeadingRule");
+    expect(rule).toMatch(/<w:bottom [^>]*w:sz="12"/);
+    const left = Number(/<w:ind [^>]*w:left="(\d+)"/.exec(rule)?.[1] ?? 0);
+    const right = Number(/<w:ind [^>]*w:right="(\d+)"/.exec(rule)?.[1]);
+    expect(left).toBe(0);
+    expect(contentWidth("calm-weight") - right).toBe(33 * 20);
+  });
+
+  it("a template without a stroke has no stroke paragraphs", async () => {
+    const d = await docx("junior-qa");
+    expect(d.xml).not.toContain("HeadingRule");
   });
 });

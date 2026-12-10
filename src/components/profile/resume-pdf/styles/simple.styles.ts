@@ -1,11 +1,13 @@
 import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
+import { MAX_TRACKING_EM, SIMPLE_LOOK as LOOK } from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
+// The numbers live in resumeLook.model, which the Word file reads as well.
 // Letter-spacing above 0.06 em makes a parser read a heading letter by letter:
 // "E X P E R I E N C E" (knowledge base, «Каталог шаблонів резюме» §5а).
-const MAX_TRACKING_EM = 0.06;
+const color = (hex: string) => `#${hex.toLowerCase()}`;
 // Two decimals: 11 × 0.06 is 0.6599999999999999 in floating point.
 const tracking = (size: number) => Math.round(size * MAX_TRACKING_EM * 100) / 100;
 
@@ -19,21 +21,21 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       paddingTop: t.marginVertical,
       paddingBottom: t.marginVertical,
       paddingHorizontal: t.marginHorizontal,
-      color: "#000000",
+      color: color(LOOK.ink),
       lineHeight: t.lineHeight,
     },
     heading: {
-      fontSize: t.pt(20),
+      fontSize: t.pt(LOOK.size.name),
       fontFamily: t.font.bold,
       marginBottom: 8,
     },
     subheading: {
-      fontSize: t.pt(12),
+      fontSize: t.pt(LOOK.size.headline),
       marginBottom: 2,
     },
     contactLine: {
-      fontSize: t.pt(10),
-      color: "#444444",
+      fontSize: t.pt(LOOK.size.contacts),
+      color: color(LOOK.contactsColor),
       marginBottom: 2,
     },
     sectionTitle: {
@@ -45,8 +47,8 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       marginTop: t.sectionSpacing,
     },
     divider: {
-      borderBottomWidth: 0.5,
-      borderBottomColor: "#000000",
+      borderBottomWidth: LOOK.heading.below.width,
+      borderBottomColor: color(LOOK.heading.below.color),
       marginBottom: 6,
     },
     bold: { fontFamily: t.font.bold },
@@ -67,7 +69,7 @@ export function buildSimpleStyles(settings: ResumeExportSettings) {
       flexDirection: "row",
       marginBottom: 1,
     },
-    bullet: { width: t.pt(14), fontSize: t.fontSize },
+    bullet: { width: t.pt(LOOK.size.bullet), fontSize: t.fontSize },
     listText: { flex: 1, fontSize: t.fontSize },
     h2text: {
       fontFamily: t.font.bold,

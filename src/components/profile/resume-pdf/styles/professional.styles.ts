@@ -1,14 +1,16 @@
 import { StyleSheet } from "@react-pdf/renderer";
 import { HtmlStyleSet } from "@/components/pdf-export/types";
 import type { ResumeExportSettings } from "@/models/resumeExport.model";
+import { MAX_TRACKING_EM, PROFESSIONAL_LOOK as LOOK } from "@/models/resumeLook.model";
 import { A4_HEIGHT, resumeStyleTokens } from "./tokens";
 
-const ACCENT = "#34506e";
-const NEAR_BLACK = "#1a1a1a";
-const GRAY = "#555555";
+// The numbers live in resumeLook.model, which the Word file reads as well.
 // Letter-spacing above 0.06 em makes a parser read a heading letter by letter:
 // "E X P E R I E N C E" (knowledge base, «Каталог шаблонів резюме» §5а).
-const MAX_TRACKING_EM = 0.06;
+const color = (hex: string) => `#${hex.toLowerCase()}`;
+const ACCENT = color(LOOK.accent);
+const NEAR_BLACK = color(LOOK.ink);
+const GRAY = color(LOOK.grey);
 // Two decimals: 11 × 0.06 is 0.6599999999999999 in floating point.
 const tracking = (size: number) => Math.round(size * MAX_TRACKING_EM * 100) / 100;
 
@@ -29,27 +31,27 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
     header: { marginBottom: 8 },
     name: {
       fontFamily: t.font.bold,
-      fontSize: t.pt(24),
+      fontSize: t.pt(LOOK.size.name),
       color: NEAR_BLACK,
       marginBottom: 16,
     },
     headline: {
       fontFamily: t.font.regular,
-      fontSize: t.pt(12),
+      fontSize: t.pt(LOOK.size.headline),
       color: ACCENT,
       textTransform: "uppercase",
-      letterSpacing: tracking(t.pt(12)),
+      letterSpacing: tracking(t.pt(LOOK.size.headline)),
       marginBottom: 2,
     },
     contactLine: {
       fontFamily: t.font.regular,
-      fontSize: t.pt(10),
+      fontSize: t.pt(LOOK.size.contacts),
       color: NEAR_BLACK,
       marginBottom: 1,
     },
     thickRule: {
-      borderBottomWidth: 2,
-      borderBottomColor: "#000000",
+      borderBottomWidth: LOOK.headerRule.width,
+      borderBottomColor: color(LOOK.headerRule.color),
       marginBottom: 10,
     },
     // Section heading
@@ -69,8 +71,8 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
     },
     sectionHeadingRule: {
       flex: 1,
-      borderBottomWidth: 0.75,
-      borderBottomColor: ACCENT,
+      borderBottomWidth: LOOK.heading.shape.rule.width,
+      borderBottomColor: color(LOOK.heading.shape.rule.color),
     },
     // Body
     bodyText: {
@@ -93,7 +95,7 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       color: NEAR_BLACK,
     },
     entryMeta: {
-      fontSize: t.pt(10),
+      fontSize: t.pt(LOOK.size.meta),
       color: GRAY,
       marginBottom: 3,
     },
@@ -103,7 +105,7 @@ export function buildProfessionalStyles(settings: ResumeExportSettings) {
       marginBottom: 1,
     },
     bullet: {
-      width: t.pt(12),
+      width: t.pt(LOOK.size.bullet),
       fontSize: t.fontSize,
       color: ACCENT,
     },
