@@ -866,6 +866,10 @@ model PlanItem {
   title       String
   position    Int
   materialUrl String?
+  // A topic's stable key from the template («sdlc-stlc-agile»): the same in every
+  // copy and across template updates, unlike the id. The exam bank and the topic
+  // tests hang on it. Only topics have one.
+  templateKey String?
 
   // Only the student's own state; progress above a leaf is computed, never stored.
   done   Boolean   @default(false)
@@ -876,6 +880,7 @@ model PlanItem {
   document    SharedDocument?
   submissions PlanItemSubmission[]
 
+  @@unique([planId, templateKey])
   @@index([planId, parentId, position])
 }
 

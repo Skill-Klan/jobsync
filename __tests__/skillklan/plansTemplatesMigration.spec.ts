@@ -88,6 +88,14 @@ async function issue(db: PrismaClient, userId: string, track: string, template: 
   return plan.id;
 }
 
+// The columns PlanItem had when these plans were issued. Later migrations add columns
+// (templateKey, 2026-12-10), and the client of the current schema would ask for them on
+// a database that stops at LAST_BEFORE — so every read here names its columns.
+const OLD_COLUMNS = {
+  id: true, planId: true, parentId: true, kind: true, title: true, position: true,
+  materialUrl: true, done: true, doneAt: true, note: true,
+} as const;
+
 // A plan as a tree of what a student sees, to compare with a template.
 interface Shape {
   kind: string;
@@ -96,7 +104,7 @@ interface Shape {
   children: Shape[];
 }
 async function shapeOf(db: PrismaClient, planId: string): Promise<Shape[]> {
-  const rows = await db.planItem.findMany({ where: { planId }, orderBy: { position: "asc" } });
+  const rows = await db.planItem.findMany({ select: OLD_COLUMNS, where: { planId }, orderBy: { position: "asc" } });
   const build = (parentId: string | null): Shape[] =>
     rows
       .filter((r) => r.parentId === parentId)
@@ -110,7 +118,7 @@ const shapeOfTemplate = (nodes: PlanNode[]): Shape[] =>
 async function idAt(db: PrismaClient, planId: string, titles: string[]): Promise<string> {
   let parentId: string | null = null;
   for (const title of titles) {
-    const row: { id: string } = await db.planItem.findFirstOrThrow({ where: { planId, parentId, title } });
+    const row: { id: string } = await db.planItem.findFirstOrThrow({ select: OLD_COLUMNS, where: { planId, parentId, title } });
     parentId = row.id;
   }
   return parentId!;
@@ -158,20 +166,20 @@ describe("the issued plans move to the updated templates", () => {
       for (const p of OLD_PLANS) plans[p.user] = await issue(db, p.user, p.track, oldTemplate(p.file));
       // a plan of a track nobody has a template for: it must stay as it is
       const other = await db.plan.create({ data: { userId: "js", track: "go", title: "Go" } });
-      const m = await db.planItem.create({ data: { planId: other.id, kind: "module", title: "Модуль 1", position: 0 } });
-      await db.planItem.create({ data: { planId: other.id, parentId: m.id, kind: "topic", title: "Тема 1", position: 0, done: true, note: "лишається" } });
+      const m = await db.planItem.create({ select: OLD_COLUMNS, data: { planId: other.id, kind: "module", title: "Модуль 1", position: 0 } });
+      await db.planItem.create({ select: OLD_COLUMNS, data: { planId: other.id, parentId: m.id, kind: "topic", title: "Тема 1", position: 0, done: true, note: "лишається" } });
       javaOtherTrack = other.id;
       // progress of the student with the oldest Java copy
       const p = plans["java-v1"];
       const cases = await idAt(db, p, CASES);
       const hw1 = await idAt(db, p, HW1);
-      const hwTask = (await db.planItem.findFirstOrThrow({ where: { parentId: hw1 }, orderBy: { position: "asc" } })).id;
+      const hwTask = (await db.planItem.findFirstOrThrow({ select: OLD_COLUMNS, where: { parentId: hw1 }, orderBy: { position: "asc" } })).id;
       const apiHw = await idAt(db, p, [...API_TOPIC, API_HW_OLD]);
-      const apiTask = (await db.planItem.findFirstOrThrow({ where: { parentId: apiHw }, orderBy: { position: "asc" } })).id;
+      const apiTask = (await db.planItem.findFirstOrThrow({ select: OLD_COLUMNS, where: { parentId: apiHw }, orderBy: { position: "asc" } })).id;
       const when = new Date("2026-11-04T10:00:00.000Z");
-      await db.planItem.update({ where: { id: cases }, data: { done: true, doneAt: when, note: "зробила" } });
-      await db.planItem.update({ where: { id: hwTask }, data: { done: true, doneAt: when } });
-      await db.planItem.update({ where: { id: apiTask }, data: { note: "уточнити у ментора" } });
+      await db.planItem.update({ select: OLD_COLUMNS, where: { id: cases }, data: { done: true, doneAt: when, note: "зробила" } });
+      await db.planItem.update({ select: OLD_COLUMNS, where: { id: hwTask }, data: { done: true, doneAt: when } });
+      await db.planItem.update({ select: OLD_COLUMNS, where: { id: apiTask }, data: { note: "уточнити у ментора" } });
       ticked = { cases, hw1Task1: hwTask, api: apiTask };
       for (const p of OLD_PLANS) before[p.user] = new Set((await db.planItem.findMany({ where: { planId: plans[p.user] }, select: { id: true } })).map((i) => i.id));
     });
@@ -196,7 +204,7 @@ describe("the issued plans move to the updated templates", () => {
 
   it("keeps the tick, doneAt and note of an item that has a place, and its id; the title is the new one", async () => {
     await withDb(url, async (db) => {
-      const item = await db.planItem.findUniqueOrThrow({ where: { id: ticked.cases } });
+      const item = await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: ticked.cases } });
       expect(item).toMatchObject({
         planId: plans["java-v1"],
         kind: "item",
@@ -210,7 +218,7 @@ describe("the issued plans move to the updated templates", () => {
 
   it("a sub-task keeps its number: ДЗ 1 task 1 is still task 1, now in the new words", async () => {
     await withDb(url, async (db) => {
-      const task = await db.planItem.findUniqueOrThrow({ where: { id: ticked.hw1Task1 } });
+      const task = await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: ticked.hw1Task1 } });
       expect(task).toMatchObject({ kind: "homework_task", title: "1. SDLC: що це і навіщо; 6 етапів з прикладом дії тестувальника на кожному", done: true });
       expect(task.doneAt?.toISOString()).toBe("2026-11-04T10:00:00.000Z");
     });
@@ -218,11 +226,11 @@ describe("the issued plans move to the updated templates", () => {
 
   it("a homework follows its topic, not its number: API intro was ДЗ 13, is ДЗ 15", async () => {
     await withDb(url, async (db) => {
-      const task = await db.planItem.findUniqueOrThrow({ where: { id: ticked.api } });
+      const task = await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: ticked.api } });
       expect(task).toMatchObject({ kind: "homework_task", title: "1. Що таке API, HTTP, REST; REST vs SOAP", note: "уточнити у ментора" });
-      const homework = await db.planItem.findUniqueOrThrow({ where: { id: task.parentId! } });
+      const homework = await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: task.parentId! } });
       expect(homework.title).toBe("ДЗ 15");
-      const topic = await db.planItem.findUniqueOrThrow({ where: { id: homework.parentId! } });
+      const topic = await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: homework.parentId! } });
       expect(topic.title).toBe("Тема 1: Введення в API");
     });
   });
@@ -230,9 +238,9 @@ describe("the issued plans move to the updated templates", () => {
   it("adds what is new, not done: the AI module and the new GitHub Actions topic", async () => {
     await withDb(url, async (db) => {
       const planId = plans["java-v3"];
-      const ai = await db.planItem.findFirstOrThrow({ where: { planId, kind: "module", title: { startsWith: "Модуль 8: AI для QA" } } });
+      const ai = await db.planItem.findFirstOrThrow({ select: OLD_COLUMNS, where: { planId, kind: "module", title: { startsWith: "Модуль 8: AI для QA" } } });
       expect(before["java-v3"].has(ai.id)).toBe(false);
-      const added = await db.planItem.findMany({ where: { planId, id: { notIn: [...before["java-v3"]] } } });
+      const added = await db.planItem.findMany({ select: OLD_COLUMNS, where: { planId, id: { notIn: [...before["java-v3"]] } } });
       expect(added.length).toBeGreaterThan(0);
       expect(added.every((i) => i.done === false && i.doneAt === null && i.note === null)).toBe(true);
     });
@@ -240,7 +248,7 @@ describe("the issued plans move to the updated templates", () => {
 
   it("drops an old item with no place and no progress: ДЗ 1 has five tasks now, not seven", async () => {
     await withDb(url, async (db) => {
-      const hw = await db.planItem.findFirstOrThrow({ where: { planId: plans["java-v1"], kind: "homework", title: "ДЗ 1" } });
+      const hw = await db.planItem.findFirstOrThrow({ select: OLD_COLUMNS, where: { planId: plans["java-v1"], kind: "homework", title: "ДЗ 1" } });
       expect(await db.planItem.count({ where: { parentId: hw.id } })).toBe(5);
     });
   });
@@ -257,7 +265,7 @@ describe("the issued plans move to the updated templates", () => {
 
   it("leaves a plan of another track as it was", async () => {
     await withDb(url, async (db) => {
-      const items = await db.planItem.findMany({ where: { planId: javaOtherTrack }, orderBy: { position: "asc" } });
+      const items = await db.planItem.findMany({ select: OLD_COLUMNS, where: { planId: javaOtherTrack }, orderBy: { position: "asc" } });
       expect(items.map((i) => [i.title, i.done, i.note])).toEqual([
         ["Модуль 1", false, null],
         ["Тема 1", true, "лишається"],
@@ -285,10 +293,10 @@ describe("the guard", () => {
       planId = await issue(db, "java-v1", "java", oldTemplate("java.5104eb4.json"));
       const hw = await idAt(db, planId, HW1);
       // task 6 of ДЗ 1 («Назви чотири основні ролі…») is not in the new ДЗ 1, which has five tasks
-      const tasks = await db.planItem.findMany({ where: { parentId: hw }, orderBy: { position: "asc" } });
+      const tasks = await db.planItem.findMany({ select: OLD_COLUMNS, where: { parentId: hw }, orderBy: { position: "asc" } });
       expect(tasks).toHaveLength(7);
       lostTask = tasks[6].id;
-      await db.planItem.update({ where: { id: lostTask }, data: { done: true } });
+      await db.planItem.update({ select: OLD_COLUMNS, where: { id: lostTask }, data: { done: true } });
     });
     let before = 0;
     await withDb(url, async (db) => {
@@ -306,7 +314,7 @@ describe("the guard", () => {
 
     await withDb(url, async (db) => {
       expect(await db.planItem.count({ where: { planId } })).toBe(before);
-      expect(await db.planItem.findUniqueOrThrow({ where: { id: lostTask } })).toMatchObject({ done: true, title: expect.stringMatching(/^6\. /) });
+      expect(await db.planItem.findUniqueOrThrow({ select: OLD_COLUMNS, where: { id: lostTask } })).toMatchObject({ done: true, title: expect.stringMatching(/^6\. /) });
       expect(await shapeOf(db, planId)).toEqual(shapeOfTemplate(oldTemplate("java.5104eb4.json").children));
     });
   }, 180_000);
@@ -332,7 +340,7 @@ describe("the guard", () => {
     });
     prisma(["migrate", "deploy"], url);
     await withDb(url, async (db) => {
-      const now = await db.planItem.findMany({ where: { planId } });
+      const now = await db.planItem.findMany({ select: OLD_COLUMNS, where: { planId } });
       expect(now.map((i) => i.id).sort()).toEqual(ids);
       expect(now.filter((i) => i.kind === "item").every((i) => i.done)).toBe(true);
       expect(await shapeOf(db, planId)).toEqual(shapeOfTemplate(getPlanTemplate("java")!.children));
