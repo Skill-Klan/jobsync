@@ -135,7 +135,8 @@
     "fitPage": "Fit page",
     "fitPageLabel": "Fit whole page",
     "fitWidth": "Fit width",
-    "fitWidthLabel": "Fit page width"
+    "fitWidthLabel": "Fit page width",
+    "retry": "Try again"
   },
   "resumeExport": {
     "emptyMessage": "Add your contact info and at least one section to preview.",
@@ -457,10 +458,10 @@
     "description": "See how each template looks before you fill anything in, and pick the one you like.",
     "list": "Templates",
     "preview": "Template {name} on the sample resume",
-    "currentShort": "yours",
+    "currentShort": "current",
     "isCurrent": "Current template",
     "use": "Use this template",
-    "sampleNote": "Shown on a made-up sample resume. Your resume changes only when you pick a template; your data stays as it is."
+    "sampleNote": "Made-up sample. Pick a template and its font, size and spacing apply; your data stays."
   },
   "resumeEditor": {
     "livePreview": "Live preview",
