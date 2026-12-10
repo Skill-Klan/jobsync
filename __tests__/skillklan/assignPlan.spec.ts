@@ -7,6 +7,7 @@
 //   · one copy per student and track: a second request does not duplicate it
 //     and does not reset what the student has done;
 //   · an unknown track or an unknown student creates nothing.
+//   · (owner 2026-12-10, D192) every topic of the copy carries the template's stable key.
 // Real migrations on a real SQLite file; the template is the real Java one.
 import fs from "fs";
 import os from "os";
@@ -70,6 +71,12 @@ describe("assignPlan", () => {
     // every link to a material survives
     const links = (n: PlanNode[]): number => n.reduce((s, x) => s + (x.materialUrl ? 1 : 0) + links(x.children ?? []), 0);
     expect(rows.filter((r) => r.materialUrl).length).toBe(links(java.children));
+    // D192: every topic of the copy keeps the template's key; nothing else has one
+    const keyOf = new Map<string, string>(java.children.flatMap((m) => m.children!.map((t) => [t.title, t.key!] as [string, string])));
+    const topics = rows.filter((r) => r.kind === "topic");
+    expect(topics).toHaveLength(39);
+    for (const t of topics) expect(t.templateKey).toBe(keyOf.get(t.title));
+    expect(rows.filter((r) => r.kind !== "topic" && r.templateKey !== null)).toEqual([]);
   }, 60_000);
 
   it.each(["javascript", "python", "manual"])("gives the student the whole %s template too, in order", async (track) => {

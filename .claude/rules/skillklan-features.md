@@ -45,6 +45,9 @@ Read the area's doc before the first edit — it holds the owner's decisions and
   attached to the document; «Прийнято» / «На доопрацювання» — only that mentor, «Прийнято» ticks the homework's tasks;
   the admin and the QA moderator see tags only. Needs both `plans` and `documents` on. A plan-template migration must keep
   a homework with a document or hand-ins.
+- **Topic keys** (D192, 2026-12-10): every `topic` of a template has a `key` (lowercase words joined by `-`, unique in
+  the track); a copy stores it in `PlanItem.templateKey`. The topic tests and the question bank hang on it. A key is
+  never changed or reused — renaming a topic keeps its key; a plan-template migration must carry `templateKey` over.
 - **Document comments** (D134–D136, D140): both the mentor and the student start threads and reply; «Виправлено» and
   «Повернути» — the mentor only; nobody in the document deletes, not even their own (D140) — don't add a delete action
   for participants; the admin's and QA moderator's deleting, with a confirmation, comes with their view (D121). Every action in `document-comment.actions.ts` re-checks

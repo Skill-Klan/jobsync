@@ -8,6 +8,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "sdlc-stlc-agile",
           "title": "Тема 1: SDLC, STLC, Agile, Scrum",
           "children": [
             {
@@ -121,6 +122,7 @@
         },
         {
           "kind": "topic",
+          "key": "test-cases-bugs-checklists",
           "title": "Тема 2: Тест-кейси, баг-репорти, чеклісти",
           "children": [
             {
@@ -212,6 +214,7 @@
         },
         {
           "kind": "topic",
+          "key": "lang-syntax",
           "title": "Тема 3: Вступ до JavaScript для тестувальників (базовий синтаксис)",
           "children": [
             {
@@ -322,6 +325,7 @@
         },
         {
           "kind": "topic",
+          "key": "lang-scripting",
           "title": "Тема 4: JavaScript для простих автоматизаційних сценаріїв",
           "children": [
             {
@@ -412,6 +416,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "test-design-techniques",
           "title": "Тема 1: Техніки тест-дизайну",
           "children": [
             {
@@ -477,6 +482,7 @@
         },
         {
           "kind": "topic",
+          "key": "test-documentation",
           "title": "Тема 2: Поглиблена робота з тест-кейсами та тестовою документацією",
           "children": [
             {
@@ -554,6 +560,7 @@
         },
         {
           "kind": "topic",
+          "key": "lang-oop",
           "title": "Тема 3: JavaScript — класи та ООП",
           "children": [
             {
@@ -610,6 +617,7 @@
         },
         {
           "kind": "topic",
+          "key": "lang-collections",
           "title": "Тема 4: JavaScript — колекції, помилки та async/await",
           "children": [
             {
@@ -698,6 +706,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "web-basics",
           "title": "Тема 1: Web-основи (мануально)",
           "children": [
             {
@@ -772,6 +781,7 @@
         },
         {
           "kind": "topic",
+          "key": "ui-driver-locators",
           "title": "Тема 2: Playwright — запуск, локатори та автоочікування",
           "children": [
             {
@@ -856,6 +866,7 @@
         },
         {
           "kind": "topic",
+          "key": "test-framework",
           "title": "Тема 3: Playwright Test — тест-раннер і перевірки",
           "children": [
             {
@@ -900,6 +911,7 @@
         },
         {
           "kind": "topic",
+          "key": "page-object-model",
           "title": "Тема 4: Page Object Model та патерни",
           "children": [
             {
@@ -960,6 +972,7 @@
         },
         {
           "kind": "topic",
+          "key": "ui-stability",
           "title": "Тема 5: Стабільність тестів і Trace Viewer (Optional)",
           "children": [
             {
@@ -1012,6 +1025,7 @@
         },
         {
           "kind": "topic",
+          "key": "ui-mini-project",
           "title": "Тема 6: Власні автотести (міні-проєкт) (Optional)",
           "children": [
             {
@@ -1054,6 +1068,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "api-intro",
           "title": "Тема 1: Введення в API",
           "children": [
             {
@@ -1103,6 +1118,7 @@
         },
         {
           "kind": "topic",
+          "key": "api-postman",
           "title": "Тема 2: Ручне тестування API (Postman)",
           "children": [
             {
@@ -1148,6 +1164,7 @@
         },
         {
           "kind": "topic",
+          "key": "api-automation",
           "title": "Тема 3: Автоматизація API-тестів (Playwright API)",
           "children": [
             {
@@ -1196,6 +1213,7 @@
         },
         {
           "kind": "topic",
+          "key": "api-mocking",
           "title": "Тема 4: Мокування API (WireMock) (Optional)",
           "children": [
             {
@@ -1226,6 +1244,7 @@
         },
         {
           "kind": "topic",
+          "key": "message-brokers-kafka",
           "title": "Тема 5: Брокери повідомлень і Kafka (основи) (Optional)",
           "children": [
             {
@@ -1270,6 +1289,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "ci-github-actions",
           "title": "Тема 1: GitHub Actions",
           "children": [
             {
@@ -1310,6 +1330,7 @@
         },
         {
           "kind": "topic",
+          "key": "test-reporting",
           "title": "Тема 2: Репортинг (HTML-звіт Playwright і Allure)",
           "children": [
             {
@@ -1354,6 +1375,7 @@
         },
         {
           "kind": "topic",
+          "key": "git-advanced",
           "title": "Тема 3: Git поглиблено (Optional)",
           "children": [
             {
@@ -1395,6 +1417,7 @@
         },
         {
           "kind": "topic",
+          "key": "docker-basics",
           "title": "Тема 4: Docker: основи (Optional)",
           "children": [
             {
@@ -1435,6 +1458,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "db-basics",
           "title": "Тема 0: Базові знання про БД",
           "children": [
             {
@@ -1502,6 +1526,7 @@
         },
         {
           "kind": "topic",
+          "key": "sql-select-insert",
           "title": "Тема 1: SQL-запити (SELECT, INSERT)",
           "children": [
             {
@@ -1525,6 +1550,7 @@
         },
         {
           "kind": "topic",
+          "key": "sql-update-delete",
           "title": "Тема 2: Оновлення та видалення (UPDATE, DELETE)",
           "children": [
             {
@@ -1540,6 +1566,7 @@
         },
         {
           "kind": "topic",
+          "key": "sql-filtering",
           "title": "Тема 3: Пошук та фільтрація",
           "children": [
             {
@@ -1559,6 +1586,7 @@
         },
         {
           "kind": "topic",
+          "key": "sql-aggregation",
           "title": "Тема 4: Агрегація та групування",
           "children": [
             {
@@ -1584,6 +1612,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "mobile-basics",
           "title": "Тема 0: Базові знання про мобільне тестування",
           "children": [
             {
@@ -1643,6 +1672,7 @@
         },
         {
           "kind": "topic",
+          "key": "mobile-tools",
           "title": "Тема 1: Інструменти та середовища тестування",
           "children": [
             {
@@ -1702,6 +1732,7 @@
         },
         {
           "kind": "topic",
+          "key": "mobile-automation",
           "title": "Тема 2: Автоматизація мобільного тестування",
           "children": [
             {
@@ -1741,6 +1772,7 @@
         },
         {
           "kind": "topic",
+          "key": "charles-proxy",
           "title": "Тема 3: Charles — перехоплення HTTP/HTTPS трафіку",
           "children": [
             {
@@ -1796,6 +1828,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "ai-llm-basics",
           "title": "Тема 1: Що таке AI і LLM (базові поняття)",
           "children": [
             {
@@ -1870,6 +1903,7 @@
         },
         {
           "kind": "topic",
+          "key": "ai-prompting",
           "title": "Тема 2: Як спілкуватись з AI (промпти)",
           "children": [
             {
@@ -1912,6 +1946,7 @@
         },
         {
           "kind": "topic",
+          "key": "ai-in-qa",
           "title": "Тема 3: AI у роботі QA",
           "children": [
             {
@@ -1956,6 +1991,7 @@
         },
         {
           "kind": "topic",
+          "key": "ai-agents-mcp",
           "title": "Тема 4: Агенти, tools і MCP",
           "children": [
             {
@@ -2022,6 +2058,7 @@
         },
         {
           "kind": "topic",
+          "key": "ai-skills-subagents",
           "title": "Тема 5: Skills, субагенти та інструкції проєкту",
           "children": [
             {
@@ -2062,6 +2099,7 @@
         },
         {
           "kind": "topic",
+          "key": "ai-safety-ethics",
           "title": "Тема 6: Безпека і етика використання AI",
           "children": [
             {
@@ -2100,6 +2138,7 @@
       "children": [
         {
           "kind": "topic",
+          "key": "career-resume",
           "title": "Тема 1: Резюме",
           "children": [
             {
@@ -2115,6 +2154,7 @@
         },
         {
           "kind": "topic",
+          "key": "career-legend",
           "title": "Тема 2: Легенда кандидата",
           "children": [
             {
@@ -2133,6 +2173,7 @@
         },
         {
           "kind": "topic",
+          "key": "career-mock-interviews",
           "title": "Тема 3: Тестові співбесіди",
           "children": [
             {
@@ -2152,6 +2193,7 @@
         },
         {
           "kind": "topic",
+          "key": "career-linkedin-djinni",
           "title": "Тема 4: Профіль в LinkedIn та Djinni",
           "children": [
             {

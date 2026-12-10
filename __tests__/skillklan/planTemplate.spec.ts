@@ -210,6 +210,7 @@ describe("the template shape rule", () => {
           {
             kind: "topic",
             title: "T",
+            key: "t",
             materialUrl: "https://docs.example.test/t",
             children: [
               { kind: "group", title: "G", children: [{ kind: "item", title: "P" }] },
@@ -255,5 +256,70 @@ describe("looking a template up", () => {
     expect(getPlanTemplate("go")).toBeNull();
     expect(getPlanTemplate("constructor")).toBeNull();
     expect(getPlanTemplate("__proto__")).toBeNull();
+  });
+});
+
+// Requirement — owner 2026-12-10, D192–D200 (a test after every closed topic; the
+// question bank hangs on the topic): every topic of a template carries a stable key:
+//   · lowercase words joined by «-», unique in its track;
+//   · only a topic has one;
+//   · a key once issued is never changed or reused — the bank and the students' test
+//     history point at it, so the list below is the contract, not a snapshot;
+//   · a topic of the same subject in several tracks may share a key (questions are
+//     limited to their tracks by the bank, not by the key).
+const topicKeys = (t: { children: PlanNode[] }) => t.children.flatMap((m) => m.children!.map((c) => c.key));
+
+describe("topic keys", () => {
+  it.each(ALL_TRACKS)("%s: every topic has a key of lowercase words, none twice; nothing else has one", (name) => {
+    const keys = topicKeys(tracks[name]);
+    expect(keys.every((k) => typeof k === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(k))).toBe(true);
+    expect(new Set(keys).size).toBe(keys.length);
+    walk(tracks[name].children, (n) => {
+      if (n.kind !== "topic") expect(n.key).toBeUndefined();
+    });
+  });
+
+  it("the Manual QA keys, in plan order — the bank's contract", () => {
+    expect(topicKeys(tracks.manual)).toEqual([
+      "sdlc-stlc-agile", "test-cases-bugs-checklists", "testing-types-reporting",
+      "test-design-techniques", "test-documentation",
+      "web-basics",
+      "api-intro", "api-postman", "api-swagger-test-design", "api-mocking", "message-brokers-kafka",
+      "db-basics", "sql-select-insert", "sql-update-delete", "sql-filtering", "sql-aggregation",
+      "mobile-basics", "mobile-tools", "charles-proxy",
+      "ai-llm-basics", "ai-prompting", "ai-in-qa", "ai-agents-mcp", "ai-skills-subagents", "ai-safety-ethics",
+      "career-resume", "career-legend", "career-mock-interviews", "career-linkedin-djinni",
+    ]);
+  });
+
+  it("the automation tracks: as many keys as topics (39, 42, 42), the shared start the same as Manual QA", () => {
+    expect([tracks.java, tracks.javascript, tracks.python].map((t) => topicKeys(t).length)).toEqual([39, 42, 42]);
+    for (const t of [tracks.java, tracks.javascript, tracks.python]) {
+      expect(topicKeys(t).slice(0, 2)).toEqual(["sdlc-stlc-agile", "test-cases-bugs-checklists"]);
+      expect(topicKeys(t)).toContain("page-object-model");
+    }
+  });
+
+  const topic = (extra: Record<string, unknown>) => ({
+    track: "t",
+    title: "T",
+    children: [{ kind: "module", title: "M", children: [{ kind: "topic", title: "Тема", children: [{ kind: "item", title: "п" }], ...extra }] }],
+  });
+
+  it("a template whose topic has no key, a bad key or a key used twice is refused", () => {
+    expect(() => validatePlanTemplate(topic({}))).toThrow(/needs a key/);
+    expect(() => validatePlanTemplate(topic({ key: "SDLC" }))).toThrow(/needs a key/);
+    expect(() => validatePlanTemplate(topic({ key: "тема" }))).toThrow(/needs a key/);
+    expect(() => validatePlanTemplate(topic({ key: "a--b" }))).toThrow(/needs a key/);
+    const twice = topic({ key: "same" });
+    twice.children[0].children.push({ kind: "topic", title: "Друга", key: "same", children: [{ kind: "item", title: "п" }] } as never);
+    expect(() => validatePlanTemplate(twice)).toThrow(/used twice/);
+    expect(() => validatePlanTemplate(topic({ key: "fine-1" }))).not.toThrow();
+  });
+
+  it("a key on anything but a topic is refused", () => {
+    const t = topic({ key: "ok" });
+    (t.children[0] as Record<string, unknown>).key = "module-key";
+    expect(() => validatePlanTemplate(t)).toThrow(/only a topic has a key/);
   });
 });

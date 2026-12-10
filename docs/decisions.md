@@ -137,6 +137,22 @@ Only decisions that matter for code are listed.
 | D165 | **A thread on a removed element stays, marked** (2026-12-04, «Лишається з позначкою»): «Елемент видалено зі схеми»; the mentor closes it with «Виправлено»; the element brought back — the badge is on it again. |
 | D166 | **The rest as on a text** (2026-12-04, «Так, як у тексті»): both reply (D135), only a mentor marks «Виправлено» (D136), nobody in the document deletes (D140). |
 
+### A test after every topic of the study plan (owner 2026-12-10)
+
+| # | Decision |
+|---|---|
+| D190 | **A topic counts as passed by its ticks or its accepted homework**; a topic with no ticks is not asked. |
+| D192 | **A mandatory test after every closed topic; the student does not move on until it is passed** (replaces the monthly exam, D191). |
+| D193 | A topic is closed when all its points are ticked **or** its homework is accepted — then its test appears. |
+| D194 | Until the test is passed, the next topics refuse ticks and «Здати завдання»; they stay visible. |
+| D195 | Passed at **70 %**. |
+| D196 | Attempts without a limit, **15 minutes** between them; every attempt and its percentage stay under the topic in the plan. |
+| D197 | Unlocking without a test: **the admin for anyone, the QA moderator for QA students**; not the mentor. |
+| D198 | Every test adds 1–2 questions from topics passed before; they do not count towards passing. |
+| D199 | Topics closed before the release: a red «Тестування по темі не пройдено» under each, «Натисніть, щоб пройти» and a small slowly blinking dot, gone once the test is passed. |
+| D200 | A topic with no questions in the bank has no test and no lock. |
+| D201 | Topics closed before the release do not lock anything — the red label only. |
+
 ## Engineering
 
 | # | Decision |
