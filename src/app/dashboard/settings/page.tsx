@@ -1,6 +1,7 @@
 import SettingsView from "@/components/settings/SettingsView";
 import { isAdminSession } from "@/skillklan/cabinetAdmin";
 import { getFeatureFlags } from "@/skillklan/featureFlags";
+import { mcpUrl, publicOrigin } from "@/skillklan/claude/oauth";
 import type { Metadata } from "next";
 import { getTranslations } from "@/i18n/server";
 
@@ -14,5 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
 // gets no section and no switch values at all — not a hidden one.
 export default async function SettingsPage() {
   const features = (await isAdminSession()) ? await getFeatureFlags() : null;
-  return <SettingsView features={features} />;
+  const origin = publicOrigin();
+  return <SettingsView features={features} claudeAddress={origin ? mcpUrl(origin) : null} />;
 }

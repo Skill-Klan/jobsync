@@ -66,6 +66,12 @@ export const FEATURES = {
   // refuses. Data kept (matches, reviews, usage records). Off at launch
   // (owner 2026-11-19, SKD-55); the paid path is still being built (J4).
   ai: { default: false, group: "ai" },
+  // The student's own Claude, connected over MCP (owner 2026-12-10, D188,
+  // D189): Settings → «Claude» with the address to add in Claude, the
+  // «Дозволити?» page, and /api/mcp itself. Off: no section, the page and the
+  // token endpoint refuse, and every call from Claude gets 403 — connections
+  // stay and work again once it is on. Off at launch.
+  claude: { default: false, group: "ai" },
   // Cover letters: adding, editing, exporting and deleting them in the profile,
   // the «cover letter» choice on the job form, the letter tab and button on a job
   // (and so generating one). Off: none of it is shown and the actions refuse.

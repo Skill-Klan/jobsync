@@ -57,6 +57,9 @@ const en = leaves(MESSAGES.en as unknown as Tree);
 
 // Strings that are the same in both languages on purpose.
 const SAME_IN_BOTH = new Set<string>([
+  // The product name, in both languages (D189).
+  "settings.sections.claude",
+  "settings.features.items.claude.label",
   // Resume builder R7: a language picker names each language in itself.
   "profile.resumeLanguage.short.uk",
   "profile.resumeLanguage.short.en",
