@@ -7,6 +7,7 @@
 //   · one copy per student and track: a second request does not duplicate it
 //     and does not reset what the student has done;
 //   · an unknown track or an unknown student creates nothing.
+//   · (owner 2026-12-10, D192) every topic of the copy carries the template's stable key.
 // Real migrations on a real SQLite file; the template is the real Java one.
 import fs from "fs";
 import os from "os";
@@ -46,6 +47,14 @@ function outlineOfCopy(rows: Row[], parentId: string | null = null, depth = 0): 
     .flatMap((r) => [`${depth}|${r.kind}|${r.title}`, ...outlineOfCopy(rows, r.id, depth + 1)]);
 }
 
+// «module / topic → key» in reading order, from the template and from a copy.
+const topicKeysOfTemplate = (modules: PlanNode[]) =>
+  modules.flatMap((m) => m.children!.map((t) => `${m.title} / ${t.title} → ${t.key}`));
+function topicKeysOfCopy(rows: (Row & { templateKey: string | null })[]): string[] {
+  const sorted = (parentId: string | null) => rows.filter((r) => r.parentId === parentId).sort((x, y) => x.position - y.position);
+  return sorted(null).flatMap((m) => sorted(m.id).filter((t) => t.kind === "topic").map((t) => `${m.title} / ${t.title} → ${t.templateKey}`));
+}
+
 describe("assignPlan", () => {
   const java = getPlanTemplate("java")!;
 
@@ -70,6 +79,9 @@ describe("assignPlan", () => {
     // every link to a material survives
     const links = (n: PlanNode[]): number => n.reduce((s, x) => s + (x.materialUrl ? 1 : 0) + links(x.children ?? []), 0);
     expect(rows.filter((r) => r.materialUrl).length).toBe(links(java.children));
+    // D192: every topic of the copy keeps the template's key; nothing else has one
+    expect(topicKeysOfCopy(rows)).toEqual(topicKeysOfTemplate(java.children));
+    expect(rows.filter((r) => r.kind !== "topic" && r.templateKey !== null)).toEqual([]);
   }, 60_000);
 
   it.each(["javascript", "python", "manual"])("gives the student the whole %s template too, in order", async (track) => {
@@ -79,6 +91,7 @@ describe("assignPlan", () => {
     if (!result.ok) return;
     const rows = await db.planItem.findMany({ where: { planId: result.planId } });
     expect(outlineOfCopy(rows)).toEqual(outline(template.children));
+    expect(topicKeysOfCopy(rows)).toEqual(topicKeysOfTemplate(template.children));
     expect((await db.plan.findUniqueOrThrow({ where: { id: result.planId } })).title).toBe(template.title);
     // «Java» and «JavaScript» are different plans of one student
     expect(await db.plan.count({ where: { userId: "b", track } })).toBe(1);

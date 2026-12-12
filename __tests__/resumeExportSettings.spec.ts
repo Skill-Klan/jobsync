@@ -19,7 +19,7 @@ describe("defaultResumeExportSettings", () => {
       template: "simple",
       font: "helvetica",
       fontSize: 11,
-      lineHeight: 1.4,
+      lineHeight: 1.3, // R4 (2026-12-09): 1.3 keeps a junior's resume on one page (resumeBuiltinTemplatesAts.spec).
       marginVertical: 40,
       marginHorizontal: 48,
       sectionSpacing: 6,

@@ -37,7 +37,7 @@ describe("styleTokens at the defaults", () => {
 
   it("passes every setting straight through", () => {
     expect(t.fontSize).toBe(11);
-    expect(t.lineHeight).toBe(1.4);
+    expect(t.lineHeight).toBe(1.3); // R4 (2026-12-09): 1.3 keeps a junior's resume on one page (resumeBuiltinTemplatesAts.spec).
     expect(t.marginVertical).toBe(40);
     expect(t.marginHorizontal).toBe(48);
     expect(t.sectionSpacing).toBe(6);
@@ -84,7 +84,7 @@ describe("the fontSize setting", () => {
 
   it("leaves every spacing token alone", () => {
     const t = tokens({ fontSize: 16 });
-    expect(t.lineHeight).toBe(1.4);
+    expect(t.lineHeight).toBe(1.3);
     expect(t.marginHorizontal).toBe(48);
     expect(t.entrySpacing).toBe(8);
   });

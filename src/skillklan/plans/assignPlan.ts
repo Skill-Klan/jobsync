@@ -12,7 +12,16 @@ type Row = Prisma.PlanItemCreateManyInput;
 function flatten(planId: string, nodes: PlanNode[], parentId: string | null, out: Row[]): void {
   nodes.forEach((node, position) => {
     const id = randomUUID();
-    out.push({ id, planId, parentId, kind: node.kind, title: node.title, position, materialUrl: node.materialUrl ?? null });
+    out.push({
+      id,
+      planId,
+      parentId,
+      kind: node.kind,
+      title: node.title,
+      position,
+      materialUrl: node.materialUrl ?? null,
+      templateKey: node.key ?? null,
+    });
     flatten(planId, node.children ?? [], id, out);
   });
 }

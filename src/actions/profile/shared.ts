@@ -63,6 +63,8 @@ export const resumeCopySelect = {
   id: true,
   profileId: true,
   title: true,
+  exportSettings: true,
+  language: true,
   ContactInfo: true,
   ResumeSections: {
     include: {
@@ -72,6 +74,9 @@ export const resumeCopySelect = {
       licenseOrCertifications: true,
       others: true,
       skills: true,
+      projects: { orderBy: { createdAt: "asc" } },
+      languages: { orderBy: { createdAt: "asc" } },
+      volunteering: { orderBy: { createdAt: "asc" } },
     },
   },
 } as const;

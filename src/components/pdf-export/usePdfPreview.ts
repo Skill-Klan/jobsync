@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { settingsKey } from "@/models/pdfExport.model";
 
 const PREVIEW_DEBOUNCE_MS = 250;
@@ -10,14 +10,20 @@ export type PreviewResult = { blob: Blob; filename: string };
 // touches no canvas and creates no object URL — PdfPreviewPane owns rendering.
 // `generate` is held in a ref so an inline arrow at the call site does not
 // re-trigger the effect on every render.
+// `revision` names the document's content: a preview beside a form that keeps
+// changing (the resume editor) must not be served from the cache of an older
+// version with the same settings.
 export function usePdfPreview<T extends object>(
   generate: (settings: T) => Promise<PreviewResult>,
   settings: T,
   active: boolean,
+  revision = "",
 ) {
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // Bumped only by retry(): until then the effect runs exactly as before.
+  const [attempt, setAttempt] = useState(0);
 
   const cacheRef = useRef(new Map<string, PreviewResult>());
   const hasRenderedRef = useRef(false);
@@ -31,7 +37,9 @@ export function usePdfPreview<T extends object>(
 
   // Sorted, so a rebuilt settings object hits the same cache entry as a
   // spread one and key order carries no meaning.
-  const key = settingsKey(settings);
+  const key = `${revision}|${settingsKey(settings)}`;
+  const keyRef = useRef(key);
+  keyRef.current = key;
 
   useEffect(() => {
     if (!active) {
@@ -84,12 +92,21 @@ export function usePdfPreview<T extends object>(
 
     const timer = setTimeout(() => void run(), PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [active, key]);
+  }, [active, key, attempt]);
+
+  // Draws the current document again, at once: a failed generation is not
+  // cached, and a blob pdf.js could not draw is dropped, so a fresh one is made.
+  const retry = useCallback(() => {
+    cacheRef.current.delete(keyRef.current);
+    hasRenderedRef.current = false;
+    setAttempt((n) => n + 1);
+  }, []);
 
   return {
     blob: result?.blob ?? null,
     filename: result?.filename ?? null,
     isGenerating,
     error,
+    retry,
   };
 }

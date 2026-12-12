@@ -1,3 +1,4 @@
+import type { ExtraSectionLike } from "@/lib/resumeExtrasText";
 import type { AutomationRunStatus } from "@/models/automation.model";
 import type { Resume as PrismaResume } from "@prisma/client";
 
@@ -60,5 +61,8 @@ export interface ResumeWithSections extends PrismaResume {
       order: number;
       Tag: { id: string; label: string };
     }>;
+    projects?: ExtraSectionLike["projects"];
+    languages?: ExtraSectionLike["languages"];
+    volunteering?: ExtraSectionLike["volunteering"];
   }>;
 }

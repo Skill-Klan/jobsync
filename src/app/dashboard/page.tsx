@@ -32,9 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Dashboard({ searchParams }: {
-  searchParams?: Promise<{ applications?: string }>;
-} = {}) {
-  const shared = (await searchParams)?.applications === "shared";
+  searchParams: Promise<{ applications?: string | string[] }>;
+}) {
+  const shared = (await searchParams).applications === "shared";
   const [feed, jobsText] = await Promise.all([
     loadJobBank({ personal: !shared, day: getLocalDayRange(0) }),
     getTranslations("jobs"),

@@ -2,21 +2,32 @@ import React from "react";
 import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
+import { coerceResumeLang, resumeLevelText, resumeMonthYear, resumePageText, resumeTexts, type ResumeLang } from "@/models/resumeLanguage.model";
 import type { ProfessionalStyles } from "./styles/professional.styles";
 import { ResumeHtmlNodes } from "./generateResumePdf";
+import { extraBlocks } from "./extraEntries";
+import { buildContactParts } from "../pdf-contact-parts";
 
-function formatDate(date: Date | undefined | null): string {
-  if (!date) return "Present";
-  return format(new Date(date), "MMM yyyy");
+function formatDate(date: Date | undefined | null, lang: ResumeLang): string {
+  if (!date) return resumeTexts(lang).present;
+  return resumeMonthYear(lang, date);
 }
 
 function formatLocation(label: string | undefined): string {
   return label && label !== "Not specified" ? label : "";
 }
 
-function yearRange(startDate: Date, endDate?: Date | null): string {
+// Resume builder R4 (2026-12-09): one column, as the ATS rules ask (plan
+// «Конструктор резюме» §5, checked by resumeProfessionalAts.spec): the
+// contacts under the name, each date in its employer's line, skills one
+// category per line, education and certificates one after the other.
+const SEP = " · ";
+const joined = (...parts: (string | null | undefined | false)[]) =>
+  parts.filter(Boolean).join(SEP);
+
+function yearRange(startDate: Date, endDate: Date | null | undefined, lang: ResumeLang): string {
   const start = format(new Date(startDate), "yyyy");
-  const end = endDate ? format(new Date(endDate), "yyyy") : "Present";
+  const end = endDate ? format(new Date(endDate), "yyyy") : resumeTexts(lang).present;
   return `${start} – ${end}`;
 }
 
@@ -37,9 +48,11 @@ function SectionHeading({
 
 // Renders sections that use licenseOrCertifications (CERTIFICATION, LICENSE, COURSE, etc.)
 function CertLikeSection({
+  lang,
   section,
   s,
 }: {
+  lang: ResumeLang;
   section: ResumeSection;
   s: ProfessionalStyles;
 }) {
@@ -51,17 +64,17 @@ function CertLikeSection({
       {entries.map((cert, i) => (
         <View key={cert.id ?? i} style={s.certBlock} wrap={false}>
           <Text style={s.entryTitleBlock}>{cert.title}</Text>
-          <Text style={s.entryMeta}>{cert.organization}</Text>
-          {(cert.issueDate || cert.expirationDate) && (
-            <Text style={s.entryMeta}>
-              {[
-                cert.issueDate ? formatDate(cert.issueDate) : null,
-                cert.expirationDate ? formatDate(cert.expirationDate) : null,
+          <Text style={s.entryMeta}>
+            {joined(
+              cert.organization,
+              [
+                cert.issueDate ? formatDate(cert.issueDate, lang) : null,
+                cert.expirationDate ? formatDate(cert.expirationDate, lang) : null,
               ]
                 .filter(Boolean)
-                .join(" – ")}
-            </Text>
-          )}
+                .join(" – "),
+            )}
+          </Text>
           {cert.credentialUrl && (
             <Text style={s.entryMeta}>{cert.credentialUrl}</Text>
           )}
@@ -78,44 +91,69 @@ type Props = {
   showPageNumbers: boolean;
 };
 
+// A job's title on its own line; the employer, place and dates in the line under it.
+function JobEntry({
+  lang,
+  exp,
+  description,
+  s,
+}: {
+  lang: ResumeLang;
+  exp: NonNullable<ResumeSection["workExperiences"]>[number];
+  description?: React.ReactNode;
+  s: ProfessionalStyles;
+}) {
+  return (
+    <View style={s.entryBlock}>
+      <View wrap={false}>
+        <Text style={s.entryTitleBlock}>{exp.jobTitle.label}</Text>
+        <Text style={s.entryMeta}>
+          {joined(
+            exp.Company.label,
+            formatLocation(exp.location?.label),
+            `${formatDate(exp.startDate, lang)} – ${formatDate(exp.endDate, lang)}`,
+          )}
+        </Text>
+      </View>
+      {description}
+    </View>
+  );
+}
+
 export function ProfessionalResumeDocument({
   resume,
   htmlNodes,
   styles: s,
   showPageNumbers,
 }: Props) {
+  const lang = coerceResumeLang(resume.language);
   const { ContactInfo, ResumeSections } = resume;
-
-  const summarySection = ResumeSections?.find(
-    (sec) => sec.sectionType === SectionType.SUMMARY,
-  );
-  const skillsSection = ResumeSections?.find(
-    (sec) => sec.sectionType === SectionType.SKILLS,
-  );
-  const experienceSection = ResumeSections?.find(
-    (sec) => sec.sectionType === SectionType.EXPERIENCE,
-  );
-  const educationSection = ResumeSections?.find(
-    (sec) => sec.sectionType === SectionType.EDUCATION,
-  );
-
-  // All sections that render in the two-column area (right column)
-  const certLikeSections = ResumeSections?.filter((sec) =>
-    [SectionType.CERTIFICATION, SectionType.LICENSE].includes(sec.sectionType),
-  ) ?? [];
-
+  const find = (type: SectionType) => ResumeSections?.find((sec) => sec.sectionType === type);
+  const summarySection = find(SectionType.SUMMARY);
+  const skillsSection = find(SectionType.SKILLS);
+  const experienceSection = find(SectionType.EXPERIENCE);
+  const educationSection = find(SectionType.EDUCATION);
+  const certLikeSections =
+    ResumeSections?.filter((sec) =>
+      [SectionType.CERTIFICATION, SectionType.LICENSE].includes(sec.sectionType),
+    ) ?? [];
   // Sections that don't fit the standard categories — rendered as experience-like blocks
-  const otherSections = ResumeSections?.filter((sec) =>
-    [SectionType.COURSE, SectionType.PROJECT, SectionType.OTHER].includes(sec.sectionType),
-  ) ?? [];
+  const otherSections =
+    ResumeSections?.filter((sec) =>
+      [SectionType.COURSE, SectionType.PROJECT, SectionType.OTHER].includes(sec.sectionType),
+    ) ?? [];
+  const contactParts = buildContactParts(ContactInfo);
 
-  const hasContact = !!(
-    ContactInfo?.address ||
-    ContactInfo?.phone ||
-    ContactInfo?.email ||
-    ContactInfo?.url1 ||
-    ContactInfo?.url2
-  );
+  const skillLines = (() => {
+    const sorted = [...(skillsSection?.skills ?? [])].sort((a, b) => a.order - b.order);
+    const grouped = new Map<string, string[]>();
+    for (const sk of sorted) {
+      if (!sk.Tag?.label) continue;
+      const key = sk.category ?? "";
+      grouped.set(key, [...(grouped.get(key) ?? []), sk.Tag.label]);
+    }
+    return [...grouped.entries()];
+  })();
 
   return (
     <Document
@@ -125,131 +163,60 @@ export function ProfessionalResumeDocument({
       title={resume.title}
     >
       <Page size="A4" style={s.page} wrap>
-        {/* Header */}
         {ContactInfo && (
-          <View style={s.headerRow}>
-            <View style={s.headerLeft}>
-              <Text style={s.name}>
-                {ContactInfo.firstName} {ContactInfo.lastName}
+          <View style={s.header}>
+            <Text style={s.name}>
+              {ContactInfo.firstName} {ContactInfo.lastName}
+            </Text>
+            {ContactInfo.headline ? <Text style={s.headline}>{ContactInfo.headline}</Text> : null}
+            {contactParts.length > 0 ? (
+              <Text style={s.contactLine}>
+                {contactParts.map((part, i) => (
+                  <React.Fragment key={i}>
+                    {i > 0 ? SEP : null}
+                    {part.href ? (
+                      <Link src={part.href} style={s.link}>
+                        {part.text}
+                      </Link>
+                    ) : (
+                      part.text
+                    )}
+                  </React.Fragment>
+                ))}
               </Text>
-              {ContactInfo.headline ? (
-                <Text style={s.headline}>{ContactInfo.headline}</Text>
-              ) : null}
-            </View>
-            {hasContact && (
-              <View style={s.headerRight}>
-                {(ContactInfo.address || ContactInfo.phone) && (
-                  <Text style={s.contactLine}>
-                    {[ContactInfo.address, ContactInfo.phone].filter(Boolean).join(" · ")}
-                  </Text>
-                )}
-                {ContactInfo.email && (
-                  <Text style={s.contactLine}>{ContactInfo.email}</Text>
-                )}
-                {(ContactInfo.url1 || ContactInfo.url2) && (
-                  <Text style={s.contactLine}>
-                    {ContactInfo.url1 && (
-                      <Link
-                        src={ContactInfo.url1}
-                        style={s.link}
-                      >
-                        {ContactInfo.url1.replace(/^https?:\/\/(www\.)?/, "")}
-                      </Link>
-                    )}
-                    {ContactInfo.url1 && ContactInfo.url2 ? " · " : ""}
-                    {ContactInfo.url2 && (
-                      <Link
-                        src={ContactInfo.url2}
-                        style={s.link}
-                      >
-                        {ContactInfo.url2.replace(/^https?:\/\/(www\.)?/, "")}
-                      </Link>
-                    )}
-                  </Text>
-                )}
-              </View>
-            )}
+            ) : null}
           </View>
         )}
 
-        {/* Thick rule */}
         <View style={s.thickRule} />
 
-        {/* Summary — no section heading */}
         {summarySection?.summary?.content && htmlNodes.summary.length > 0 && (
-          <View style={s.summaryBlock}>{htmlNodes.summary}</View>
+          <View>
+            <SectionHeading title={summarySection.sectionTitle} s={s} />
+            <View style={s.summaryBlock}>{htmlNodes.summary}</View>
+          </View>
         )}
 
-        {/* Skills */}
-        {skillsSection?.skills && skillsSection.skills.length > 0 && (() => {
-          const sorted = [...skillsSection.skills].sort((a, b) => a.order - b.order);
-          const grouped = new Map<string, typeof sorted>();
-          for (const sk of sorted) {
-            const key = sk.category ?? "";
-            if (!grouped.has(key)) grouped.set(key, []);
-            grouped.get(key)!.push(sk);
-          }
-          const hasCategories = Array.from(grouped.keys()).some((k) => k !== "");
-          return (
-            <View>
-              <SectionHeading title={skillsSection.sectionTitle} s={s} />
-              {hasCategories ? (() => {
-                const entries = Array.from(grouped.entries());
-                const rows: (typeof entries)[] = [];
-                for (let i = 0; i < entries.length; i += 2) {
-                  rows.push(entries.slice(i, i + 2));
-                }
-                return rows.map((row, rowIdx) => (
-                  <View key={rowIdx} style={s.skillTwoColRow}>
-                    {row.map(([cat, items]) => (
-                      <View key={cat || "__flat"} style={s.twoColLeft}>
-                        {cat ? (
-                          <Text style={s.skillCatLabel}>
-                            {cat}
-                          </Text>
-                        ) : null}
-                        <Text style={s.skillVals}>
-                          {items.map((sk) => sk.Tag?.label).filter(Boolean).join(" · ")}
-                        </Text>
-                      </View>
-                    ))}
-                    {row.length === 1 ? <View style={s.twoColRight} /> : null}
-                  </View>
-                ));
-              })() : (
-                <Text style={s.skillVals}>
-                  {sorted.map((sk) => sk.Tag?.label).filter(Boolean).join(" · ")}
-                </Text>
-              )}
-            </View>
-          );
-        })()}
+        {skillsSection && skillLines.length > 0 && (
+          <View>
+            <SectionHeading title={skillsSection.sectionTitle} s={s} />
+            {skillLines.map(([cat, labels]) => (
+              <Text key={cat || "__flat"} style={s.skillLine}>
+                {cat ? <Text style={s.bold}>{`${cat}: `}</Text> : null}
+                {labels.join(SEP)}
+              </Text>
+            ))}
+          </View>
+        )}
 
-        {/* Experience */}
-        {experienceSection?.workExperiences &&
-          experienceSection.workExperiences.length > 0 && (
-            <View>
-              <SectionHeading title={experienceSection.sectionTitle} s={s} />
-              {experienceSection.workExperiences.map((exp, i) => (
-                <View key={exp.id ?? i} style={s.entryBlock}>
-                  <View wrap={false}>
-                    <View style={s.entryHeaderRow}>
-                      <Text style={s.entryTitle}>{exp.jobTitle.label}</Text>
-                      <Text style={s.entryDate}>
-                        {formatDate(exp.startDate)} – {formatDate(exp.endDate)}
-                      </Text>
-                    </View>
-                    <Text style={s.entryMeta}>
-                      {exp.Company.label}
-                      {formatLocation(exp.location?.label) &&
-                        ` · ${formatLocation(exp.location?.label)}`}
-                    </Text>
-                  </View>
-                  {htmlNodes.experiences[i]}
-                </View>
-              ))}
-            </View>
-          )}
+        {experienceSection?.workExperiences && experienceSection.workExperiences.length > 0 && (
+          <View>
+            <SectionHeading title={experienceSection.sectionTitle} s={s} />
+            {experienceSection.workExperiences.map((exp, i) => (
+              <JobEntry lang={lang} key={exp.id ?? i} exp={exp} description={htmlNodes.experiences[i]} s={s} />
+            ))}
+          </View>
+        )}
 
         {/* Other sections with work-experience-like entries (PROJECT, COURSE, OTHER) */}
         {otherSections.map((sec) => {
@@ -258,72 +225,61 @@ export function ProfessionalResumeDocument({
               <View key={sec.id}>
                 <SectionHeading title={sec.sectionTitle} s={s} />
                 {sec.workExperiences.map((exp, i) => (
-                  <View key={exp.id ?? i} style={s.entryBlock}>
-                    <View wrap={false}>
-                      <View style={s.entryHeaderRow}>
-                        <Text style={s.entryTitle}>{exp.jobTitle.label}</Text>
-                        <Text style={s.entryDate}>
-                          {formatDate(exp.startDate)} – {formatDate(exp.endDate)}
-                        </Text>
-                      </View>
-                      <Text style={s.entryMeta}>
-                        {exp.Company.label}
-                        {formatLocation(exp.location?.label) &&
-                        ` · ${formatLocation(exp.location?.label)}`}
-                      </Text>
-                    </View>
-                  </View>
+                  <JobEntry lang={lang} key={exp.id ?? i} exp={exp} s={s} />
                 ))}
               </View>
             );
           }
           if (sec.licenseOrCertifications && sec.licenseOrCertifications.length > 0) {
-            return <CertLikeSection key={sec.id} section={sec} s={s} />;
+            return <CertLikeSection lang={lang} key={sec.id} section={sec} s={s} />;
           }
           return null;
         })}
 
-        {/* Two-column: Education (left) + Cert-like sections (right) */}
-        {(educationSection?.educations?.length || certLikeSections.some((sec) => sec.licenseOrCertifications?.length)) ? (
-          <View style={s.twoColRow}>
-            {/* Left: Education */}
-            <View style={s.twoColLeft}>
-              {educationSection?.educations && educationSection.educations.length > 0 && (
-                <View>
-                  <SectionHeading title={educationSection.sectionTitle} s={s} />
-                  {educationSection.educations.map((edu, i) => (
-                    <View key={edu.id ?? i} style={s.entryBlock}>
-                      <View wrap={false}>
-                        <View style={s.entryHeaderRow}>
-                          <Text style={s.entryTitle}>
-                            {[edu.degree, edu.fieldOfStudy].filter(Boolean).join(", ")}
-                          </Text>
-                          <Text style={s.entryDate}>
-                            {yearRange(edu.startDate, edu.endDate)}
-                          </Text>
-                        </View>
-                        <Text style={s.entryMeta}>{edu.institution}</Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-
-            {/* Right: Certifications and Licenses */}
-            <View style={s.twoColRight}>
-              {certLikeSections.map((sec) => (
-                <CertLikeSection key={sec.id} section={sec} s={s} />
-              ))}
-            </View>
+        {educationSection?.educations && educationSection.educations.length > 0 && (
+          <View>
+            <SectionHeading title={educationSection.sectionTitle} s={s} />
+            {educationSection.educations.map((edu, i) => (
+              <View key={edu.id ?? i} style={s.entryBlock} wrap={false}>
+                <Text style={s.entryTitleBlock}>
+                  {[edu.degree, edu.fieldOfStudy].filter(Boolean).join(", ")}
+                </Text>
+                <Text style={s.entryMeta}>
+                  {joined(edu.institution, yearRange(edu.startDate, edu.endDate, lang))}
+                </Text>
+              </View>
+            ))}
           </View>
-        ) : null}
+        )}
+
+        {certLikeSections.map((sec) => (
+          <CertLikeSection lang={lang} key={sec.id} section={sec} s={s} />
+        ))}
+
+        {/* Projects, volunteering, languages (R1), full width after the rest */}
+        {extraBlocks(ResumeSections, lang).map((block) => (
+          <View key={block.heading}>
+            {block.entries.map((entry, i) => (
+              // The heading goes with the first entry, never alone at the foot of a page.
+              <View key={i} style={s.certBlock} wrap={false}>
+                {i === 0 && <SectionHeading title={block.heading} s={s} />}
+                <Text style={s.entryTitleBlock}>{entry.title}</Text>
+                {entry.meta.map((line, j) => (
+                  <Text key={`m${j}`} style={s.entryMeta}>{line}</Text>
+                ))}
+                {entry.body.map((line, j) => (
+                  <Text key={`b${j}`}>{line}</Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        ))}
         {showPageNumbers && (
           <Text
             fixed
             style={s.pageNumber}
             render={({ pageNumber, totalPages }) =>
-              totalPages > 1 ? `Page ${pageNumber} of ${totalPages}` : ""
+              totalPages > 1 ? resumePageText(lang, pageNumber, totalPages) : ""
             }
           />
         )}

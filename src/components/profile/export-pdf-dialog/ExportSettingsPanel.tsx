@@ -18,6 +18,7 @@ import {
   type ResumeNumericSetting,
 } from "@/models/resumeExport.model";
 import { useTranslations } from "@/i18n/client";
+import { useTemplateLabels } from "../useTemplateLabels";
 
 type ExportSettingsPanelProps = {
   settings: ResumeExportSettings;
@@ -30,6 +31,28 @@ type ExportSettingsPanelProps = {
 
 const ID_PREFIX = "resume-export";
 
+// The template list alone, for the resume editor's live preview.
+export function ResumeTemplateSelect({
+  id,
+  settings,
+  onChange,
+}: {
+  id: string;
+  settings: ResumeExportSettings;
+  onChange: (settings: ResumeExportSettings) => void;
+}) {
+  const t = useTranslations("profile");
+  return (
+    <SelectRow
+      id={id}
+      label={t("resumeExport.template")}
+      value={settings.template}
+      labels={useTemplateLabels()}
+      onSelect={(template) => onChange({ ...settings, template })}
+    />
+  );
+}
+
 export function ExportSettingsPanel({
   settings,
   onChange,
@@ -38,11 +61,7 @@ export function ExportSettingsPanel({
   singlePage,
 }: ExportSettingsPanelProps) {
   const t = useTranslations("profile");
-  // Same keys and order as RESUME_LAYOUT_LABELS; the names follow the language.
-  const templateLabels = {
-    simple: t("resumeExport.templates.simple"),
-    professional: t("resumeExport.templates.professional"),
-  } satisfies Record<ResumeExportSettings["template"], string>;
+  const templateLabels = useTemplateLabels();
   const setNumber = (field: ResumeNumericSetting) => (value: number) =>
     onChange({ ...settings, [field]: value });
 

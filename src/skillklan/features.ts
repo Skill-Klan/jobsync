@@ -66,6 +66,12 @@ export const FEATURES = {
   // refuses. Data kept (matches, reviews, usage records). Off at launch
   // (owner 2026-11-19, SKD-55); the paid path is still being built (J4).
   ai: { default: false, group: "ai" },
+  // The student's own Claude, connected over MCP (owner 2026-12-10, D188,
+  // D189): Settings → «Claude» with the address to add in Claude, the
+  // «Дозволити?» page, and /api/mcp itself. Off: no section, the page and the
+  // token endpoint refuse, and every call from Claude gets 403 — connections
+  // stay and work again once it is on. Off at launch.
+  claude: { default: false, group: "ai" },
   // Cover letters: adding, editing, exporting and deleting them in the profile,
   // the «cover letter» choice on the job form, the letter tab and button on a job
   // (and so generating one). Off: none of it is shown and the actions refuse.
@@ -76,6 +82,15 @@ export const FEATURES = {
   // interviewers, the Library list) are not touched. Off at launch (owner
   // 2026-11-19, SKD-52).
   contacts: { default: false, group: "jobs" },
+  // The 30 resume templates of the catalog (owner 2026-12-08, D170): in the
+  // resume's PDF export they join «Простий» and «Професійний» in the template
+  // list. Off: the list shows those two only, and a catalog template saved in
+  // the browser falls back to «Простий». Export runs in the browser, so there is
+  // no server action to refuse; nothing is stored. Off at launch (owner
+  // 2026-12-09). With R1 (2026-12-09) it also brings the Projects, Languages
+  // and Volunteering resume sections: off, they are not offered or shown (nor
+  // exported), and their actions refuse; what was written is kept.
+  resumeTemplates: { default: false, group: "jobs" },
 } as const;
 
 // Settings → «Функції» shows the switches in these groups, in this order, so a

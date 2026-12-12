@@ -12,18 +12,18 @@ import {
 } from "@/skillklan/features";
 import { SIDEBAR_LINKS, visibleSidebarLinks } from "@/lib/constants";
 
-const ALL_OFF: FeatureFlags = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: false, catalog: false, transcripts: false, documents: false };
+const ALL_OFF: FeatureFlags = { automations: false, activities: false, library: false, plans: false, questions: false, ai: false, coverLetters: false, contacts: false, tasks: false, catalog: false, transcripts: false, documents: false, resumeTemplates: false, claude: false };
 // What nobody has chosen yet: everything off except Tasks (2026-11-03: students
 // already have Tasks, so the admin picks the moment to close it).
 const LAUNCH: FeatureFlags = { ...ALL_OFF, tasks: true };
-const ALL_ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true };
+const ALL_ON: FeatureFlags = { automations: true, activities: true, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true, resumeTemplates: true, claude: true };
 
 describe("resolveFeatureFlags", () => {
   it("no choice made → Automations, Activities, the Library and the study plan off, Tasks on (the launch state)", () => {
     expect(resolveFeatureFlags([])).toEqual(LAUNCH);
   });
 
-  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "questions", "transcripts", "ai", "coverLetters", "contacts"] as const)(
+  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "questions", "transcripts", "ai", "claude", "coverLetters", "contacts"] as const)(
     "the admin's choice for %s wins, both ways, and touches no other switch",
     (key) => {
       expect(resolveFeatureFlags([{ key, enabled: true }])).toEqual({ ...LAUNCH, [key]: true });
@@ -36,8 +36,11 @@ describe("resolveFeatureFlags", () => {
   });
 
   // Owner 2026-12-02 (D119–D126): «Документи» joins, after the study plan.
-  it("exactly these twelve — a new switch is a decision, not a side effect", () => {
-    expect(Object.keys(FEATURES)).toEqual(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "coverLetters", "contacts"]);
+  // Owner 2026-12-09 (D171): «Шаблони резюме» joins, last.
+  // Owner 2026-12-10 (D189): «Claude» joins, after AI — the student's own
+  // Claude over MCP; off at launch.
+  it("exactly these fourteen — a new switch is a decision, not a side effect", () => {
+    expect(Object.keys(FEATURES)).toEqual(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "claude", "coverLetters", "contacts", "resumeTemplates"]);
   });
 });
 
@@ -46,7 +49,7 @@ describe("isFeatureKey", () => {
     "%s (from the object prototype) is not a switch",
     (key) => expect(isFeatureKey(key)).toBe(false),
   );
-  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "coverLetters", "contacts"])("%s is", (key) =>
+  it.each(["automations", "tasks", "activities", "library", "catalog", "plans", "documents", "questions", "transcripts", "ai", "claude", "coverLetters", "contacts", "resumeTemplates"])("%s is", (key) =>
     expect(isFeatureKey(key)).toBe(true),
   );
 });

@@ -577,7 +577,7 @@ describe("TasksContainer Component", () => {
 
     const renderWith = (activities: boolean) =>
       render(
-        <FeaturesProvider value={{ automations: true, activities, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true }}>
+        <FeaturesProvider value={{ automations: true, activities, library: true, plans: true, questions: true, ai: true, coverLetters: true, contacts: true, tasks: true, catalog: true, transcripts: true, documents: true, resumeTemplates: true, claude: true }}>
           <TasksContainer activityTypes={mockActivityTypes} />
         </FeaturesProvider>,
       );

@@ -86,7 +86,12 @@ export const getResumeById = async (
         id: resumeId,
         profile: { userId: user.id },
       },
-      include: resumeDetailInclude,
+      include: {
+        ...resumeDetailInclude,
+        // R7 (D179): the same resume in the other language, either way.
+        translationOf: { select: { id: true, language: true } },
+        translation: { select: { id: true, language: true } },
+      },
     });
     return { data: resume, success: true };
   } catch (error) {
@@ -178,6 +183,15 @@ export const deleteResumeById = async (
         where: { ResumeSection: { resumeId } },
       });
       await tx.skill.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
+      await tx.resumeProject.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
+      await tx.resumeLanguage.deleteMany({
+        where: { ResumeSection: { resumeId } },
+      });
+      await tx.resumeVolunteering.deleteMany({
         where: { ResumeSection: { resumeId } },
       });
       await tx.resumeSection.deleteMany({ where: { resumeId } });

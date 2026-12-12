@@ -313,7 +313,7 @@ function RequestsList({
                 className="max-w-sm"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-start gap-2">
               <Button type="button" size="sm" disabled={busy || !label.trim()} onClick={() => onApprove(request, label)}>
                 {t("requests.approve")}
               </Button>
@@ -337,9 +337,21 @@ function RequestsList({
                   </Button>
                 </>
               )}
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onReject(request)}>
-                {t("requests.reject")}
-              </Button>
+              <div className="flex max-w-48 flex-col items-start gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  aria-describedby={`catalog-reject-hint-${request.id}`}
+                  onClick={() => onReject(request)}
+                >
+                  {t("requests.reject")}
+                </Button>
+                <p id={`catalog-reject-hint-${request.id}`} className="text-xs text-muted-foreground">
+                  {t("requests.rejectHint")}
+                </p>
+              </div>
             </div>
           </li>
         );

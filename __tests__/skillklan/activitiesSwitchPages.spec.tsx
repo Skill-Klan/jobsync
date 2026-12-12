@@ -107,7 +107,7 @@ describe("the dashboard", () => {
   ];
 
   it("off → applications only: no hours card, no activity calendar, one weekly chart, no recent activities; activity data not read", async () => {
-    render(await Dashboard());
+    render(await Dashboard({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByTestId("jobs-activity-card")).not.toBeInTheDocument();
     expect(screen.queryByTestId("activity-calendar")).not.toBeInTheDocument();
     expect(screen.getByTestId("weekly")).toHaveAttribute("data-charts", "Jobs");
@@ -118,7 +118,7 @@ describe("the dashboard", () => {
 
   it("on → everything as before", async () => {
     flags.value = { activities: true };
-    render(await Dashboard());
+    render(await Dashboard({ searchParams: Promise.resolve({}) }));
     expect(screen.getByTestId("jobs-activity-card")).toBeInTheDocument();
     expect(screen.getByTestId("activity-calendar")).toBeInTheDocument();
     expect(screen.getByTestId("weekly")).toHaveAttribute("data-charts", "Jobs,Activities");
