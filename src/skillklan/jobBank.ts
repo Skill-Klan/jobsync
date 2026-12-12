@@ -2,14 +2,14 @@ import "server-only";
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/utils/user.utils";
 import { getJobBankDirectory } from "./cabinetApi";
 import { viewerCabinetId } from "./mentorPlans";
 
 export const loadJobBankAccess = cache(async () => {
   const viewer = await viewerCabinetId();
   if (viewer === null) return null;
-  const directory = await getJobBankDirectory(viewer);
-  return directory ? { viewer, ...directory } : null;
+  return getJobBankDirectory(viewer);
 });
 
 const offerStatuses = ["offer", "offer-accepted", "offer-declined"];
@@ -33,11 +33,11 @@ export async function loadJobBank({
   personal?: boolean;
   day?: { start: Date; end: Date };
 }) {
-  const access = await loadJobBankAccess();
-  if (!access) return null;
-  const { viewer, students, canViewStudentBanks } = access;
-  if (studentId !== undefined && (!canViewStudentBanks || !students.has(studentId))) return null;
-  const ownerIds = studentId !== undefined ? [studentId] : personal ? [viewer] : [...students.keys()];
+  const personalUser = personal ? await getCurrentUser() : null;
+  const access = personal ? null : await loadJobBankAccess();
+  if (!personalUser && !access) return null;
+  if (studentId !== undefined && (!access?.canViewStudentBanks || !access.students.has(studentId))) return null;
+  const ownerIds = studentId === undefined ? [...(access?.students.keys() ?? [])] : [studentId];
   const visibility: Prisma.JobWhereInput = studentId === undefined && !personal ? {
     OR: [
       { applied: true },
@@ -46,7 +46,7 @@ export async function loadJobBank({
     ],
   } : {};
   const where: Prisma.JobWhereInput = {
-    User: { cabinetUserId: { in: ownerIds } },
+    ...(personalUser ? { userId: personalUser.id } : { User: { cabinetUserId: { in: ownerIds } } }),
     AND: [
       visibility,
       company ? { Company: { value: { contains: company } } } : {},
@@ -75,7 +75,7 @@ export async function loadJobBank({
   return {
     rows: rows.slice(0, pageSize).map(({ User, ...row }) => ({
       ...row,
-      student: User.cabinetUserId === null ? undefined : students.get(User.cabinetUserId),
+      firstName: User.cabinetUserId === null ? null : access?.students.get(User.cabinetUserId)?.firstName ?? null,
     })),
     hasNext: rows.length > pageSize,
   };

@@ -32,7 +32,7 @@ export default async function SharedJobBank({ searchParams }: {
     <section className="col-span-3 space-y-4 py-4">
       <Link className="underline" href="/dashboard/myjobs">{t("sharedBank.own")}</Link>
       <h1 className="text-2xl font-semibold">{selected
-        ? t("sharedBank.studentTitle", { name: selected.name })
+        ? t("sharedBank.studentTitle", { name: selected.fullName || String(selected.userId) })
         : t("sharedBank.title")}</h1>
       <form action={path} className="flex flex-wrap items-end gap-3">
         {access.canViewStudentBanks && (
@@ -40,8 +40,8 @@ export default async function SharedJobBank({ searchParams }: {
             {t("sharedBank.students")}
             <select name="student" className="rounded border bg-background p-2" defaultValue={student}>
               <option value="">{t("sharedBank.choose")}</option>
-              {[...access.students.values()].sort((a, b) => a.name.localeCompare(b.name)).map((person) => (
-                <option key={person.userId} value={person.userId}>{person.name}</option>
+              {[...access.students.values()].map((person) => (
+                <option key={person.userId} value={person.userId}>{person.fullName || String(person.userId)}</option>
               ))}
             </select>
           </label>

@@ -187,7 +187,7 @@ export async function listStudentsWithoutMentor(viewerId: number): Promise<Mento
   return studentsOf(await call(`/api/jobsync/users/${viewerId}/students-without-mentor`, { method: "GET" }));
 }
 
-export type JobBankStudent = MentorStudent & { telegramUsername: string | null };
+export type JobBankStudent = { userId: number; firstName: string | null; fullName?: string };
 
 export async function getJobBankDirectory(viewerId: number) {
   if (!isId(viewerId)) return null;
@@ -197,13 +197,15 @@ export async function getJobBankDirectory(viewerId: number) {
   } | null;
   if (typeof data?.canViewStudentBanks !== "boolean" || !Array.isArray(data.students)) return null;
   const students = new Map<number, JobBankStudent>();
-  for (const student of data.students) {
-    if (!student || !isId(student.userId) || typeof student.name !== "string") continue;
-    const username = student.telegramUsername;
+  for (const entry of data.students) {
+    const student = entry as Partial<JobBankStudent> | null;
+    if (!student || !isId(student.userId) || students.has(student.userId)) return null;
+    if (student.firstName !== null && typeof student.firstName !== "string") return null;
+    if (data.canViewStudentBanks && typeof student.fullName !== "string") return null;
     students.set(student.userId, {
       userId: student.userId,
-      name: student.name,
-      telegramUsername: typeof username === "string" && /^[a-zA-Z0-9_]{5,32}$/.test(username) ? username : null,
+      firstName: student.firstName?.trim() || null,
+      ...(data.canViewStudentBanks ? { fullName: student.fullName?.trim() } : {}),
     });
   }
   return { canViewStudentBanks: data.canViewStudentBanks, students };

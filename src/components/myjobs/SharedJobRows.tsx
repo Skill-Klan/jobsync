@@ -13,14 +13,7 @@ export default async function SharedJobRows({ rows }: {
         <li key={job.id} className="rounded-lg border bg-card p-4">
           <h3 className="font-medium">{job.JobTitle.value} · {job.Company.value}</h3>
           <p>{label("jobStatus", job.Status)}</p>
-          {job.student && (
-            <p className="text-sm">
-              {job.student.name}
-              {job.student.telegramUsername && (
-                <> · <a className="underline" href={`https://t.me/${job.student.telegramUsername}`}>{t("sharedBank.telegram")}</a></>
-              )}
-            </p>
-          )}
+          {job.firstName && <p className="text-sm">{job.firstName}</p>}
           {job.appliedDate && <p className="text-sm">{t("sharedBank.applied", { date: format(job.appliedDate, DATE_PATTERNS.date) })}</p>}
           {!!job.stages.length && (
             <ul className="list-inside list-disc text-sm">

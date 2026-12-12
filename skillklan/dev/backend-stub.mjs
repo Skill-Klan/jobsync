@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 
 // `direction` of a student: the track the school put them on (QA, BA, …), for the QA moderator's part.
 export const DEFAULT_PEOPLE = Object.freeze([
-  { id: 1001, role: "student", name: "Test Student", active: true, direction: "QA", telegramUsername: "test_student" },
+  { id: 1001, role: "student", name: "Test Student", active: true, direction: "QA" },
   { id: 1002, role: "admin", name: "Test Admin", active: true },
   { id: 1003, role: "qa_moderator", name: "Test QA Moderator", active: true },
   { id: 1004, role: "mentor", name: "Test Mentor", active: true },
@@ -87,7 +87,7 @@ export function createBackendStub({
   const codes = new Map();
 
   const isAllowed = (person) =>
-    Boolean(person) && person.active && (ROLES_ALLOWED.includes(person.role) || testAccounts.includes(person.id));
+    Boolean(person) && person.active && !person.temporaryPassword && (ROLES_ALLOWED.includes(person.role) || testAccounts.includes(person.id));
 
   /** The cabinet's side (POST /api/jobsync/login-code): only someone allowed gets a code. */
   function issueCode(userId) {
@@ -254,14 +254,18 @@ export function createBackendStub({
       const refused = refuseUnlessSecret(req);
       if (refused) return refused;
       const viewer = viewerOf(directoryRoute[1]);
-      const canViewStudentBanks = !!viewer && mentors.some((mentor) => mentor.mentorId === viewer.id);
-      if (!viewer || (viewer.role !== "student" && !canViewStudentBanks)) {
-        return { status: 403, body: { error: "forbidden" } };
-      }
-      const students = [...byId.values()].filter((person) => activeStudent(person.id)).map((person) => ({
-        ...studentView(person),
-        telegramUsername: person.telegramUsername ?? null,
-      }));
+      if (!viewer) return envelope({ canViewStudentBanks: false, students: [] });
+      const canViewStudentBanks =
+        ["admin", "qa_moderator"].includes(viewer.role) || mentors.some((mentor) => mentor.mentorId === viewer.id);
+      const students = [...byId.values()]
+        .filter((person) => person.role === "student" && isAllowed(person) && !testAccounts.includes(person.id))
+        .sort((a, b) => (a.name?.split(" ").at(-1) ?? "").localeCompare(b.name?.split(" ").at(-1) ?? "")
+          || (a.name ?? "").localeCompare(b.name ?? ""))
+        .map((person) => ({
+          userId: person.id,
+          firstName: person.name?.trim().split(/\s+/)[0] || null,
+          ...(canViewStudentBanks ? { fullName: person.name?.trim() ?? "" } : {}),
+        }));
       return envelope({ canViewStudentBanks, students });
     }
     const mentorRoute =

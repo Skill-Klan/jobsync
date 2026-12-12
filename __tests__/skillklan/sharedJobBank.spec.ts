@@ -8,7 +8,7 @@ const test = await vi.hoisted(async () => {
   const { writeFileSync } = await import("node:fs");
   writeFileSync(url.slice("file:".length), "");
   pushSchema(url);
-  return { url, dir, directory: vi.fn(), viewer: vi.fn() };
+  return { url, dir, directory: vi.fn(), viewer: vi.fn(), currentUser: vi.fn() };
 });
 
 vi.mock("server-only", () => ({}));
@@ -19,20 +19,24 @@ vi.mock("@/lib/db", async () => {
 vi.mock("@/skillklan/mentorPlans", () => ({ viewerCabinetId: test.viewer }));
 vi.mock("@/skillklan/cabinetApi", () => ({ getJobBankDirectory: test.directory }));
 
+vi.mock("@/utils/user.utils", () => ({ getCurrentUser: test.currentUser }));
+
 import db from "@/lib/db";
 import { loadJobBank } from "@/skillklan/jobBank";
 
 const fixture = new PrismaClient({ datasources: { db: { url: test.url } } });
 const students = new Map([
-  [1001, { userId: 1001, name: "Test Student", telegramUsername: "test_student" }],
-  [1007, { userId: 1007, name: "Other mentor's student", telegramUsername: null }],
+  [1001, { userId: 1001, firstName: "Test", fullName: "Test Student" }],
+  [1007, { userId: 1007, firstName: null, fullName: "Student" }],
 ]);
+let ownUserId: string;
 const date = new Date("2026-11-25T12:00:00Z");
 
 beforeAll(async () => {
   const [own, other, excluded] = await Promise.all([1001, 1007, 1005].map((cabinetUserId) =>
     fixture.user.create({ data: { name: "Student", email: `${cabinetUserId}@example.invalid`, password: "-", cabinetUserId } }),
   ));
+  ownUserId = own.id;
   const [newStatus, offerStatus, title, company] = await Promise.all([
     fixture.jobStatus.create({ data: { label: "New", value: "new" } }),
     fixture.jobStatus.create({ data: { label: "Offer Accepted", value: "offer-accepted" } }),
@@ -55,6 +59,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   test.viewer.mockResolvedValue(1001);
+  test.currentUser.mockResolvedValue({ id: ownUserId });
   test.directory.mockResolvedValue({ students, canViewStudentBanks: false });
 });
 
@@ -63,16 +68,19 @@ afterAll(async () => {
   rmSync(test.dir, { recursive: true, force: true });
 });
 
-it("shows shared applications, hides drafts and excluded students, and shows identity without consent", async () => {
+it("shows shared applications, hides drafts and excluded students, and exposes only the first name", async () => {
   const result = await loadJobBank({});
   expect(result?.rows.map((row) => row.id).sort()).toEqual(["other-offer", "own-applied"]);
-  expect(result?.rows.find((row) => row.id === "own-applied")?.student).toEqual(students.get(1001));
+  expect(result?.rows.find((row) => row.id === "own-applied")?.firstName).toBe("Test");
+  expect(result?.rows.find((row) => row.id === "other-offer")?.firstName).toBeNull();
+  expect(JSON.stringify(result)).not.toContain("Test Student");
   expect(result?.rows[0]).not.toHaveProperty("description");
 });
 
 it("filters by company, offer outcome and the personal feed date", async () => {
   expect((await loadJobBank({ offersOnly: true, company: "acme" }))?.rows.map((row) => row.id)).toEqual(["other-offer"]);
   expect((await loadJobBank({ offersOnly: true, company: "other" }))?.rows).toEqual([]);
+  test.directory.mockResolvedValue(null);
   expect((await loadJobBank({ personal: true, day: { start: date, end: date } }))?.rows.map((row) => row.id)).toEqual(["own-applied"]);
 });
 

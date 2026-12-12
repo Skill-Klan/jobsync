@@ -128,7 +128,7 @@ export default async function Dashboard({ searchParams }: {
       <div className="w-full col-span-3">
         <RecentCardToggle jobs={recentJobs} activities={recentActivities} />
       </div>
-      {feed && (
+      {(feed || shared) && (
         <section id="applications" className="col-span-3 space-y-3 py-4">
           <h2 className="text-lg font-semibold">{jobsText("sharedBank.today")}</h2>
           <div className="flex gap-4">
@@ -139,7 +139,7 @@ export default async function Dashboard({ searchParams }: {
               {jobsText("sharedBank.shared")}
             </Link>
           </div>
-          <SharedJobRows rows={feed.rows} />
+          {feed ? <SharedJobRows rows={feed.rows} /> : <p>{jobsText("sharedBank.unavailable")}</p>}
           <Link href={shared ? "/dashboard/myjobs/shared" : "/dashboard/myjobs"} className="inline-block underline">
             {jobsText(shared ? "sharedBank.title" : "sharedBank.own")}
           </Link>
