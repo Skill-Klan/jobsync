@@ -186,3 +186,27 @@ export async function listStudentsWithoutMentor(viewerId: number): Promise<Mento
   if (!isId(viewerId)) return null;
   return studentsOf(await call(`/api/jobsync/users/${viewerId}/students-without-mentor`, { method: "GET" }));
 }
+
+export type JobBankStudent = { userId: number; firstName: string | null; fullName?: string };
+
+export async function getJobBankDirectory(viewerId: number) {
+  if (!isId(viewerId)) return null;
+  const data = (await call(`/api/jobsync/users/${viewerId}/job-bank-directory`, { method: "GET" })) as {
+    canViewStudentBanks?: unknown;
+    students?: unknown;
+  } | null;
+  if (typeof data?.canViewStudentBanks !== "boolean" || !Array.isArray(data.students)) return null;
+  const students = new Map<number, JobBankStudent>();
+  for (const entry of data.students) {
+    const student = entry as Partial<JobBankStudent> | null;
+    if (!student || !isId(student.userId) || students.has(student.userId)) return null;
+    if (student.firstName !== null && typeof student.firstName !== "string") return null;
+    if (data.canViewStudentBanks && typeof student.fullName !== "string") return null;
+    students.set(student.userId, {
+      userId: student.userId,
+      firstName: student.firstName?.trim() || null,
+      ...(data.canViewStudentBanks ? { fullName: student.fullName?.trim() } : {}),
+    });
+  }
+  return { canViewStudentBanks: data.canViewStudentBanks, students };
+}

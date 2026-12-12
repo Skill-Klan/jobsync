@@ -87,7 +87,7 @@ export function createBackendStub({
   const codes = new Map();
 
   const isAllowed = (person) =>
-    Boolean(person) && person.active && (ROLES_ALLOWED.includes(person.role) || testAccounts.includes(person.id));
+    Boolean(person) && person.active && !person.temporaryPassword && (ROLES_ALLOWED.includes(person.role) || testAccounts.includes(person.id));
 
   /** The cabinet's side (POST /api/jobsync/login-code): only someone allowed gets a code. */
   function issueCode(userId) {
@@ -248,6 +248,25 @@ export function createBackendStub({
       const refused = refuseUnlessSecret(req);
       if (refused) return refused;
       return studentMentors(decodeURIComponent(studentMentorsRoute[1]), decodeURIComponent(studentMentorsRoute[2]));
+    }
+    const directoryRoute = /^\/api\/jobsync\/users\/([^/]+)\/job-bank-directory$/.exec(url.pathname);
+    if (req.method === "GET" && directoryRoute) {
+      const refused = refuseUnlessSecret(req);
+      if (refused) return refused;
+      const viewer = viewerOf(directoryRoute[1]);
+      if (!viewer) return envelope({ canViewStudentBanks: false, students: [] });
+      const canViewStudentBanks =
+        ["admin", "qa_moderator"].includes(viewer.role) || mentors.some((mentor) => mentor.mentorId === viewer.id);
+      const students = [...byId.values()]
+        .filter((person) => person.role === "student" && isAllowed(person) && !testAccounts.includes(person.id))
+        .sort((a, b) => (a.name?.split(" ").at(-1) ?? "").localeCompare(b.name?.split(" ").at(-1) ?? "")
+          || (a.name ?? "").localeCompare(b.name ?? ""))
+        .map((person) => ({
+          userId: person.id,
+          firstName: person.name?.trim().split(/\s+/)[0] || null,
+          ...(canViewStudentBanks ? { fullName: person.name?.trim() ?? "" } : {}),
+        }));
+      return envelope({ canViewStudentBanks, students });
     }
     const mentorRoute =
       /^\/api\/jobsync\/users\/([^/]+)\/(mentors|students-without-mentor|mentor|mentors\/([^/]+)\/students)$/.exec(url.pathname);
