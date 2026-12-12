@@ -154,6 +154,20 @@ Only decisions that matter for code are listed.
 | D200 | A topic with no questions in the bank has no test and no lock. |
 | D201 | Topics closed before the release do not lock anything — the red label only. |
 
+## Shared job bank
+
+Contract: [`contracts/shared-job-bank.md`](contracts/shared-job-bank.md).
+
+| # | Decision |
+|---|---|
+| D180 | **Students see other students' applications, interviews and offers — signed with the first name only** (2026-12-10): no last name, no Telegram; no first name — no signature. |
+| D181 | **A mentor opens the complete bank of any active student** (2026-12-10, «Будь-якого»), not only their own; read-only, without notes, contacts and resumes. |
+| D182 | **No Telegram username in the shared bank** (2026-12-10, «Не показувати»). |
+| D183 | **The admin and the QA moderator see the shared bank** too, mentors or not (2026-12-10, «Так, бачать»). |
+| D184 | **The admin and the QA moderator have the mentor's scope** (2026-12-10, «Як ментор»): every active student, and any student's complete bank. |
+| D185 | **Opening a student's bank is not written to an audit log** (2026-12-10, «Не записувати»). |
+| D186 | **Test accounts are not listed as students** in the shared bank (2026-12-10). A mentor whose account role is `student` stays listed. |
+
 ## Engineering
 
 | # | Decision |
