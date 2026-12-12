@@ -1,17 +1,12 @@
 "use client";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { AddCertificationFormSchema } from "@/models/addCertificationForm.schema";
 import { LicenseOrCertification, ResumeSection } from "@/models/profile.model";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { FormDialogFooter } from "../FormDialogFooter";
+
 import {
   Form,
   FormControl,
@@ -23,7 +18,7 @@ import {
 import { Input } from "../ui/input";
 import { DatePicker } from "../DatePicker";
 import { Switch } from "../ui/switch";
-import { useEffect, useTransition } from "react";
+import { useEffect, useTransition, useRef } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
 import {
   addCertification,
@@ -32,6 +27,8 @@ import {
 import { useTranslations } from "@/i18n/client";
 
 type AddCertificationProps = {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   resumeId: string | undefined;
   sectionId: string | undefined;
   dialogOpen: boolean;
@@ -45,6 +42,7 @@ function AddCertification({
   dialogOpen,
   setDialogOpen,
   certificationToEdit,
+  inline,
 }: AddCertificationProps) {
   const t = useTranslations("profile");
   const pageTitle = certificationToEdit
@@ -67,7 +65,14 @@ function AddCertification({
   const { watch, reset, formState, resetField } = form;
   const noExpirationValue = watch("noExpiration");
 
+  const seeded = useRef(false);
   useEffect(() => {
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     if (certificationToEdit) {
       const cert: LicenseOrCertification =
         certificationToEdit?.licenseOrCertifications?.at(0)!;
@@ -94,7 +99,7 @@ function AddCertification({
         { keepDefaultValues: true },
       );
     }
-  }, [certificationToEdit, resumeId, sectionId, reset]);
+  }, [inline, certificationToEdit, resumeId, sectionId, reset]);
 
   const onNoExpirationChange = (checked: boolean) => {
     if (checked) {
@@ -102,11 +107,13 @@ function AddCertification({
     }
   };
 
+  const persist = (data: z.infer<typeof AddCertificationFormSchema>) =>
+    certificationToEdit?.licenseOrCertifications?.length ? updateCertification(data) : addCertification(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!certificationToEdit);
+
   const onSubmit = (data: z.infer<typeof AddCertificationFormSchema>) => {
     startTransition(async () => {
-      const res = certificationToEdit?.licenseOrCertifications?.length
-        ? await updateCertification(data)
-        : await addCertification(data);
+      const res = await persist(data);
       if (!res.success) {
         toastError(res.message);
       } else {
@@ -124,12 +131,14 @@ function AddCertification({
   const closeDialog = () => setDialogOpen(false);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll">
-        <DialogHeader>
-          <DialogTitle>{pageTitle}</DialogTitle>
-          <DialogDescription>{pageDescription}</DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={pageTitle}
+      description={pageDescription}
+      dialogClassName="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -293,15 +302,16 @@ function AddCertification({
               />
             </div>
 
-            <FormDialogFooter
+            <FormShellFooter
+              inline={inline}
+              autosave={autosave}
               onCancel={closeDialog}
               isPending={isPending}
               saveDisabled={!formState.isDirty}
             />
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 

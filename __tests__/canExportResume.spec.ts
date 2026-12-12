@@ -68,6 +68,11 @@ describe("canExportResume", () => {
       { educations: [{}] },
       { licenseOrCertifications: [{}] },
       { skills: [{}] },
+      // R1 sections (owner 2026-12-09): a student with only projects, languages
+      // or volunteering yet still sees and downloads them.
+      { projects: [{}] },
+      { languages: [{}] },
+      { volunteering: [{}] },
     ];
     for (const shape of shapes) {
       expect(

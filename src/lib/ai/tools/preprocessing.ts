@@ -4,6 +4,7 @@
  * Uses shared text processing utilities from text-processing.ts
  */
 
+import { extraSectionText } from "@/lib/resumeExtrasText";
 import {
   ContactInfo,
   Education,
@@ -186,6 +187,9 @@ export const convertResumeToText = (resume: Resume): Promise<string> => {
       [SectionType.EDUCATION]: 3,
       [SectionType.CERTIFICATION]: 4,
       [SectionType.LICENSE]: 5,
+      [SectionType.PROJECT]: 6,
+      [SectionType.VOLUNTEERING]: 7,
+      [SectionType.LANGUAGE]: 8,
     };
 
     const formatResumeSections = (sections?: ResumeSection[]) => {
@@ -235,6 +239,10 @@ export const convertResumeToText = (resume: Resume): Promise<string> => {
               });
               return `## ${section.sectionTitle.toUpperCase()}\n${lines.join("\n")}`;
             }
+            case SectionType.PROJECT:
+            case SectionType.LANGUAGE:
+            case SectionType.VOLUNTEERING:
+              return extraSectionText(section);
             default:
               return "";
           }

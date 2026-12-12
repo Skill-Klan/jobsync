@@ -87,7 +87,8 @@ async function seedFullAccount() {
     },
   });
   const resume = await prisma.resume.create({
-    data: { profileId: profile.id, title: "My CV", FileId: file.id },
+    // R2 (owner 2026-12-09): the resume's own look is part of what it is.
+    data: { profileId: profile.id, title: "My CV", FileId: file.id, exportSettings: '{"template":"harvard","fontSize":11}' },
   });
   await prisma.contactInfo.create({
     data: {
@@ -110,6 +111,23 @@ async function seedFullAccount() {
   });
   await prisma.skill.create({
     data: { tagId: tag.id, resumeSectionId: section.id, category: "Languages", order: 1 },
+  });
+  // Resume builder R1: a backup carries projects, languages and volunteering.
+  const projects = await prisma.resumeSection.create({
+    data: { resumeId: resume.id, sectionTitle: "Projects", sectionType: "project" },
+  });
+  await prisma.resumeProject.create({
+    data: { resumeSectionId: projects.id, name: "Bookstore API tests", url: "https://example.com/p", startDate: new Date("2025-09-01T00:00:00.000Z") },
+  });
+  const languages = await prisma.resumeSection.create({
+    data: { resumeId: resume.id, sectionTitle: "Languages", sectionType: "language" },
+  });
+  await prisma.resumeLanguage.create({ data: { resumeSectionId: languages.id, name: "English", level: "B2" } });
+  const volunteering = await prisma.resumeSection.create({
+    data: { resumeId: resume.id, sectionTitle: "Volunteering", sectionType: "volunteering" },
+  });
+  await prisma.resumeVolunteering.create({
+    data: { resumeSectionId: volunteering.id, organization: "Kyiv Food Bank", role: "Coordinator", startDate: new Date("2024-05-01T00:00:00.000Z") },
   });
   await prisma.user.update({
     where: { id: userId },
@@ -269,7 +287,7 @@ describe("backup round trip", () => {
 
     // Summary ordering: the section imported with its summary attached.
     const section = await prisma.resumeSection.findFirstOrThrow({
-      where: { Resume: { profile: { userId } } },
+      where: { Resume: { profile: { userId } }, sectionType: "summary" },
       include: { summary: true, skills: { include: { Tag: true } } },
     });
     expect(section.summary?.content).toBe("Summary text");
@@ -314,6 +332,26 @@ describe("backup round trip", () => {
     expect(fs.existsSync(file.filePath)).toBe(true);
     expect(fs.readFileSync(file.filePath).toString()).toContain("seed");
   }, 120_000);
+
+  // Requirement — R1 (owner 2026-12-09): nothing a student wrote is lost by a
+  // backup and restore — projects, languages and volunteering come back on the
+  // restored resume, each in a section of its kind.
+  it("restores projects, languages and volunteering on the restored resume", async () => {
+    const resume = await prisma.resume.findFirstOrThrow({
+      where: { profile: { userId } },
+      include: { ResumeSections: { include: { projects: true, languages: true, volunteering: true } } },
+    });
+    const of = (type: string) => resume.ResumeSections.find((s) => s.sectionType === type);
+    expect(of("project")?.projects).toMatchObject([
+      { name: "Bookstore API tests", url: "https://example.com/p", startDate: new Date("2025-09-01T00:00:00.000Z") },
+    ]);
+    expect(of("language")?.languages).toMatchObject([{ name: "English", level: "B2" }]);
+    expect(resume.exportSettings).toBe('{"template":"harvard","fontSize":11}');
+    expect(of("volunteering")?.volunteering).toMatchObject([
+      { organization: "Kyiv Food Bank", role: "Coordinator", startDate: new Date("2024-05-01T00:00:00.000Z") },
+    ]);
+    expect(await prisma.resumeProject.count()).toBe(1);
+  });
 
   it("restores every watchlist column on Company, watchedAt as a Date", async () => {
     const [restored] = await prisma.company.findMany({

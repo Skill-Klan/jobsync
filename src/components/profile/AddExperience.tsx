@@ -1,21 +1,17 @@
 "use client";
+import { FormShell, FormShellFooter } from "./form-shell/FormShell";
+import { useInlineAutosave } from "./form-shell/useInlineAutosave";
 import { AddExperienceFormSchema } from "@/models/addExperienceForm.schema";
 import { ResumeSection, WorkExperience } from "@/models/profile.model";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { FormDialogFooter } from "../FormDialogFooter";
+
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -23,6 +19,7 @@ import {
 } from "../ui/form";
 import { Input } from "../ui/input";
 import TiptapEditor from "../TiptapEditor";
+import { useFeatures } from "@/context/FeaturesContext";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { Combobox } from "../ComboBox";
 import { DatePicker } from "../DatePicker";
@@ -35,6 +32,8 @@ import { addExperience, updateExperience } from "@/actions/profile.actions";
 import { useTranslations } from "@/i18n/client";
 
 type AddExperienceProps = {
+  // Edited in the page beside the live preview, saving by itself (R2b).
+  inline?: boolean;
   resumeId: string | undefined;
   sectionId: string | undefined;
   dialogOpen: boolean;
@@ -48,11 +47,13 @@ function AddExperience({
   dialogOpen,
   setDialogOpen,
   experienceToEdit,
+  inline,
 }: AddExperienceProps) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [locations, setLocations] = useState<JobLocation[]>([]);
   const [jobTitles, setJobTitles] = useState<JobTitle[]>([]);
   const t = useTranslations("profile");
+  const { resumeTemplates } = useFeatures();
   const pageTitle = experienceToEdit
     ? t("experience.editTitle")
     : t("experience.addTitle");
@@ -84,8 +85,15 @@ function AddExperience({
 
   const currentJobValue = watch("currentJob");
 
+  const seeded = useRef(false);
   useEffect(() => {
     if (!dialogOpen) return;
+    // In the page the form is seeded once: a save refreshes the resume, and
+    // seeding again would overwrite what is being typed.
+    if (inline) {
+      if (seeded.current) return;
+      seeded.current = true;
+    }
     getTitleCompanyAndLocationData();
     if (experienceToEdit) {
       const experience: WorkExperience =
@@ -110,7 +118,7 @@ function AddExperience({
         { keepDefaultValues: true },
       );
     }
-  }, [
+  }, [inline, 
     dialogOpen,
     getTitleCompanyAndLocationData,
     experienceToEdit,
@@ -119,11 +127,13 @@ function AddExperience({
     sectionId,
   ]);
 
+  const persist = (data: z.infer<typeof AddExperienceFormSchema>) =>
+    experienceToEdit?.workExperiences?.length ? updateExperience(data) : addExperience(data);
+  const autosave = useInlineAutosave(form, persist, !!inline && !!experienceToEdit);
+
   const onSubmit = (data: z.infer<typeof AddExperienceFormSchema>) => {
     startTransition(async () => {
-      const res = experienceToEdit?.workExperiences?.length
-        ? await updateExperience(data)
-        : await addExperience(data);
+      const res = await persist(data);
       if (!res.success) {
         toastError(res.message);
       } else {
@@ -145,12 +155,14 @@ function AddExperience({
   const closeDialog = () => setDialogOpen(false);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogContent className="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll">
-        <DialogHeader>
-          <DialogTitle>{pageTitle}</DialogTitle>
-          <DialogDescription>{pageDescription}</DialogDescription>
-        </DialogHeader>
+    <FormShell
+      inline={inline}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      title={pageTitle}
+      description={pageDescription}
+      dialogClassName="h-full md:h-[85%] lg:max-h-screen md:max-w-[40rem] overflow-y-scroll"
+    >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -308,20 +320,23 @@ function AddExperience({
                     <FormControl>
                       <TiptapEditor field={field} />
                     </FormControl>
+                    {/* Resume builder R7: what a strong entry for a middle role says (D178). */}
+                    {resumeTemplates && <FormDescription>{t("experience.descriptionHint")}</FormDescription>}
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-            <FormDialogFooter
+            <FormShellFooter
+              inline={inline}
+              autosave={autosave}
               onCancel={closeDialog}
               isPending={isPending}
               saveDisabled={!formState.isDirty}
             />
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </FormShell>
   );
 }
 

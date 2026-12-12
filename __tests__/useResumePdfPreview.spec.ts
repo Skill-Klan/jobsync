@@ -189,4 +189,33 @@ describe("useResumePdfPreview", () => {
     expect(result.current.blob).toBeNull();
     expect(result.current.isGenerating).toBe(false);
   });
+
+  // Requirement — R2 (owner 2026-12-09): the live preview beside the resume
+  // shows what was just saved. A save refreshes the page with new data and the
+  // same look, so the content, not the settings alone, decides a redraw; the
+  // same content in a new object (any refresh) draws nothing again.
+  it("draws again when the resume's content changes under the same settings", async () => {
+    const { rerender } = renderHook(
+      ({ r }: { r: Resume }) => useResumePdfPreview(r, simple, true),
+      { initialProps: { r: resume } },
+    );
+    await flush();
+    expect(generateResumePdfBlob).toHaveBeenCalledTimes(1);
+
+    rerender({ r: { ...resume, ContactInfo: { ...resume.ContactInfo!, firstName: "Augusta" } } });
+    await flush(300);
+    expect(generateResumePdfBlob).toHaveBeenCalledTimes(2);
+    expect(generateResumePdfBlob.mock.calls[1][0].ContactInfo.firstName).toBe("Augusta");
+  });
+
+  it("draws nothing again for a new object with the same content", async () => {
+    const { rerender } = renderHook(
+      ({ r }: { r: Resume }) => useResumePdfPreview(r, simple, true),
+      { initialProps: { r: resume } },
+    );
+    await flush();
+    rerender({ r: structuredClone(resume) });
+    await flush(300);
+    expect(generateResumePdfBlob).toHaveBeenCalledTimes(1);
+  });
 });

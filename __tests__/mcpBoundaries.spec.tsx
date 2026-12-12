@@ -1,7 +1,9 @@
-// SkillKlan Job ships without the MCP server: the owner decided to cut it out
-// completely (decision D7a). These tests pin that requirement down — no
-// endpoint, no auth-middleware exemption, no SDK dependency, no settings
-// section, no leftover config knobs — so it cannot creep back in a merge.
+// Upstream's MCP server (personal access tokens, MCP_ENABLED, its settings
+// section) was cut out in D7a. D189 (owner 2026-12-10) brings MCP back in
+// another form: the student's own Claude connects over OAuth to /api/mcp, and
+// the code lives in src/skillklan/claude. These tests pin both down — the old
+// one stays gone, and the new one does not spread: the SDK only there, only
+// /api/mcp and /api/oauth outside the session middleware.
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import path from "path";
 import { render, screen } from "@testing-library/react";
@@ -9,6 +11,7 @@ import SettingsSidebar from "@/components/settings/SettingsSidebar";
 import DataSettings from "@/components/settings/DataSettings";
 import { APP_CONSTANTS } from "@/lib/constants";
 import { config as middlewareConfig } from "@/middleware";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
 vi.mock("@/lib/toast", () => ({
   toastSuccess: vi.fn(),
@@ -23,7 +26,6 @@ const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 // is ever widened to __tests__.
 const SDK = ["@modelcontextprotocol", "sdk"].join("/");
 const FORBIDDEN_IMPORTS = [
-  ["@modelcontextprotocol", ""].join("/"),
   ["@/lib", "mcp"].join("/"),
   ["@/models", "mcp.schema"].join("/"),
   ["mcpToken", "actions"].join("."),
@@ -39,32 +41,49 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe("MCP server is removed (D7a)", () => {
-  it("has no /api/mcp route and no MCP library in the app", () => {
-    expect(existsSync(path.join(SRC, "app/api/mcp"))).toBe(false);
+describe("MCP: the old server stays removed (D7a), the student's Claude stays in its place (D189)", () => {
+  it("has no upstream MCP library; the endpoint is /api/mcp", () => {
     expect(existsSync(path.join(SRC, "lib/mcp"))).toBe(false);
+    expect(existsSync(path.join(SRC, "app/api/mcp/route.ts"))).toBe(true);
   });
 
-  // The matcher used to read /api/((?!auth|mcp).*): the MCP endpoint did its
-  // own bearer-token auth. With it gone, nothing but NextAuth's own routes
-  // may skip the session middleware.
-  it("puts every /api path except /api/auth behind the session middleware", () => {
+  // Claude has no session cookie: /api/mcp and the OAuth endpoints check its
+  // token themselves. Everything else under /api stays behind the session —
+  // including names that only start the same way.
+  it("lets only /api/auth, /api/mcp and /api/oauth/* skip the session middleware", () => {
+    // Next's own matching (path-to-regexp), not a hand-made RegExp.
     const covers = (p: string) =>
-      middlewareConfig.matcher.some((m) => new RegExp(`^${m}$`).test(p));
-    expect(covers("/api/mcp")).toBe(true);
-    expect(covers("/api/profile/resume")).toBe(true);
+      unstable_doesMiddlewareMatch({ config: middlewareConfig, url: `http://localhost${p}` });
+    expect(covers("/dashboard/settings")).toBe(true);
+    expect(covers("/oauth/authorize")).toBe(false);
+    expect(covers("/api/mcp")).toBe(false);
+    expect(covers("/api/oauth/token")).toBe(false);
+    expect(covers("/api/oauth/register")).toBe(false);
     expect(covers("/api/auth/session")).toBe(false);
+    expect(covers("/api/profile/resume")).toBe(true);
+    expect(covers("/api/mcp-tokens")).toBe(true);
+    expect(covers("/api/mcpx")).toBe(true);
+    expect(covers("/api/oauthx")).toBe(true);
   });
 
-  it("does not depend on the MCP SDK", () => {
+  it("depends on the MCP SDK at runtime", () => {
     const pkg = JSON.parse(read("package.json"));
-    expect(pkg.dependencies?.[SDK]).toBeUndefined();
+    expect(pkg.dependencies?.[SDK]).toBeDefined();
     expect(pkg.devDependencies?.[SDK]).toBeUndefined();
-    const lock = JSON.parse(read("package-lock.json"));
-    expect(lock.packages[`node_modules/${SDK}`]).toBeUndefined();
   });
 
-  it("has no source file importing the SDK or the removed MCP modules", () => {
+  it("imports the SDK only in src/skillklan/claude and /api/mcp", () => {
+    const files = walk(SRC);
+    expect(files).toContain(path.join(SRC, "skillklan/claude/mcpServer.ts"));
+    const allowed = [path.join(SRC, "skillklan/claude") + path.sep, path.join(SRC, "app/api/mcp") + path.sep];
+    const hits = files
+      .filter((f) => readFileSync(f, "utf8").includes(SDK))
+      .filter((f) => !allowed.some((dir) => f.startsWith(dir)))
+      .map((f) => path.relative(ROOT, f));
+    expect(hits).toEqual([]);
+  });
+
+  it("has no source file importing the removed MCP modules", () => {
     const files = walk(SRC);
     // Anchor: the walk really reached the module that used to import the
     // MCP schema, so an empty or wrong walk cannot pass as "no hits".

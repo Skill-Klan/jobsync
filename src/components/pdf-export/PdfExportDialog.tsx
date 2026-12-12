@@ -32,6 +32,10 @@ type PdfExportDialogProps = {
   settingsPanel: ReactNode;
   onPageCountChange?: (count: number) => void;
   onExport: (prepared: PreviewResult | null) => void;
+  /** The export button's text; "Export" by default. */
+  exportLabel?: string;
+  /** False when the file is made apart from the preview (a Word file), so it need not wait for it. */
+  exportUsesPreview?: boolean;
 };
 
 export function PdfExportDialog({
@@ -50,13 +54,16 @@ export function PdfExportDialog({
   settingsPanel,
   onPageCountChange,
   onExport,
+  exportLabel,
+  exportUsesPreview = true,
 }: PdfExportDialogProps) {
   const t = useTranslations("profile");
   // Exporting mid-generation would download the settings just switched away
   // from, since Export reuses the previewed blob. Exporting while pending
   // would take the null-prepared path and generate from inputs that have not
   // arrived — a letter with no letterhead, and no sign anything was wrong.
-  const exportDisabled = !canExport || isGenerating || !!isPending;
+  // A file made apart from the preview has nothing to wait for.
+  const exportDisabled = !canExport || (exportUsesPreview && (isGenerating || !!isPending));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -106,7 +113,7 @@ export function PdfExportDialog({
             }}
           >
             <FileDown className="h-4 w-4" />
-            {t("pdfExport.export")}
+            {exportLabel ?? t("pdfExport.export")}
           </Button>
         </DialogFooter>
       </DialogContent>

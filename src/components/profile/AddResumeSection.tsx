@@ -22,6 +22,8 @@ import AddEducation from "./AddEducation";
 import AddCertification from "./AddCertification";
 import AddSkills from "./AddSkills";
 import { useTranslations } from "@/i18n/client";
+import { useFeatures } from "@/context/FeaturesContext";
+import { ResumeExtraDialog, type ResumeExtraEntry } from "./ResumeExtras";
 
 interface AddResumeSectionProps {
   resume: Resume;
@@ -34,11 +36,15 @@ export interface AddResumeSectionRef {
   openEducationDialog: (s: ResumeSection) => void;
   openCertificationDialog: (s: ResumeSection) => void;
   openSkillsDialog: (s: ResumeSection) => void;
+  openExtraDialog: (target: ResumeExtraEntry) => void;
 }
 
 const AddResumeSection = forwardRef<AddResumeSectionRef, AddResumeSectionProps>(
   ({ resume }, ref) => {
     const t = useTranslations("profile");
+    // Projects, languages, volunteering: with the catalog templates (R1).
+    const { resumeTemplates } = useFeatures();
+    const [extraTarget, setExtraTarget] = useState<ResumeExtraEntry | null>(null);
     const [contactInfoDialogOpen, setContactInfoDialogOpen] = useState(false);
     const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
     const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
@@ -84,6 +90,9 @@ const AddResumeSection = forwardRef<AddResumeSectionRef, AddResumeSectionProps>(
       openSkillsDialog(skillsSection: ResumeSection) {
         setSkillsDialogOpen(true);
         setSkillsToEdit({ ...skillsSection });
+      },
+      openExtraDialog(target: ResumeExtraEntry) {
+        setExtraTarget(target);
       },
     }));
     const summarySection = resume?.ResumeSections?.find(
@@ -190,6 +199,28 @@ const AddResumeSection = forwardRef<AddResumeSectionRef, AddResumeSectionProps>(
               >
                 {t("sections.addCertification")}
               </DropdownMenuItem>
+              {resumeTemplates && (
+                <>
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => setExtraTarget({ kind: "project" })}
+                  >
+                    {t("sections.addProject")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => setExtraTarget({ kind: "language" })}
+                  >
+                    {t("sections.addLanguage")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => setExtraTarget({ kind: "volunteering" })}
+                  >
+                    {t("sections.addVolunteering")}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -231,6 +262,11 @@ const AddResumeSection = forwardRef<AddResumeSectionRef, AddResumeSectionProps>(
           dialogOpen={skillsDialogOpen}
           setDialogOpen={setSkillsDialogOpen}
           skillsToEdit={skillsToEdit}
+        />
+        <ResumeExtraDialog
+          resumeId={resume?.id}
+          target={extraTarget}
+          onOpenChange={(open) => !open && setExtraTarget(null)}
         />
       </>
     );

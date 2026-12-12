@@ -1,11 +1,19 @@
 import type { NumericSetting, PdfFont } from "./pdfExport.model";
+import {
+  RESUME_CATALOG,
+  catalogDefaults,
+  type CatalogTemplateId,
+} from "./resumeCatalog.model";
 
-export type ResumeLayout = "simple" | "professional";
+// The two original sheets keep their keys — people's saved settings hold
+// them — and the catalog's thirty follow in rank order.
+export type ResumeLayout = "simple" | "professional" | CatalogTemplateId;
 
-export const RESUME_LAYOUT_LABELS: Record<ResumeLayout, string> = {
+export const RESUME_LAYOUT_LABELS = {
   simple: "Simple",
   professional: "Professional",
-};
+  ...Object.fromEntries(RESUME_CATALOG.map((t) => [t.id, t.name.en])),
+} as Record<ResumeLayout, string>;
 
 // The explicit list the resume's coercion iterates. Iterating the merged
 // PDF_NUMERIC_SETTINGS table instead would write paragraphSpacing into a
@@ -43,7 +51,8 @@ export const RESUME_TEMPLATE_DEFAULTS: Record<
     template: "simple",
     font: "helvetica",
     fontSize: 11,
-    lineHeight: 1.4,
+    // R4 (2026-12-09): a junior's resume on one page.
+    lineHeight: 1.3,
     marginVertical: 40,
     marginHorizontal: 48,
     sectionSpacing: 6,
@@ -54,13 +63,18 @@ export const RESUME_TEMPLATE_DEFAULTS: Record<
     template: "professional",
     font: "helvetica",
     fontSize: 11,
-    lineHeight: 1.45,
+    // One column since R4 (2026-12-09): tighter lines and gaps keep a
+    // junior's resume on one page.
+    lineHeight: 1.3,
     marginVertical: 36,
     marginHorizontal: 44,
-    sectionSpacing: 12,
+    sectionSpacing: 10,
     entrySpacing: 8,
     showPageNumbers: true,
   },
+  ...(Object.fromEntries(
+    RESUME_CATALOG.map((t) => [t.id, { template: t.id, ...catalogDefaults(t) }]),
+  ) as Record<CatalogTemplateId, ResumeExportSettings>),
 };
 
 export const defaultResumeExportSettings = RESUME_TEMPLATE_DEFAULTS.simple;

@@ -7,6 +7,7 @@
     "goBack": "Go Back",
     "setAsDefault": "Set as default",
     "exportToPdf": "Export to PDF",
+    "exportToPdfOrWord": "Export to PDF or Word",
     "toggleMenu": "Toggle menu"
   },
   "badges": {
@@ -117,6 +118,17 @@
     "decrease": "Decrease {label}",
     "increase": "Increase {label}"
   },
+  "docxExport": {
+    "format": "File format",
+    "title": "Export to Word",
+    "description": "Adjust the look and download the resume as a Word file.",
+    "hint": "The preview shows the PDF. The Word file will look almost the same, and you can edit its text.",
+    "fontHint": "Word has no Inter, so the text is set in Arial and lines may wrap a little differently.",
+    "download": "Download Word",
+    "preparing": "Preparing the Word file…",
+    "exported": "Word file exported",
+    "generateFailed": "Failed to generate the Word file. Please try again."
+  },
   "pdfPreview": {
     "heading": "Preview",
     "pages": "{count, plural, one {# page} other {# pages}}",
@@ -127,7 +139,8 @@
     "fitPage": "Fit page",
     "fitPageLabel": "Fit whole page",
     "fitWidth": "Fit width",
-    "fitWidthLabel": "Fit page width"
+    "fitWidthLabel": "Fit page width",
+    "retry": "Try again"
   },
   "resumeExport": {
     "emptyMessage": "Add your contact info and at least one section to preview.",
@@ -170,7 +183,8 @@
     "download": "Download {fileName}",
     "preview": "Preview",
     "previewDescription": "Read the attached resume file without downloading it.",
-    "previewFailed": "The file cannot be shown. You can still download it."
+    "previewFailed": "The file cannot be shown. You can still download it.",
+    "entryDeleted": "Entry has been deleted"
   },
   "resumeDialogs": {
     "replaceTitle": "Replace existing attachment?",
@@ -239,7 +253,10 @@
     "addExperience": "Add Experience",
     "addEducation": "Add Education",
     "addCertification": "Add Certification / License",
-    "sectionTitle": "Section Title"
+    "sectionTitle": "Section Title",
+    "addProject": "Add Project",
+    "addLanguage": "Add Language",
+    "addVolunteering": "Add Volunteering"
   },
   "contactInfo": {
     "editTitle": "Edit Contact Info",
@@ -268,7 +285,8 @@
     "updated": "Summary has been updated successfully",
     "created": "Summary has been created successfully",
     "sectionTitlePlaceholder": "Ex: Summary",
-    "contentLabel": "Resume Summary"
+    "contentLabel": "Resume Summary",
+    "contentHint": "2–3 sentences: your role, how many years in it, what you know well and what you bring to a team. E.g.: “QA engineer, 3 years testing web apps and APIs: test design, regression, Postman automation.”"
   },
   "experience": {
     "editTitle": "Edit Experience",
@@ -285,7 +303,8 @@
     "currentJob": "Current Job",
     "jobEnded": "Job Ended",
     "endDate": "End Date",
-    "description": "Job Description"
+    "description": "Job Description",
+    "descriptionHint": "3–5 points: what you owned and what came of it, with numbers. E.g.: “Automated 150 API checks in Postman — regression down from 3 days to 1.”"
   },
   "education": {
     "editTitle": "Edit Education",
@@ -378,6 +397,138 @@
     "skillsUpdateFailed": "Failed to update skills section.",
     "skillsDeleteFailed": "Failed to delete skills section.",
     "importSaveFailed": "Failed to save imported section.",
-    "noSkillsToImport": "No skills to import"
+    "noSkillsToImport": "No skills to import",
+    "resumeBuilderOff": "Resume templates are switched off. Reload the page.",
+    "resumeEntrySaveFailed": "Failed to save the entry.",
+    "resumeEntryNotFound": "Entry not found or access denied",
+    "resumeEntryDeleteFailed": "Failed to delete the entry.",
+    "resumeLookSaveFailed": "Could not save the resume look. Try again."
+  },
+  "extras": {
+    "englishHint": "The resume is in English — write in English.",
+    "languageHint": "Write in this resume's language — the headings and dates change by themselves.",
+    "present": "Present",
+    "deleteDescription": "This will remove \"{title}\" from this resume.",
+    "project": {
+      "cardTitle": "Projects",
+      "addTitle": "Add Project",
+      "editTitle": "Edit Project",
+      "name": "Project name",
+      "role": "Your role (optional)",
+      "url": "Link (optional)",
+      "startDate": "Start date (optional)",
+      "endDate": "End date (optional)",
+      "description": "What you did and the result (optional)",
+      "added": "Project has been added",
+      "updated": "Project has been updated",
+      "deleteTitle": "Delete project?"
+    },
+    "language": {
+      "cardTitle": "Languages",
+      "addTitle": "Add Language",
+      "editTitle": "Edit Language",
+      "name": "Language",
+      "level": "Level",
+      "added": "Language has been added",
+      "updated": "Language has been updated",
+      "deleteTitle": "Delete language?",
+      "levels": {
+        "native": "Native",
+        "C2": "C2 — Proficient",
+        "C1": "C1 — Advanced",
+        "B2": "B2 — Upper-intermediate",
+        "B1": "B1 — Intermediate",
+        "A2": "A2 — Elementary",
+        "A1": "A1 — Beginner"
+      }
+    },
+    "volunteering": {
+      "cardTitle": "Volunteering",
+      "addTitle": "Add Volunteering",
+      "editTitle": "Edit Volunteering",
+      "organization": "Organization",
+      "role": "Role",
+      "startDate": "Start date",
+      "endDate": "End date (empty — still going)",
+      "description": "What you did (optional)",
+      "added": "Volunteering has been added",
+      "updated": "Volunteering has been updated",
+      "deleteTitle": "Delete volunteering?"
+    }
+  },
+  "templateGallery": {
+    "open": "Templates",
+    "title": "Resume templates",
+    "description": "See how each template looks before you fill anything in, and pick the one you like.",
+    "list": "Templates",
+    "preview": "Template {name} on the sample resume",
+    "currentShort": "current",
+    "isCurrent": "Current template",
+    "use": "Use this template",
+    "sampleNote": "Made-up sample. Pick a template and its font, size and spacing apply; your data stays."
+  },
+  "resumeEditor": {
+    "livePreview": "Live preview",
+    "tabs": "Resume view",
+    "tabForm": "Form",
+    "tabPreview": "Preview"
+  },
+  "autosave": {
+    "idle": "Changes save by themselves.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "invalid": "Not saved: fix the fields marked in red.",
+    "failed": "Could not save. Check the connection and try again.",
+    "done": "Done"
+  },
+  "readiness": {
+    "title": "Resume readiness",
+    "percent": "Your resume is {percent}% ready",
+    "missingLead": "To finish it, add:",
+    "complete": "All required parts are filled in.",
+    "parts": {
+      "contacts": "contacts: first and last name, desired position, email and phone",
+      "summary": "a short summary about yourself",
+      "skills": "at least {min} skills",
+      "experience": "work experience or projects",
+      "education": "education"
+    }
+  },
+  "resumeLanguage": {
+    "tabsLabel": "Resume language",
+    "short": {
+      "uk": "UA",
+      "en": "EN"
+    },
+    "name": {
+      "uk": "Українська",
+      "en": "English"
+    },
+    "add": {
+      "uk": "+ Українська",
+      "en": "+ English"
+    },
+    "addTitle": {
+      "uk": "Make a separate Ukrainian version (this resume stays as it is)",
+      "en": "Make a separate English version (this resume stays as it is)"
+    },
+    "adding": "Creating…",
+    "created": "Version created. Translate your text: click ✎ next to an entry — the original shows above the form.",
+    "written": "Resume language",
+    "original": "Original ({lang})",
+    "errors": {
+      "isTranslation": "This is already the other-language version.",
+      "hasTranslation": "A resume with a version in the other language keeps its language.",
+      "translationFailed": "Could not create the version in the other language.",
+      "languageFailed": "Could not change the resume language.",
+      "languageChanged": "The resume language has just changed. Reload the page and try again."
+    },
+    "change": "Change this resume's language",
+    "changed": "Resume language changed: {lang}.",
+    "versionName": {
+      "uk": "Ukrainian",
+      "en": "English"
+    },
+    "note": "{lang} version of the resume “{title}”. Translate each entry: click ✎ — the original shows above the form."
   }
 }

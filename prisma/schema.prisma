@@ -49,6 +49,7 @@ model User {
   aiCalls        AiCall[]
   ChatConversation ChatConversation?
   RecordingTranscript RecordingTranscript[]
+  ClaudeGrant    ClaudeGrant[]
   defaultResumeId String?
   defaultResume   Resume?          @relation("UserDefaultResume", fields: [defaultResumeId], references: [id], onDelete: SetNull)
 }
@@ -102,6 +103,20 @@ model Resume {
   Automation     Automation[]
   defaultForUser User[]          @relation("UserDefaultResume")
   reviewData     String?
+  // The resume's PDF look — template, font, sizes, margins — as JSON
+  // (ResumeExportSettings), read through coerceResumeExportSettings. Null: not
+  // chosen yet, the browser's last choice is used (resume builder R2, 2026-12-09).
+  exportSettings String?
+  // The language the resume is written in, "en" or "uk": its fixed texts —
+  // headings, months, "Present", language levels, page numbers — follow it
+  // (D176, D177). Every resume made before is English (D169).
+  language       String          @default("en")
+  // Set on the second-language version of a resume (D179: one resume, tabs
+  // UA | EN): the resume it was made from. Deleting that one leaves this a
+  // resume of its own.
+  translationOfId String?        @unique
+  translationOf   Resume?        @relation("ResumeTranslation", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translation     Resume?        @relation("ResumeTranslation")
 }
 
 model CoverLetter {
@@ -136,6 +151,9 @@ model ResumeSection {
   licenseOrCertifications LicenseOrCertification[]
   others                  OtherSection[]
   skills                  Skill[]
+  projects                ResumeProject[]
+  languages               ResumeLanguage[]
+  volunteering            ResumeVolunteering[]
   Resume                  Resume                   @relation(fields: [resumeId], references: [id])
 }
 
@@ -207,6 +225,46 @@ model LicenseOrCertification {
   credentialUrl   String?
   ResumeSection   ResumeSection? @relation(fields: [resumeSectionId], references: [id])
   resumeSectionId String?
+}
+
+// Resume sections the builder adds (R1): projects, languages, volunteering.
+// Each entry belongs to one section of its kind, like the certifications.
+model ResumeProject {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  name            String
+  role            String?
+  url             String?
+  startDate       DateTime?
+  endDate         DateTime?
+  description     String?
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
+}
+
+model ResumeLanguage {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  name            String
+  // CEFR level A1–C2, or "native"; checked in code, not by the database.
+  level           String
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
+}
+
+model ResumeVolunteering {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  organization    String
+  role            String
+  startDate       DateTime
+  endDate         DateTime?
+  description     String?
+  resumeSectionId String
+  ResumeSection   ResumeSection  @relation(fields: [resumeSectionId], references: [id])
 }
 
 model OtherSection {
@@ -808,6 +866,10 @@ model PlanItem {
   title       String
   position    Int
   materialUrl String?
+  // A topic's stable key from the template («sdlc-stlc-agile»): the same in every
+  // copy and across template updates, unlike the id. The exam bank and the topic
+  // tests hang on it. Only topics have one.
+  templateKey String?
 
   // Only the student's own state; progress above a leaf is computed, never stored.
   done   Boolean   @default(false)
@@ -818,6 +880,7 @@ model PlanItem {
   document    SharedDocument?
   submissions PlanItemSubmission[]
 
+  @@unique([planId, templateKey])
   @@index([planId, parentId, position])
 }
 
@@ -957,4 +1020,57 @@ model SharedDocumentComment {
 
   @@index([documentId, createdAt])
   @@index([threadId])
+}
+
+// The student's own Claude, connected to SkillKlan Job over MCP (owner
+// 2026-12-10, D188, D189). Claude registers itself (OAuth dynamic client
+// registration), the student allows it on Job's own page, and Claude then calls
+// /api/mcp with a token. Only Claude's callback addresses are accepted
+// (src/skillklan/claude/oauth.ts).
+model ClaudeClient {
+  // The client_id Claude was given at registration.
+  id           String        @id
+  name         String
+  // JSON array of the callback addresses it registered.
+  redirectUris String
+  createdAt    DateTime      @default(now())
+  grants       ClaudeGrant[]
+}
+
+// One connection: a student allowed one Claude client. «Відʼєднати» in
+// Settings → Claude deletes it, and its codes and tokens with it.
+model ClaudeGrant {
+  id         String        @id @default(uuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String
+  client     ClaudeClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  // What the student allowed, space-separated. "jobs" in M1; a later stage
+  // that adds resumes asks again rather than widening old connections.
+  scope      String        @default("jobs")
+  createdAt  DateTime      @default(now())
+  lastUsedAt DateTime?
+  tokens     ClaudeToken[]
+
+  @@unique([userId, clientId])
+}
+
+// Authorization codes, access and refresh tokens of a connection. Only a hash
+// is stored: the database never holds a token that works.
+model ClaudeToken {
+  id            String      @id @default(uuid())
+  grantId       String
+  grant         ClaudeGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  // "code" | "access" | "refresh"
+  kind          String
+  hash          String      @unique
+  // For a code: the PKCE challenge (S256) and the callback it was issued for.
+  codeChallenge String?
+  redirectUri   String?
+  expiresAt     DateTime
+  // A code or refresh token is spent once; set when it is.
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([grantId])
 }

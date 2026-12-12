@@ -282,5 +282,29 @@
     "jobDescription": {
       "min": "Опис вакансії — щонайменше {min, plural, one {# символ} few {# символи} many {# символів} other {# символу}}"
     }
+  },
+  "project": {
+    "name": {
+      "required": "Вкажіть назву проєкту."
+    }
+  },
+  "language": {
+    "name": {
+      "required": "Вкажіть мову."
+    },
+    "level": {
+      "required": "Оберіть рівень."
+    }
+  },
+  "volunteering": {
+    "organization": {
+      "required": "Вкажіть організацію."
+    },
+    "role": {
+      "required": "Вкажіть роль."
+    },
+    "startDate": {
+      "required": "Вкажіть дату початку."
+    }
   }
 }

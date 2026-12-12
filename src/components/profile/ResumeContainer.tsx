@@ -1,9 +1,16 @@
 "use client";
-import { Resume, ResumeSection, SectionType } from "@/models/profile.model";
+import {
+  Resume,
+  ResumeSection,
+  SectionType,
+  withoutExtraSections,
+} from "@/models/profile.model";
+import { ResumeExtrasCard, type ResumeExtraEntry, type ResumeExtraKind } from "./ResumeExtras";
+import { deleteResumeEntry } from "@/actions/profile/resumeExtras";
 import { Card, CardHeader, CardTitle } from "../ui/card";
 import { AddResumeSectionRef } from "./AddResumeSection";
 import ContactInfoCard from "./ContactInfoCard";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toastSuccess, toastError, toastActionResult } from "@/lib/toast";
 import SummarySectionCard from "./SummarySectionCard";
@@ -23,6 +30,7 @@ import {
 } from "@/actions/profile.actions";
 import { DeleteAlertDialog } from "../DeleteAlertDialog";
 import { ResumeHeader } from "./resume-container/ResumeHeader";
+import { ResumeTranslationNote } from "./resume-container/ResumeLanguageTabs";
 import { ImportReviewBanner } from "./resume-container/ImportReviewBanner";
 import { StructureWithAiCard } from "./resume-container/StructureWithAiCard";
 import {
@@ -32,19 +40,50 @@ import {
 } from "./resume-container/ResumeDialogs";
 import { useResumeImport } from "./resume-container/useResumeImport";
 import { useResumePdfExport } from "./resume-container/useResumePdfExport";
+import { useResumeDocxExport } from "./resume-container/useResumeDocxExport";
+import { useResumeExportSettings } from "./resume-container/useResumeExportSettings";
+import {
+  RESUME_FORM_PANEL_ID,
+  ResumeLivePreview,
+  useWideScreen,
+} from "./resume-container/ResumeLivePreview";
+import {
+  ResumeMobileTabs,
+  type ResumeMobileView,
+} from "./resume-container/ResumeMobileTabs";
+import { ResumeReadiness } from "./resume-container/ResumeReadiness";
+import { ResumeTemplateGallery } from "./resume-container/ResumeTemplateGallery";
+import {
+  ResumeInlineEditor,
+  inlineEditPlace,
+  type InlineEditTarget,
+} from "./resume-container/ResumeInlineEditor";
 import { useTranslations } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 import { useFeatures } from "@/context/FeaturesContext";
 
 function ResumeContainer({
-  resume,
+  resume: storedResume,
   defaultResumeId,
+  original,
 }: {
   resume: Resume;
   defaultResumeId?: string | null;
+  // R7 (D179): the resume this one is the other-language version of.
+  original?: Resume | null;
 }) {
   const router = useRouter();
   const t = useTranslations("profile");
-  const { ai } = useFeatures();
+  const { ai, resumeTemplates } = useFeatures();
+  // Projects, languages and volunteering come with the catalog templates: while
+  // «Шаблони резюме» is off they are not shown here nor exported to PDF.
+  const resume = useMemo(
+    () => (resumeTemplates ? storedResume : withoutExtraSections(storedResume)),
+    [storedResume, resumeTemplates],
+  );
+  // Resume builder R2: with «Шаблони резюме» on, the look is the resume's own
+  // and is shared by the live preview beside the sections and the export dialog.
+  const look = useResumeExportSettings(resumeTemplates, storedResume);
   const goBack = () => router.back();
   const isDefault = !!resume?.id && resume.id === defaultResumeId;
   const [setDefaultConfirmOpen, setSetDefaultConfirmOpen] = useState(false);
@@ -64,7 +103,48 @@ function ResumeContainer({
     }
   }, [resume.reviewData]);
   const resumeSectionRef = useRef<AddResumeSectionRef>(null);
+  // R2b: with «Шаблони резюме» on, an entry opens for editing in the page.
+  const [inlineEdit, setInlineEdit] = useState<InlineEditTarget | null>(null);
+  const edit = (target: InlineEditTarget, inDialog: () => void) =>
+    resumeTemplates ? setInlineEdit(target) : inDialog();
+  const inlinePlace = inlineEdit ? inlineEditPlace(inlineEdit) : null;
+  const editorUnder = (card: string) =>
+    inlineEdit && inlinePlace?.card === card ? (
+      <ResumeInlineEditor
+        key={inlinePlace.key}
+        resumeId={resume?.id}
+        target={inlineEdit}
+        onClose={() => setInlineEdit(null)}
+        resume={resume}
+        original={resumeTemplates ? original : null}
+      />
+    ) : null;
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [showTemplateGallery, setShowTemplateGallery] = useState(false);
+  // R5 (D173): below 1024 px the preview is a tab at the foot of the page.
+  const wide = useWideScreen();
+  const [mobileView, setMobileView] = useState<ResumeMobileView>("form");
+  const tabs = resumeTemplates && !wide;
+  // Hidden, not unmounted: an entry open for editing keeps its text and its
+  // pending autosave while the person looks at the PDF.
+  const formHidden = tabs && mobileView === "preview";
+  // The preview opens at its top; back on the form, the person is where they
+  // left it — mid-way down a long resume, next to the entry being edited.
+  const formScroll = useRef(0);
+  const scrollAfterSwitch = useRef<number | null>(null);
+  const showMobileView = (next: ResumeMobileView) => {
+    if (next === mobileView) return;
+    if (next === "preview") formScroll.current = window.scrollY;
+    scrollAfterSwitch.current = next === "preview" ? 0 : formScroll.current;
+    setMobileView(next);
+  };
+  // After the switch has rendered: the page is only as tall as the shown tab.
+  useEffect(() => {
+    const top = scrollAfterSwitch.current;
+    if (top === null) return;
+    scrollAfterSwitch.current = null;
+    window.scrollTo({ top });
+  }, [mobileView]);
   const [showDiscardImportConfirm, setShowDiscardImportConfirm] =
     useState(false);
 
@@ -91,6 +171,7 @@ function ResumeContainer({
     handleAttachChoice,
     cancelAttach,
   } = useResumePdfExport(resume);
+  const { handleExportDocx } = useResumeDocxExport(resume);
 
   const { title, ContactInfo, ResumeSections } = resume ?? {};
   const summarySection = ResumeSections?.find(
@@ -108,6 +189,23 @@ function ResumeContainer({
   const skillsSection = ResumeSections?.find(
     (s) => s.sectionType === SectionType.SKILLS,
   );
+  const extraSections = (
+    [
+      ["project", SectionType.PROJECT],
+      ["language", SectionType.LANGUAGE],
+      ["volunteering", SectionType.VOLUNTEERING],
+    ] as const
+  ).flatMap(([kind, type]) => {
+    const section = ResumeSections?.find((s) => s.sectionType === type);
+    return section ? [{ kind, section }] : [];
+  });
+  const handleDeleteExtra = async (kind: ResumeExtraKind, id: string) => {
+    const result = await deleteResumeEntry(kind, id);
+    toastActionResult(result, {
+      success: t("resumePage.entryDeleted"),
+      onSuccess: () => router.refresh(),
+    });
+  };
 
   // Panel first so a failed clear can never leave the button looking dead,
   // and the review is sent either way — a conversation that would not clear
@@ -131,9 +229,13 @@ function ResumeContainer({
   };
 
   const openContactInfoDialog = () =>
-    resumeSectionRef.current?.openContactInfoDialog(ContactInfo!);
+    edit({ kind: "contact", contactInfo: ContactInfo! }, () =>
+      resumeSectionRef.current?.openContactInfoDialog(ContactInfo!),
+    );
   const openSummaryDialogForEdit = () =>
-    resumeSectionRef.current?.openSummaryDialog(summarySection!);
+    edit({ kind: "summary", section: summarySection! }, () =>
+      resumeSectionRef.current?.openSummaryDialog(summarySection!),
+    );
   const openExperienceDialogForEdit = (experienceId: string) => {
     const section: ResumeSection = {
       ...experienceSection!,
@@ -141,7 +243,9 @@ function ResumeContainer({
         (exp) => exp.id === experienceId,
       ),
     };
-    resumeSectionRef.current?.openExperienceDialog(section);
+    edit({ kind: "experience", section }, () =>
+      resumeSectionRef.current?.openExperienceDialog(section),
+    );
   };
   const openEducationDialogForEdit = (educationId: string) => {
     const section: ResumeSection = {
@@ -150,10 +254,14 @@ function ResumeContainer({
         (edu) => edu.id === educationId,
       ),
     };
-    resumeSectionRef.current?.openEducationDialog(section);
+    edit({ kind: "education", section }, () =>
+      resumeSectionRef.current?.openEducationDialog(section),
+    );
   };
   const openSkillsDialogForEdit = () => {
-    resumeSectionRef.current?.openSkillsDialog(skillsSection!);
+    edit({ kind: "skills", section: skillsSection! }, () =>
+      resumeSectionRef.current?.openSkillsDialog(skillsSection!),
+    );
   };
   const handleDeleteSkillsSection = async () => {
     if (!skillsSection?.id) return;
@@ -172,7 +280,9 @@ function ResumeContainer({
           (cert) => cert.id === certificationId,
         ),
     };
-    resumeSectionRef.current?.openCertificationDialog(section);
+    edit({ kind: "certification", section }, () =>
+      resumeSectionRef.current?.openCertificationDialog(section),
+    );
   };
   const handleDeleteCertification = async (certificationId: string) => {
     const result = await deleteCertification(certificationId);
@@ -214,7 +324,24 @@ function ResumeContainer({
         onReview={onReviewClick}
         onExport={() => setShowExportDialog(true)}
         onSetDefault={() => setSetDefaultConfirmOpen(true)}
+        onTemplates={
+          resumeTemplates ? () => setShowTemplateGallery(true) : undefined
+        }
       />
+
+      {resumeTemplates && (
+        <ResumeTranslationNote resume={resume} originalTitle={original?.title} />
+      )}
+
+      {resumeTemplates && (
+        <ResumeTemplateGallery
+          open={showTemplateGallery}
+          onOpenChange={setShowTemplateGallery}
+          current={look.settings.template}
+          onChoose={(template) => look.setSettings({ ...look.settings, template })}
+          language={resume.language}
+        />
+      )}
 
       <DeleteAlertDialog
         pageTitle={t("deleteItem.resume")}
@@ -267,45 +394,97 @@ function ResumeContainer({
         <p className="px-1 py-4 text-sm text-muted-foreground">{t("resumePage.fileHint")}</p>
       )}
 
-      {/* SAVED SECTIONS */}
-      {ContactInfo && (
-        <ContactInfoCard
-          contactInfo={ContactInfo}
-          openDialog={openContactInfoDialog}
-        />
-      )}
-      {summarySection && (
-        <SummarySectionCard
-          summarySection={summarySection}
-          openDialogForEdit={openSummaryDialogForEdit}
-        />
-      )}
-      {skillsSection && (
-        <SkillsSectionCard
-          skillsSection={skillsSection}
-          openDialogForEdit={openSkillsDialogForEdit}
-          onDelete={handleDeleteSkillsSection}
-        />
-      )}
-      {experienceSection && (
-        <ExperienceCard
-          experienceSection={experienceSection}
-          openDialogForEdit={openExperienceDialogForEdit}
-        />
-      )}
-      {educationSection && (
-        <EducationCard
-          educationSection={educationSection}
-          openDialogForEdit={openEducationDialogForEdit}
-        />
-      )}
-      {certificationSection && (
-        <CertificationCard
-          certificationSection={certificationSection}
-          openDialogForEdit={openCertificationDialogForEdit}
-          onDelete={handleDeleteCertification}
-        />
-      )}
+      <div
+        className={
+          resumeTemplates
+            ? cn(
+                "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-4",
+                // At least a screen tall, so the tabs below, sticky to the
+                // bottom, sit at the foot of the screen on a short resume too.
+                tabs && "min-h-[calc(100dvh-8rem)]",
+              )
+            : undefined
+        }
+      >
+        <div
+          className="min-w-0"
+          id={tabs ? RESUME_FORM_PANEL_ID : undefined}
+          role={tabs ? "tabpanel" : undefined}
+          hidden={formHidden}
+        >
+          {resumeTemplates && <ResumeReadiness resume={resume} />}
+          {/* SAVED SECTIONS */}
+          {ContactInfo && (
+            <ContactInfoCard
+              contactInfo={ContactInfo}
+              openDialog={openContactInfoDialog}
+            />
+          )}
+          {editorUnder("contact")}
+          {summarySection && (
+            <SummarySectionCard
+              summarySection={summarySection}
+              openDialogForEdit={openSummaryDialogForEdit}
+            />
+          )}
+          {editorUnder("summary")}
+          {skillsSection && (
+            <SkillsSectionCard
+              skillsSection={skillsSection}
+              openDialogForEdit={openSkillsDialogForEdit}
+              onDelete={handleDeleteSkillsSection}
+            />
+          )}
+          {editorUnder("skills")}
+          {experienceSection && (
+            <ExperienceCard
+              experienceSection={experienceSection}
+              openDialogForEdit={openExperienceDialogForEdit}
+            />
+          )}
+          {editorUnder("experience")}
+          {educationSection && (
+            <EducationCard
+              educationSection={educationSection}
+              openDialogForEdit={openEducationDialogForEdit}
+            />
+          )}
+          {editorUnder("education")}
+          {certificationSection && (
+            <CertificationCard
+              certificationSection={certificationSection}
+              openDialogForEdit={openCertificationDialogForEdit}
+              onDelete={handleDeleteCertification}
+            />
+          )}
+          {editorUnder("certification")}
+          {extraSections.map(({ kind, section }) => (
+            <div key={kind}>
+            <ResumeExtrasCard
+              key={kind}
+              kind={kind}
+              section={section}
+              onEdit={(target: ResumeExtraEntry) =>
+                edit({ kind: "extra", target }, () =>
+                  resumeSectionRef.current?.openExtraDialog(target),
+                )
+              }
+              onDelete={handleDeleteExtra}
+            />
+            {editorUnder(kind)}
+            </div>
+          ))}
+        </div>
+        {resumeTemplates && (
+          <ResumeLivePreview
+            resume={resume}
+            look={look}
+            wide={wide}
+            tabOpen={formHidden}
+          />
+        )}
+      </div>
+      {tabs && <ResumeMobileTabs view={mobileView} onChange={showMobileView} />}
 
       {/* PDF EXPORT PREVIEW + SETTINGS */}
       <ExportPdfDialog
@@ -313,6 +492,8 @@ function ResumeContainer({
         onOpenChange={setShowExportDialog}
         resume={resume}
         onExport={handleExportPdf}
+        onExportDocx={resumeTemplates ? handleExportDocx : undefined}
+        look={resumeTemplates ? look : undefined}
       />
 
       <AttachPdfDialog
