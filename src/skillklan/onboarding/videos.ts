@@ -13,7 +13,8 @@ export function isOnboardingVideo(value: unknown): value is OnboardingVideo {
   return typeof value === "string" && (ONBOARDING_VIDEOS as readonly string[]).includes(value);
 }
 
-// What a person's settings keep once the video is watched to the end and closed: which one, and when.
+// What a person's settings keep once the video is closed — watched to the end, or skipped (D208, then `skipped: true`
+// is stored beside these): which one, and when.
 export type OnboardingRecord = { video: OnboardingVideo; finishedAt: string };
 
 export function parseOnboardingRecord(raw: unknown): OnboardingRecord | null {

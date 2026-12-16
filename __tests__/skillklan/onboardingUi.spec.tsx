@@ -1,16 +1,16 @@
 // Requirement — the owner, 2026-11-24 (docs/decisions.md D118): «при першому вході людина обовʼязково має
 // додивитись до кінця, а потім мати можливість закрити кнопкою „Все зрозуміло“, посередині екрану. На наступні входи
 // вже показувати не треба» — a video for a student and one for a mentor:
-//   · on the first sign-in the person's video opens by itself; until it ends there is no way to close it — no close
-//     button, no Escape, no click outside — and no way to jump ahead;
+//   · on the first sign-in the person's video opens by itself; it has no close button, Escape and a click outside do
+//     nothing, and there is no way to jump ahead — only «Пропустити» (D208, below) or watching to the end;
 //   · when it ends, «Все зрозуміло» in the middle of the video closes it and records it as watched;
 //   · already watched (or the admin): nothing opens and nothing is asked;
 //   · the backend away (which video is unknown): nothing opens;
 //   · the profile menu replays it («Відео-огляд»): an ordinary window, closable any time, nothing recorded;
 //   · the phone menu has the same «Відео-огляд».
 // Changed by the owner, 2026-12-16 (D208): «зроби можливість пропустити вступне відео» — the mandatory window has
-// «Пропустити» from the start; skipping records it like watching (it does not open by itself again) and the menu
-// still replays it.
+// «Пропустити» from the start; skipping records it like watching, marked as skipped (it does not open by itself
+// again) and the menu still replays it. Opening must not put the keyboard on «Пропустити»: Enter would skip it.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -59,7 +59,7 @@ function clockOf(el: HTMLVideoElement) {
   return state;
 }
 
-describe("the first sign-in: the person's video, watched to the end", () => {
+describe("the first sign-in: the person's video, watched to the end or skipped", () => {
   it("opens by itself with the student's video, and cannot be closed before it ends", async () => {
     renderWith(true);
     const dialog = await screen.findByRole("dialog");
@@ -131,21 +131,38 @@ describe("the first sign-in: the person's video, watched to the end", () => {
     renderWith(true);
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Skip" }));
-    expect(actions.finishOnboarding).toHaveBeenCalledWith("student");
+    expect(actions.finishOnboarding).toHaveBeenCalledWith("student", "skipped");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("«Skip» in the middle of the video works too; gone once it has ended (D208)", async () => {
+  it("«Skip» in the middle of the video stops it and records the mentor's video as skipped (D208)", async () => {
     const user = userEvent.setup();
     actions.getOnboardingVideo.mockResolvedValue({ success: true, data: { video: "mentor" } });
     renderWith(true);
     const dialog = await screen.findByRole("dialog");
     await user.click(screen.getByRole("button", { name: "Watch" }));
-    expect(within(dialog).getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    const pause = vi.mocked(HTMLMediaElement.prototype.pause);
+    pause.mockClear();
+    await user.click(within(dialog).getByRole("button", { name: "Skip" }));
+    expect(pause).toHaveBeenCalled();
+    expect(actions.finishOnboarding).toHaveBeenCalledWith("mentor", "skipped");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("once the video has ended there is no «Skip», and «Got it» records it as watched, not skipped", async () => {
+    const user = userEvent.setup();
+    renderWith(true);
+    const dialog = await screen.findByRole("dialog");
     fireEvent.ended(video());
     expect(within(dialog).queryByRole("button", { name: "Skip" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Got it" }));
-    expect(actions.finishOnboarding).toHaveBeenCalledWith("mentor");
+    expect(actions.finishOnboarding).toHaveBeenCalledWith("student");
+  });
+
+  it("opening puts the keyboard on «Watch», not on «Skip» (Enter must not skip it)", async () => {
+    renderWith(true);
+    await screen.findByRole("dialog");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Watch" })));
   });
 
   it("the replay has no «Skip» — it closes any time (D208)", async () => {

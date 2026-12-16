@@ -19,7 +19,7 @@ export interface UserSettingsData {
   ai: AiSettings;
   display: DisplaySettings;
   goals?: GoalSettings;
-  // The onboarding video watched to the end and closed (D118) — written by src/skillklan/onboarding/state.ts only.
+  // The onboarding video watched to the end or skipped (D118, D208) — written by src/skillklan/onboarding/state.ts only.
   onboarding?: OnboardingRecord;
 }
 

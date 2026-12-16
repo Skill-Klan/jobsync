@@ -104,6 +104,23 @@ describe("watched once — never again", () => {
     expect(await onboardingRequired(id, false)).toBe(false);
   });
 
+  it("skipped (D208): recorded like watched, so it does not open again, and marked as skipped", async () => {
+    // D208 (owner, 2026-12-16): the video can be skipped; it must not come back by itself, and «skipped» is kept
+    // apart from «watched to the end» so the two can still be counted.
+    const skipper = await makeUser();
+    as(skipper);
+    expect(await finishOnboarding("student", "skipped")).toEqual({ success: true });
+    expect(await onboardingRequired(skipper, false)).toBe(false);
+    const skipped = JSON.parse((await prisma.userSettings.findUniqueOrThrow({ where: { userId: skipper } })).settings);
+    expect(skipped.onboarding).toMatchObject({ video: "student", skipped: true });
+
+    const watcher = await makeUser();
+    as(watcher);
+    expect(await finishOnboarding("student")).toEqual({ success: true });
+    const watched = JSON.parse((await prisma.userSettings.findUniqueOrThrow({ where: { userId: watcher } })).settings);
+    expect(watched.onboarding).not.toHaveProperty("skipped");
+  });
+
   it("the first time is kept when it is closed again", async () => {
     const id = await makeUser();
     await recordOnboarding(id, "student", new Date("2026-11-24T10:00:00Z"));

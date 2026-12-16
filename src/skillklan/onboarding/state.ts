@@ -5,7 +5,7 @@ import { getViewerMentor } from "@/skillklan/cabinetApi";
 import { sharedAnswer, viewerCabinetId } from "@/skillklan/mentorPlans";
 import { parseOnboardingRecord, type OnboardingRecord, type OnboardingVideo } from "./videos";
 
-// Whether a person has watched the onboarding video (D118): kept in their own settings (UserSettings.settings,
+// Whether a person has watched or skipped the onboarding video (D118, D208): kept in their own settings (UserSettings.settings,
 // `onboarding`), next to the daily goals — no table of its own. Both settings writers spread the stored JSON, so
 // a later change of the theme or the goals keeps it (__tests__/skillklan/onboarding.spec.ts holds them to it).
 
@@ -24,18 +24,25 @@ export async function readOnboarding(userId: string): Promise<OnboardingRecord |
   return parseOnboardingRecord((await readSettings(userId))?.onboarding);
 }
 
-// Must the video open by itself on this page (D118)? Until it is watched to the end and closed — and never for
+// Must the video open by itself on this page (D118)? Until it is watched to the end or skipped (D208) — and never for
 // the admin or the QA moderator (they manage the app; the menu replays it for them).
 export async function onboardingRequired(userId: string, isAdmin: boolean): Promise<boolean> {
   if (isAdmin) return false;
   return (await readOnboarding(userId)) === null;
 }
 
-// Watched to the end and closed: from now on the video is not shown by itself. The first time stays.
-export async function recordOnboarding(userId: string, video: OnboardingVideo, now = new Date()): Promise<void> {
+// Watched to the end and closed, or skipped (D208, kept as `skipped: true`): from now on the video is not shown by
+// itself. The first time stays.
+export async function recordOnboarding(
+  userId: string,
+  video: OnboardingVideo,
+  now = new Date(),
+  skipped = false,
+): Promise<void> {
   const settings = (await readSettings(userId)) ?? {};
   if (parseOnboardingRecord(settings.onboarding)) return;
-  const json = JSON.stringify({ ...settings, onboarding: { video, finishedAt: now.toISOString() } });
+  const onboarding = { video, finishedAt: now.toISOString(), ...(skipped ? { skipped: true } : {}) };
+  const json = JSON.stringify({ ...settings, onboarding });
   await prisma.userSettings.upsert({ where: { userId }, update: { settings: json }, create: { userId, settings: json } });
 }
 
