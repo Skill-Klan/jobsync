@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/i18n/client";
 import { ONBOARDING_VIDEO_FILES, type OnboardingVideo } from "@/skillklan/onboarding/videos";
 
-// The onboarding video (owner 2026-11-24, D118). Mandatory — the first sign-in: no way to close it, to skip or to
-// seek ahead until the video ends; then «Все зрозуміло» in the middle of the screen closes it. Replay — from the
-// profile menu: an ordinary window, closable at any moment, with the player's own controls.
+// The onboarding video (owner 2026-11-24, D118). Mandatory — the first sign-in: no close button, Escape or seeking
+// ahead; «Пропустити» (owner 2026-12-16, D208) ends it at any moment, as does «Все зрозуміло» in the middle of the
+// screen once the video ends — both record it. Replay — from the profile menu: an ordinary window, closable at any
+// moment, with the player's own controls.
 
 const clock = (s: number) => {
   const total = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
@@ -66,6 +67,11 @@ export function OnboardingVideoDialog({
         >
           <div className="mb-2 flex items-center justify-between gap-4">
             <DialogPrimitive.Title className="text-base font-semibold">{t("title")}</DialogPrimitive.Title>
+            {mandatory && !ended && (
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onDone}>
+                {t("skip")}
+              </Button>
+            )}
             {!mandatory && (
               <DialogPrimitive.Close className="rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring">
                 <X className="h-4 w-4" />
@@ -135,7 +141,7 @@ export function OnboardingVideoDialog({
               </span>
             </div>
           )}
-          {mandatory && !ended && <p className="mt-2 text-xs text-muted-foreground">{t("mustWatch")}</p>}
+          {mandatory && !ended && <p className="mt-2 text-xs text-muted-foreground">{t("later")}</p>}
         </DialogPrimitive.Content>
       </DialogPortal>
     </DialogPrimitive.Root>

@@ -8,6 +8,9 @@
 //   · the backend away (which video is unknown): nothing opens;
 //   · the profile menu replays it («Відео-огляд»): an ordinary window, closable any time, nothing recorded;
 //   · the phone menu has the same «Відео-огляд».
+// Changed by the owner, 2026-12-16 (D208): «зроби можливість пропустити вступне відео» — the mandatory window has
+// «Пропустити» from the start; skipping records it like watching (it does not open by itself again) and the menu
+// still replays it.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -123,11 +126,42 @@ describe("the first sign-in: the person's video, watched to the end", () => {
     expect(toast.toastError).toHaveBeenCalledWith("Not now");
   });
 
+  it("«Skip» before playing closes it and records it, so it does not open by itself again (D208)", async () => {
+    const user = userEvent.setup();
+    renderWith(true);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Skip" }));
+    expect(actions.finishOnboarding).toHaveBeenCalledWith("student");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("«Skip» in the middle of the video works too; gone once it has ended (D208)", async () => {
+    const user = userEvent.setup();
+    actions.getOnboardingVideo.mockResolvedValue({ success: true, data: { video: "mentor" } });
+    renderWith(true);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Watch" }));
+    expect(within(dialog).getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    fireEvent.ended(video());
+    expect(within(dialog).queryByRole("button", { name: "Skip" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Got it" }));
+    expect(actions.finishOnboarding).toHaveBeenCalledWith("mentor");
+  });
+
+  it("the replay has no «Skip» — it closes any time (D208)", async () => {
+    const user = userEvent.setup();
+    renderWith(false);
+    await user.click(screen.getByRole("button", { name: "menu: video tour" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Skip" })).toBeNull();
+  });
+
   it("Ukrainian: «Дивитися», then «Все зрозуміло»", async () => {
     setTestLocale("uk");
     renderWith(true);
     await screen.findByRole("dialog");
     expect(screen.getByRole("button", { name: "Дивитися" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Пропустити" })).toBeInTheDocument();
     fireEvent.ended(video());
     expect(screen.getByRole("button", { name: "Все зрозуміло" })).toBeInTheDocument();
   });

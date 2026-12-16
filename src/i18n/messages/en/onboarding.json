@@ -4,7 +4,8 @@
   "pause": "Pause",
   "resume": "Resume",
   "done": "Got it",
-  "mustWatch": "You can close this window once the video ends.",
+  "skip": "Skip",
+  "later": "You can watch it again from the profile menu — “Video tour”.",
   "unavailable": "The video tour is not available right now. Try again later.",
   "close": "Close"
 }

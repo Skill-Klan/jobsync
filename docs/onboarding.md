@@ -1,8 +1,8 @@
 # Onboarding video
 
 At the first sign-in a person watches a short video of the app — one for a student, one for a mentor — to the end,
-then closes it with «Все зрозуміло» in the middle of the screen. It does not come back by itself; the menu replays it
-(«Відео-огляд»). The owner's decisions: [D115, D118](./decisions.md#onboarding-video).
+then closes it with «Все зрозуміло» in the middle of the screen, or skips it at any moment with «Пропустити». It does not come back by itself; the menu replays it
+(«Відео-огляд»). The owner's decisions: [D115, D118, D208](./decisions.md#onboarding-video).
 
 ## How it works
 
@@ -22,7 +22,8 @@ then closes it with «Все зрозуміло» in the middle of the screen. I
   not answer → nothing opens now, the next page asks again (a mentor is never shown the student's video by guess).
 - **Mandatory.** No close button; Escape and a click outside do nothing (two guards: the events are cancelled and the
   window refuses to close); no seek bar, and a seek past the furthest point played is undone. Pause and resume work.
-  When the video ends, «Все зрозуміло» appears over it, centred.
+  When the video ends, «Все зрозуміло» appears over it, centred. «Пропустити» (D208), in the window's header from the
+  start until the video ends, closes it the same way: recorded as watched, not shown again by itself.
 - **Watched** is `onboarding: { video, finishedAt }` in the person's `UserSettings.settings`, next to the daily goals —
   no table of its own. Both other writers of the settings spread the stored JSON, so changing the theme or the goals
   keeps it; `__tests__/skillklan/onboarding.spec.ts` holds them to it. The first time is kept.
@@ -39,5 +40,5 @@ file under the same name in `public/onboarding/` (H.264 + AAC, `faststart`, 1920
 ## Tests
 
 `__tests__/skillklan/onboarding.spec.ts` (who must watch, which video, «watched» kept, refusals — real SQLite and the
-backend stand-in), `onboardingUi.spec.tsx` (the window: no way out before the end, seek undone, «Все зрозуміло»,
+backend stand-in), `onboardingUi.spec.tsx` (the window: no close or Escape, «Пропустити», seek undone, «Все зрозуміло»,
 replay), `onboardingMenus.spec.tsx` (both menus), `onboardingLayout.spec.tsx` (the layout's answer).
