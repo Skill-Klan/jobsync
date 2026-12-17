@@ -212,27 +212,32 @@ describe("getJobBankDirectory", () => {
     const result = await getJobBankDirectory(7);
     expect(result?.canViewStudentBanks).toBe(true);
     expect(result?.students.get(1001)).toEqual({ userId: 1001, firstName: "Олена", fullName: "Олена Коваль" });
-    expect(result?.students.get(1005)?.firstName).toBeNull();
-    expect(result?.students.get(1005)?.fullName ?? null).toBeNull();
+    expect(result?.students.get(1005)).toEqual({ userId: 1005, firstName: null, fullName: null });
   });
 
   it("a blank full name counts as no name", async () => {
     fetchMock.mockReturnValue(directory(true, [{ userId: 1005, firstName: null, fullName: "   " }]));
     const result = await getJobBankDirectory(7);
-    expect(result?.students.get(1005)?.fullName ?? null).toBeNull();
+    expect(result?.students.get(1005)).toEqual({ userId: 1005, firstName: null, fullName: null });
   });
 
   it.each([
     ["a number", 5],
     ["an object", { first: "Олена" }],
+    ["absent", undefined],
   ])("a full name that is %s is a malformed answer → no directory", async (_label, fullName) => {
     fetchMock.mockReturnValue(directory(true, [{ userId: 1001, firstName: "Олена", fullName }]));
     expect(await getJobBankDirectory(7)).toBeNull();
   });
 
-  it("a student viewer never gets a full name, even if one is sent", async () => {
-    fetchMock.mockReturnValue(directory(false, [{ userId: 1001, firstName: "Олена", fullName: "Олена Коваль" }]));
+  it.each([
+    ["a name", "Олена Коваль"],
+    ["null", null],
+    ["a number", 5],
+  ])("a student viewer never gets a full name, even if %s is sent", async (_label, fullName) => {
+    fetchMock.mockReturnValue(directory(false, [{ userId: 1001, firstName: "Олена", fullName }]));
     const result = await getJobBankDirectory(7);
     expect(result?.students.get(1001)).toEqual({ userId: 1001, firstName: "Олена" });
+    expect(result?.students.get(1001)).not.toHaveProperty("fullName");
   });
 });
