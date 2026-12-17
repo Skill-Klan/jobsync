@@ -55,7 +55,7 @@ export default async function RootLayout({
   if (!user) {
     return <StaleSessionSignOut signOutAction={signOutAction} />;
   }
-  // The onboarding video (D118): on until it is watched to the end and closed; never for the admin or the QA
+  // The onboarding video (D118): on until it is watched to the end or skipped (D208); never for the admin or the QA
   // moderator. Read from this app's own settings — which video (student or mentor) the browser asks later.
   const mustWatch = await onboardingRequired(user.id, isAdmin);
 

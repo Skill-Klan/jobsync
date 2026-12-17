@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/utils/user.utils";
 import { recordOnboarding, videoForViewer } from "@/skillklan/onboarding/state";
 import { isOnboardingVideo, type OnboardingVideo } from "@/skillklan/onboarding/videos";
 
-// The onboarding video (owner 2026-11-24, D118): which one this person gets, and «watched to the end and closed».
+// The onboarding video (owner 2026-11-24, D118): which one this person gets, and «closed» — watched to the end, or
+// skipped (D208).
 // Asked from the browser, not while rendering: telling a mentor needs the backend, and a render path never calls it.
 
 type Result<T = undefined> =
@@ -25,11 +26,11 @@ export async function getOnboardingVideo(): Promise<Result<{ video: OnboardingVi
   }
 }
 
-export async function finishOnboarding(video: unknown): Promise<Result> {
+export async function finishOnboarding(video: unknown, how?: unknown): Promise<Result> {
   const user = await getCurrentUser();
   if (!user || !isOnboardingVideo(video)) return await unavailable();
   try {
-    await recordOnboarding(user.id, video);
+    await recordOnboarding(user.id, video, new Date(), how === "skipped");
     return { success: true };
   } catch {
     return await unavailable();
