@@ -1,6 +1,6 @@
 # Shared job bank directory (SKD-61)
 
-**Status:** the backend's side is in review (Skill-Klan/skill-klan-srm-backend, branch `feat/jobsync-job-bank-directory`); this app's side is in #139 and must move to these fields before merging. **Direction:** SkillKlan Job → SkillKlan backend.
+**Status:** in production on both sides: the backend since 2026-12-10 (Skill-Klan/skill-klan-srm-backend #174), this app since #139 (2026-12-12). **Direction:** SkillKlan Job → SkillKlan backend.
 **Owner's decisions:** D180–D186 ([decisions](../decisions.md#shared-job-bank)).
 
 ## Need
@@ -51,14 +51,14 @@ A viewer who may not open individual banks gets the same shape without `fullName
 | `students` | every active student, see below; the same list for every viewer |
 | `userId` | the student's cabinet user ID |
 | `firstName` | the student's first name, trimmed; `null` when empty. The only name a student viewer is shown (D180) |
-| `fullName` | first and last name, **only** when `canViewStudentBanks` is `true`, so the viewer can tell students apart when picking one |
+| `fullName` | first and last name, **only** when `canViewStudentBanks` is `true`, so the viewer can tell students apart when picking one; `null` when the student has neither (an account with no record). Job shows the user ID instead. For such a viewer the key is always present: a missing `fullName` is a malformed answer and the whole directory is rejected |
 
 **Who is a student here.** Every cabinet account with role `student` that passes the sign-in rule (active,
 not on a temporary password): students assigned to any mentor and students without one. Accounts in the
 backend's test-account list (`JOBSYNC_TEST_ACCOUNT_IDS`) are **not** listed (D186). A mentor whose account
 role is `student` stays listed, studying or not. Names come from the school's record of the student; two
 records of one person give one entry, named from the record that has a name; an account with no record is
-listed with `firstName: null`. Order: last name, then first name.
+listed with `firstName: null` (and `fullName: null` for a viewer who gets it). Order: last name, then first name, then user ID.
 
 **Never in the response:** last name for a student viewer, Telegram username or ID (D182), email, phone,
 contact records.
@@ -91,4 +91,6 @@ gets HTTP 200 with `canViewStudentBanks: false` and `students: []` — not 403 o
 - An excluded viewer, an unknown ID and a malformed ID get 200 with `canViewStudentBanks: false` and
   `students: []`.
 - A student with an empty first name is listed with `firstName: null`.
+- An account with no record is listed with `firstName: null`; a viewer with `canViewStudentBanks: true` gets
+  `fullName: null` for it — the key present, never left out.
 - No response contains a Telegram field, email or phone.

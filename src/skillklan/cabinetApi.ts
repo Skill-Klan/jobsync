@@ -187,7 +187,9 @@ export async function listStudentsWithoutMentor(viewerId: number): Promise<Mento
   return studentsOf(await call(`/api/jobsync/users/${viewerId}/students-without-mentor`, { method: "GET" }));
 }
 
-export type JobBankStudent = { userId: number; firstName: string | null; fullName?: string };
+// `fullName` — only for a viewer who may open single banks; `null` when the
+// student has no name at all (an account with no school record).
+export type JobBankStudent = { userId: number; firstName: string | null; fullName?: string | null };
 
 export async function getJobBankDirectory(viewerId: number) {
   if (!isId(viewerId)) return null;
@@ -201,11 +203,11 @@ export async function getJobBankDirectory(viewerId: number) {
     const student = entry as Partial<JobBankStudent> | null;
     if (!student || !isId(student.userId) || students.has(student.userId)) return null;
     if (student.firstName !== null && typeof student.firstName !== "string") return null;
-    if (data.canViewStudentBanks && typeof student.fullName !== "string") return null;
+    if (data.canViewStudentBanks && student.fullName !== null && typeof student.fullName !== "string") return null;
     students.set(student.userId, {
       userId: student.userId,
       firstName: student.firstName?.trim() || null,
-      ...(data.canViewStudentBanks ? { fullName: student.fullName?.trim() } : {}),
+      ...(data.canViewStudentBanks ? { fullName: student.fullName?.trim() || null } : {}),
     });
   }
   return { canViewStudentBanks: data.canViewStudentBanks, students };
