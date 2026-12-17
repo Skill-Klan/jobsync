@@ -1,4 +1,4 @@
-import { companyKey } from "./recordingsLibrary";
+import { companyKey, filtersToParams, NO_FILTERS } from "./recordingsLibrary";
 
 // The shared job bank page as a table (owner 2026-12-17, D209 «Так, за
 // макетом»): student · company · position · stage · applied · recordings; a
@@ -15,7 +15,9 @@ import { companyKey } from "./recordingsLibrary";
 export const STAGES = ["applied", "interview", "offer"] as const;
 export type Stage = (typeof STAGES)[number];
 // A draft in a mentor's view of a student's complete bank: not applied yet.
+// It has its own chip there, so the chips add up to «All».
 export type RowStage = Stage | "other";
+const ROW_STAGES: readonly RowStage[] = [...STAGES, "other"];
 
 export const PERIODS = ["week", "month"] as const;
 export type Period = (typeof PERIODS)[number] | "all";
@@ -28,7 +30,8 @@ const MAX_QUERY = 120;
 
 export type BankParams = {
   query: string;
-  stage: Stage | null;
+  company: string; // a company key — one line of the «by company» view; "" — any
+  stage: RowStage | null;
   period: Period;
   name: string; // a first name (D210); "" — everyone
   sort: Sort;
@@ -45,8 +48,9 @@ export function parseBankParams(params: Raw): BankParams {
   const page = Number(one(params.page));
   return {
     query: one(params.q).trim().slice(0, MAX_QUERY),
+    company: companyKey(one(params.company).slice(0, MAX_QUERY)),
     // `offers=1` — the address of the first version of the page.
-    stage: STAGES.includes(stage as Stage) ? (stage as Stage) : one(params.offers) === "1" ? "offer" : null,
+    stage: ROW_STAGES.includes(stage as RowStage) ? (stage as RowStage) : one(params.offers) === "1" ? "offer" : null,
     period: PERIODS.includes(period as (typeof PERIODS)[number]) ? (period as Period) : "all",
     name: one(params.name).trim().slice(0, MAX_QUERY),
     sort: one(params.sort) === "company" ? "company" : "date",
@@ -61,6 +65,7 @@ export function bankHref(path: string, params: BankParams, student?: string): st
   const query = new URLSearchParams();
   if (student) query.set("student", student);
   if (params.query) query.set("q", params.query);
+  if (params.company) query.set("company", params.company);
   if (params.stage) query.set("stage", params.stage);
   if (params.period !== "all") query.set("period", params.period);
   if (params.name) query.set("name", params.name);
@@ -85,6 +90,8 @@ export type BankRow = {
   firstName: string | null;
 };
 
+// The one list of offer statuses — the database query of what is shared
+// (`jobBank.ts`) and the stage a row shows both read it.
 export const OFFER_STATUSES = ["offer", "offer-accepted", "offer-declined"];
 const isOffer = (s: BankStatus) => OFFER_STATUSES.includes(s.value);
 const isInterview = (s: BankStatus) => s.value === "interview";
@@ -120,6 +127,7 @@ function matchesOtherFilters(row: BankRow, params: BankParams, from: Date | null
     const query = fold(params.query);
     if (!fold(row.company).includes(query) && !fold(row.title).includes(query)) return false;
   }
+  if (params.company && companyKey(row.company) !== params.company) return false;
   if (params.name && fold(row.firstName ?? "") !== fold(params.name)) return false;
   if (from && dateOf(row) < from) return false;
   return true;
@@ -134,18 +142,15 @@ export type BankView = {
   total: number; // all filters applied
   page: number;
   pages: number;
-  counts: Record<Stage | "all", number>;
+  counts: Record<RowStage | "all", number>;
   filtered: BankRow[]; // all filters applied, sorted — for the «by company» view
 };
 
 export function viewBank(all: BankRow[], params: BankParams, now = new Date()): BankView {
   const from = since(params.period, now);
   const rest = all.filter((row) => matchesOtherFilters(row, params, from));
-  const counts = { all: rest.length, applied: 0, interview: 0, offer: 0 };
-  for (const row of rest) {
-    const { stage } = stageOf(row);
-    if (stage !== "other") counts[stage] += 1;
-  }
+  const counts = { all: rest.length, applied: 0, interview: 0, offer: 0, other: 0 };
+  for (const row of rest) counts[stageOf(row).stage] += 1;
   const filtered = (params.stage ? rest.filter((row) => stageOf(row).stage === params.stage) : rest)
     .sort(params.sort === "company" ? byCompany : byDate);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -225,7 +230,9 @@ export function recordingsLink(company: string, counts: Map<string, number>): { 
   const key = companyKey(company);
   const count = key ? counts.get(key) ?? 0 : 0;
   if (!count) return null;
-  const query = new URLSearchParams({ company: key, open: key });
+  // Built by the library's own address builder, so a renamed parameter there
+  // cannot quietly break these links.
+  const query = filtersToParams({ ...NO_FILTERS, company: key, open: [key] });
   return { href: `/dashboard/interviews?${query}`, count };
 }
 

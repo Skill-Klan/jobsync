@@ -31,17 +31,23 @@
     "colCompany": "Company",
     "colPosition": "Position",
     "colStage": "Stage",
-    "colApplied": "Applied",
+    "colApplied": "Applied on",
     "colRecordings": "Interview recordings",
     "colJobs": "Applications",
     "colStudents": "Students",
     "colInterviews": "Interviews",
     "colOffers": "Offers",
-    "colLast": "Latest",
+    "colLast": "Last application",
     "recordings": "{count, plural, one {# recording} other {# recordings}}",
     "posting": "Open the job posting",
     "shown": "Showing {from}–{to} of {total}",
-    "reset": "Reset filters"
+    "reset": "Reset filters",
+    "filterStudent": "Filter by student",
+    "stageOther": "Not applied",
+    "emptyFiltered": "Nothing matches these filters",
+    "truncated": "Showing the newest {count} applications — older ones are not included.",
+    "company": "Company: {name}",
+    "companyClear": "Clear the company filter"
   },
   "page": {
     "title": "My Jobs"

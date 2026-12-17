@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { SearchInput } from "../SearchInput";
 import { useTranslations } from "@/i18n/client";
 
 type Option = { value: string; label: string };
 
-const selectClass = "h-8 rounded-md border bg-background px-2 text-sm";
+const selectClass = "h-10 rounded-md border bg-background px-2 text-sm sm:h-8";
 const SEARCH_DELAY_MS = 300;
 
 // The shared job bank's search, period and person pickers (D209): each change
@@ -27,21 +27,32 @@ export default function SharedBankFilters({
   const t = useTranslations("jobs");
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [text, setText] = useState(query);
   const [, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The search this field last sent. The page answers with it trimmed and
+  // perhaps after more typing — that answer must not overwrite the field. Only
+  // a search changed elsewhere («Reset filters», a link) replaces the text.
+  const sent = useRef(query);
 
-  useEffect(() => setText(query), [query]);
+  useEffect(() => {
+    if (query === sent.current) return;
+    sent.current = query;
+    setText(query);
+  }, [query]);
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
   const apply = (key: string, value: string) => {
-    const next = new URLSearchParams(searchParams?.toString() ?? "");
+    // The address as it is now, not as it was when typing began: a stage or
+    // period picked meanwhile stays.
+    const next = new URLSearchParams(window.location.search);
     if (value) next.set(key, value);
     else next.delete(key);
     next.delete("page");
+    // `offers=1` — the first version's address — becomes the stage it means.
+    if (next.get("offers") === "1" && !next.has("stage")) next.set("stage", "offer");
     next.delete("offers");
     const target = next.toString();
     startTransition(() => router.replace(target ? `${pathname}?${target}` : pathname, { scroll: false }));
@@ -50,14 +61,18 @@ export default function SharedBankFilters({
   const onSearch = (value: string) => {
     setText(value);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => apply("q", value.trim()), SEARCH_DELAY_MS);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      sent.current = value.trim();
+      apply("q", sent.current);
+    }, SEARCH_DELAY_MS);
   };
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="shared-bank-filters">
-      <SearchInput value={text} onChange={onSearch} placeholder={t("sharedBank.search")} />
+      <SearchInput value={text} onChange={onSearch} placeholder={t("sharedBank.search")} inputClassName="sm:w-64 lg:w-64" />
       <select
-        aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.colStudent")}
+        aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.filterStudent")}
         className={selectClass}
         value={person.value}
         onChange={(event) => apply(person.param, event.target.value)}

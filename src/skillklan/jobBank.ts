@@ -4,16 +4,18 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/utils/user.utils";
 import { getJobBankDirectory } from "./cabinetApi";
-import { viewerCabinetId } from "./mentorPlans";
-import type { BankRow } from "./jobBankView";
+import { sharedAnswer, viewerCabinetId } from "./mentorPlans";
+import { OFFER_STATUSES, type BankRow } from "./jobBankView";
 
 export const loadJobBankAccess = cache(async () => {
   const viewer = await viewerCabinetId();
   if (viewer === null) return null;
-  return getJobBankDirectory(viewer);
+  // Every filter of the shared bank renders the page again: one answer per
+  // viewer for 30 s, as the contract allows, not a backend call per click.
+  return sharedAnswer(`${viewer}:job-bank-directory`, () => getJobBankDirectory(viewer));
 });
 
-const offerStatuses = ["offer", "offer-accepted", "offer-declined"];
+const offerStatuses = OFFER_STATUSES;
 const offer = { value: { in: offerStatuses } };
 const interview = { value: "interview" };
 const stageStatus = (status: Prisma.JobStatusWhereInput) => ({ StageType: { Status: status } });
@@ -35,6 +37,7 @@ export async function loadSharedBankRows({ studentId }: { studentId?: number }):
   access: NonNullable<Awaited<ReturnType<typeof loadJobBankAccess>>>;
   rows: BankRow[];
   ownerOf: Map<string, number>;
+  truncated: boolean; // the cap was hit — older rows are left out, and the page says so
 } | null> {
   const access = await loadJobBankAccess();
   if (!access) return null;
@@ -48,7 +51,7 @@ export async function loadSharedBankRows({ studentId }: { studentId?: number }):
       ...(studentId === undefined ? sharedVisibility : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: BANK_ROW_LIMIT,
+    take: BANK_ROW_LIMIT + 1,
     select: {
       id: true, applied: true, appliedDate: true, createdAt: true, jobUrl: true,
       Company: { select: { value: true } },
@@ -62,8 +65,10 @@ export async function loadSharedBankRows({ studentId }: { studentId?: number }):
       },
     },
   });
+  const truncated = jobs.length > BANK_ROW_LIMIT;
+  if (truncated) console.warn(`[job-bank] more than ${BANK_ROW_LIMIT} rows — the oldest are left out`);
   const ownerOf = new Map<string, number>();
-  const rows = jobs.map((job): BankRow => {
+  const rows = jobs.slice(0, BANK_ROW_LIMIT).map((job): BankRow => {
     const owner = job.User.cabinetUserId;
     if (owner !== null) ownerOf.set(job.id, owner);
     return {
@@ -79,7 +84,7 @@ export async function loadSharedBankRows({ studentId }: { studentId?: number }):
       firstName: owner === null ? null : access.students.get(owner)?.firstName ?? null,
     };
   });
-  return { access, rows, ownerOf };
+  return { access, rows, ownerOf, truncated };
 }
 
 export async function loadJobBank({

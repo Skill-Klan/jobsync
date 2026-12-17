@@ -5,38 +5,22 @@ import { SharedBankCompanies, SharedBankTable } from "@/components/myjobs/Shared
 import { getTranslations } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { loadJobBankAccess, loadSharedBankRows } from "@/skillklan/jobBank";
+import { loadRecordingCounts } from "@/skillklan/bankRecordings";
+import { BANK_ROW_LIMIT } from "@/skillklan/jobBank";
 import {
   bankHref,
   firstNames,
   groupByCompany,
+  PAGE_SIZE,
   parseBankParams,
-  recordingCounts,
   STAGES,
   viewBank,
   type BankParams,
+  type RowStage,
 } from "@/skillklan/jobBankView";
-import { isRecordingsConfigured, listRecordings } from "@/skillklan/interviewRecordings";
+import { companyKey } from "@/skillklan/recordingsLibrary";
 
 const path = "/dashboard/myjobs/shared";
-// The library is cached for 5 minutes; a cold Drive must not hold the page —
-// without an answer in time the table just has no recording links.
-const RECORDINGS_WAIT_MS = 3000;
-
-async function loadRecordingCounts(): Promise<Map<string, number>> {
-  if (!isRecordingsConfigured()) return new Map();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const recordings = await Promise.race([
-      listRecordings(),
-      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), RECORDINGS_WAIT_MS); }),
-    ]);
-    return recordingCounts(recordings ?? []);
-  } catch {
-    return new Map();
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 export default async function SharedJobBank({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -59,14 +43,29 @@ export default async function SharedJobBank({ searchParams }: {
         options: [...access.students.values()].map((p) => ({ value: String(p.userId), label: p.fullName || String(p.userId) })),
       }
     : { param: "name" as const, value: params.name, options: firstNames(loaded.rows).map((n) => ({ value: n, label: n })) };
-  const from = view.total ? (view.page - 1) * 30 + 1 : 0;
-  const to = (view.page - 1) * 30 + view.rows.length;
+  const from = view.total ? (view.page - 1) * PAGE_SIZE + 1 : 0;
+  const to = (view.page - 1) * PAGE_SIZE + view.rows.length;
+  // 40 px tall on a phone — a finger has to hit it; 32 px from `sm` up.
   const chip = (active: boolean) => cn(
-    "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm",
+    "inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 py-1 text-sm sm:min-h-8 sm:px-2.5",
     active ? "border-foreground/40 bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
   );
-  const stageLabel = { applied: "stageApplied", interview: "stageInterview", offer: "stageOffer" } as const;
-  const filtersOn = Boolean(params.query || params.stage || params.period !== "all" || params.name);
+  const stageLabel = { applied: "stageApplied", interview: "stageInterview", offer: "stageOffer", other: "stageOther" } as const;
+  // Drafts exist only in a mentor's view of one student's complete bank; their
+  // chip appears only then, so the chips always add up to «All».
+  const stages: RowStage[] = view.counts.other || params.stage === "other" ? [...STAGES, "other"] : [...STAGES];
+  const filtersOn = Boolean(params.query || params.company || params.stage || params.period !== "all" || params.name);
+  const resetHref = bankHref(path, { ...parseBankParams({}), sort: params.sort, view: params.view }, student);
+  // Named as on its «by company» line: the spelling most rows use.
+  const companyName = params.company
+    ? groupByCompany(loaded.rows.filter((row) => companyKey(row.company) === params.company), (row) => row.id)[0]?.name ??
+      params.company
+    : "";
+  // A student counts people by the first names they see (D180): two «Олена»
+  // are one name to them, as in the table.
+  const personOf = access.canViewStudentBanks
+    ? (row: { id: string }) => String(loaded.ownerOf.get(row.id) ?? row.id)
+    : (row: { id: string; firstName: string | null }) => row.firstName?.toLocaleLowerCase("uk") ?? row.id;
 
   return (
     <section className="col-span-3 space-y-4 py-4">
@@ -82,16 +81,21 @@ export default async function SharedJobBank({ searchParams }: {
           <Link href={href({ stage: null })} className={chip(!params.stage)} aria-current={!params.stage ? "true" : undefined}>
             {t("sharedBank.stageAll")} <span className="tabular-nums">{view.counts.all}</span>
           </Link>
-          {STAGES.map((stage) => (
+          {stages.map((stage) => (
             <Link key={stage} href={href({ stage })} className={chip(params.stage === stage)}
               aria-current={params.stage === stage ? "true" : undefined}>
               {t(`sharedBank.${stageLabel[stage]}`)} <span className="tabular-nums">{view.counts[stage]}</span>
             </Link>
           ))}
         </nav>
+        {companyName && (
+          <Link href={href({ company: "" })} className={chip(true)} title={t("sharedBank.companyClear")}>
+            {t("sharedBank.company", { name: companyName })} <span aria-hidden="true">×</span>
+            <span className="sr-only">{t("sharedBank.companyClear")}</span>
+          </Link>
+        )}
         {filtersOn && (
-          <Link href={bankHref(path, { ...parseBankParams({}), sort: params.sort, view: params.view }, student)}
-            className="text-sm text-muted-foreground underline">
+          <Link href={resetHref} className="text-sm text-muted-foreground underline">
             {t("sharedBank.reset")}
           </Link>
         )}
@@ -103,11 +107,22 @@ export default async function SharedJobBank({ searchParams }: {
         </nav>
       </div>
 
-      {params.view === "companies" ? (
+      {loaded.truncated && (
+        <p className="text-sm text-muted-foreground">{t("sharedBank.truncated", { count: BANK_ROW_LIMIT })}</p>
+      )}
+
+      {view.total === 0 ? (
+        <div className="space-y-3 py-8 text-center text-muted-foreground">
+          <p>{t(filtersOn ? "sharedBank.emptyFiltered" : "sharedBank.empty")}</p>
+          {filtersOn && (
+            <Link href={resetHref} className={cn(chip(false), "mx-auto")}>{t("sharedBank.reset")}</Link>
+          )}
+        </div>
+      ) : params.view === "companies" ? (
         <SharedBankCompanies
-          groups={groupByCompany(view.filtered, (row) => String(loaded.ownerOf.get(row.id) ?? row.id))}
+          groups={groupByCompany(view.filtered, personOf)}
           recordings={recordings}
-          companyHref={(name) => href({ query: name, view: "table" })}
+          companyHref={(key) => href({ company: key, view: "table" })}
         />
       ) : (
         <>
@@ -117,21 +132,19 @@ export default async function SharedJobBank({ searchParams }: {
             showStudent={!selected}
             sort={{ date: href({ sort: "date" }), company: href({ sort: "company" }), current: params.sort }}
           />
-          {view.total > 0 && (
-            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-              <span>{t("sharedBank.shown", { from, to, total: view.total })}</span>
-              {view.page > 1 && (
-                <Link href={bankHref(path, { ...params, page: view.page - 1 }, student)} className="underline">
-                  {t("sharedBank.previous")}
-                </Link>
-              )}
-              {view.page < view.pages && (
-                <Link href={bankHref(path, { ...params, page: view.page + 1 }, student)} className="underline">
-                  {t("sharedBank.next")}
-                </Link>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+            <span>{t("sharedBank.shown", { from, to, total: view.total })}</span>
+            {view.page > 1 && (
+              <Link href={bankHref(path, { ...params, page: view.page - 1 }, student)} className="underline">
+                {t("sharedBank.previous")}
+              </Link>
+            )}
+            {view.page < view.pages && (
+              <Link href={bankHref(path, { ...params, page: view.page + 1 }, student)} className="underline">
+                {t("sharedBank.next")}
+              </Link>
+            )}
+          </div>
         </>
       )}
     </section>

@@ -16,7 +16,10 @@ vi.mock("@/lib/db", async () => {
   const { PrismaClient } = await import("@prisma/client");
   return { default: new PrismaClient({ datasources: { db: { url: test.url } } }) };
 });
-vi.mock("@/skillklan/mentorPlans", () => ({ viewerCabinetId: test.viewer }));
+vi.mock("@/skillklan/mentorPlans", () => ({
+  viewerCabinetId: test.viewer,
+  sharedAnswer: (_key: string, ask: () => Promise<unknown>) => ask(),
+}));
 vi.mock("@/skillklan/cabinetApi", () => ({ getJobBankDirectory: test.directory }));
 
 vi.mock("@/utils/user.utils", () => ({ getCurrentUser: test.currentUser }));

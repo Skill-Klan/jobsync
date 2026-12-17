@@ -31,17 +31,23 @@
     "colCompany": "Компанія",
     "colPosition": "Посада",
     "colStage": "Етап",
-    "colApplied": "Подано",
+    "colApplied": "Дата подачі",
     "colRecordings": "Записи співбесід",
     "colJobs": "Подачі",
     "colStudents": "Студенти",
     "colInterviews": "Співбесіди",
     "colOffers": "Офери",
-    "colLast": "Останнє",
+    "colLast": "Остання подача",
     "recordings": "{count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
     "posting": "Відкрити вакансію",
     "shown": "Показано {from}–{to} з {total}",
-    "reset": "Скинути фільтри"
+    "reset": "Скинути фільтри",
+    "filterStudent": "Фільтр за студентом",
+    "stageOther": "Не подано",
+    "emptyFiltered": "За цими фільтрами нічого немає",
+    "truncated": "Показано {count} найновіших подач — старіші сюди не потрапили.",
+    "company": "Компанія: {name}",
+    "companyClear": "Прибрати фільтр компанії"
   },
   "page": {
     "title": "Мої вакансії"

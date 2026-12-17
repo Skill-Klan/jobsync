@@ -11,6 +11,7 @@ import {
   viewBank,
   type BankRow,
 } from "@/skillklan/jobBankView";
+import { parseFilters } from "@/skillklan/recordingsLibrary";
 
 const now = new Date("2026-12-17T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
@@ -73,7 +74,7 @@ describe("viewBank filters", () => {
 
   it("counts each stage after the other filters, then narrows to the chosen one", () => {
     const view = viewBank(rows, params({ stage: "offer", period: "month" }), now);
-    expect(view.counts).toEqual({ all: 3, applied: 1, interview: 1, offer: 1 });
+    expect(view.counts).toEqual({ all: 3, applied: 1, interview: 1, offer: 1, other: 0 });
     expect(view.filtered.map((r) => r.company)).toEqual(["privatbank"]);
   });
 
@@ -89,6 +90,25 @@ describe("viewBank filters", () => {
   it("sorts by date, newest first, or by company", () => {
     expect(viewBank(rows, params(), now).filtered.map((r) => r.company)).toEqual(["GlobalLogic", "Dashdevs", "privatbank", "Zeeks"]);
     expect(viewBank(rows, params({ sort: "company" }), now).filtered.map((r) => r.company)).toEqual(["Dashdevs", "GlobalLogic", "privatbank", "Zeeks"]);
+  });
+
+  // A mentor's view of one student's complete bank holds drafts too; they get
+  // their own count, so the chips add up to «All» (UI review).
+  it("counts drafts apart, so the stages add up to all", () => {
+    const withDraft = [...rows, row({ company: "Draft Co", applied: false, status: status("draft"), appliedDate: null, createdAt: days(1) })];
+    const view = viewBank(withDraft, params(), now);
+    expect(view.counts).toEqual({ all: 5, applied: 2, interview: 1, offer: 1, other: 1 });
+    expect(viewBank(withDraft, params({ stage: "other" }), now).filtered.map((r) => r.company)).toEqual(["Draft Co"]);
+  });
+
+  // «By company» → table: the same exact company key the group was built on
+  // (D212), not a substring search over company and position (code and
+  // architecture review).
+  it("filters by the exact company key", () => {
+    const same = [row({ company: "QA Madness" }), row({ company: "qa-madness" }), row({ company: "QA Madness Labs" }), row({ company: "Acme", title: "QA Madness fan" })];
+    const view = viewBank(same, params({ company: "QA Madness" }), now);
+    expect(view.filtered.map((r) => r.company).sort()).toEqual(["QA Madness", "qa-madness"]);
+    expect(params({ company: "QA Madness" }).company).toBe("qamadness");
   });
 
   it("pages by 30 and keeps a page past the end on the last one", () => {
@@ -108,7 +128,7 @@ describe("parseBankParams and bankHref", () => {
   });
 
   it("round-trips through the address", () => {
-    const p = params({ q: "qa", stage: "interview", period: "week", name: "Олена", sort: "company", view: "companies", page: "2" });
+    const p = params({ q: "qa", company: "eleks", stage: "interview", period: "week", name: "Олена", sort: "company", view: "companies", page: "2" });
     const href = bankHref("/b", p, "7");
     expect(parseBankParams(Object.fromEntries(new URL(href, "https://x.invalid").searchParams))).toEqual(p);
     expect(href).toContain("student=7");
@@ -149,6 +169,15 @@ describe("recordingsLink", () => {
 
   it("links an exact match with its count", () => {
     expect(recordingsLink("globallogic", counts)).toEqual({ href: "/dashboard/interviews?company=globallogic&open=globallogic", count: 2 });
+  });
+
+  // The library must read the link back as that company, picked and opened —
+  // whatever its parameters are called (architecture review).
+  it("opens the library with that company picked and its folder open", () => {
+    const href = recordingsLink("Global Logic", counts)!.href;
+    const filters = parseFilters(new URL(href, "https://x.invalid").searchParams);
+    expect(filters.company).toBe("globallogic");
+    expect(filters.open).toEqual(["globallogic"]);
   });
 
   it("gives no link to a partial match or a company without recordings", () => {
