@@ -22,7 +22,7 @@ vi.mock("@/skillklan/cabinetApi", () => ({ getJobBankDirectory: test.directory }
 vi.mock("@/utils/user.utils", () => ({ getCurrentUser: test.currentUser }));
 
 import db from "@/lib/db";
-import { loadJobBank } from "@/skillklan/jobBank";
+import { loadJobBank, loadSharedBankRows } from "@/skillklan/jobBank";
 
 const fixture = new PrismaClient({ datasources: { db: { url: test.url } } });
 const students = new Map([
@@ -98,4 +98,31 @@ it("fails closed without a directory or a cabinet identity", async () => {
   expect(await loadJobBank({})).toBeNull();
   test.viewer.mockResolvedValue(null);
   expect(await loadJobBank({ studentId: 1007 })).toBeNull();
+});
+
+// D209 table rows, same visibility as before: a student sees everyone's
+// applications, interviews and offers signed with the first name only (D180),
+// never drafts or excluded students; the posting link comes along (D211); a
+// mentor opens one student's complete bank (D181); a student cannot.
+describe("loadSharedBankRows", () => {
+  it("gives a student the shared rows only, with first names and no full names", async () => {
+    const loaded = await loadSharedBankRows({});
+    expect(loaded?.rows.map((row) => row.id).sort()).toEqual(["other-offer", "own-applied"]);
+    expect(loaded?.rows.find((row) => row.id === "own-applied")).toMatchObject({ firstName: "Test", company: "Acme", title: "QA", jobUrl: null });
+    expect(JSON.stringify(loaded?.rows)).not.toContain("Test Student");
+    expect(JSON.stringify(loaded?.rows)).not.toContain("private content");
+    expect(await loadSharedBankRows({ studentId: 1007 })).toBeNull();
+  });
+
+  it("opens one student's complete bank for a mentor, drafts included", async () => {
+    test.viewer.mockResolvedValue(1004);
+    test.directory.mockResolvedValue({ students, canViewStudentBanks: true });
+    expect((await loadSharedBankRows({ studentId: 1007 }))?.rows.map((row) => row.id).sort()).toEqual(["other-draft", "other-offer"]);
+    expect(await loadSharedBankRows({ studentId: 1005 })).toBeNull();
+  });
+
+  it("fails closed without a directory", async () => {
+    test.directory.mockResolvedValue(null);
+    expect(await loadSharedBankRows({})).toBeNull();
+  });
 });

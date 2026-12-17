@@ -168,6 +168,10 @@ Contract: [`contracts/shared-job-bank.md`](contracts/shared-job-bank.md).
 | D184 | **The admin and the QA moderator have the mentor's scope** (2026-12-10, «Як ментор»): every active student, and any student's complete bank. |
 | D185 | **Opening a student's bank is not written to an audit log** (2026-12-10, «Не записувати»). |
 | D186 | **Test accounts are not listed as students** in the shared bank (2026-12-10). A mentor whose account role is `student` stays listed. |
+| D209 | **The shared job bank is a table** (2026-12-17, «Так, за макетом»): student · company · position · stage · applied · interview recordings; a search over company and position, stage chips with counts, a period, a student picker, a «by company» view. |
+| D210 | **A student filters the shared bank by another student's first name** too (2026-12-17, «Так, і студент») — among the first names already on the rows they see. |
+| D211 | **The employer's posting link is shown to everyone** in the shared bank (2026-12-17, «Так, усім») — web addresses only. |
+| D212 | **«N recordings →» only on an exact company-key match** with the recordings library (2026-12-17, «Лише точний збіг»); it opens «Співбесіди» on that company. |
 
 ## Engineering
 
