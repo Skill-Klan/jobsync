@@ -31,7 +31,8 @@ Code: [`src/skillklan/interviewRecordings.ts`](../src/skillklan/interviewRecordi
   most recorded first (or A–Z); inside, recordings by stage (recruiter → technical → manager), a candidate's
   sub-folder nested. «All recordings» is the plain list. Filters: direction, stage (several), company, search; each
   option shows how many it gives. Filters live in the page address, so a link opens the same selection; unknown
-  values are dropped. Most company folders are named in Latin letters, so a Cyrillic search that finds nothing
+  values are dropped. The shared job bank links here as `?company=<key>&open=<key>` — built with the library's own
+  `filtersToParams`, only for an exact company-key match (D212). Most company folders are named in Latin letters, so a Cyrillic search that finds nothing
   suggests trying English.
 - **Attachments** — files next to the recordings (a picture of a task, a PDF, notes). Drive ties a file to a folder,
   not to another file, so one goes **beside a recording only when that is certain** (the folder holds one recording,

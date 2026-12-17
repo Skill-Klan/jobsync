@@ -1,7 +1,7 @@
 # Shared job bank directory (SKD-61)
 
 **Status:** in production on both sides: the backend since 2026-12-10 (Skill-Klan/skill-klan-srm-backend #174), this app since #139 (2026-12-12). **Direction:** SkillKlan Job → SkillKlan backend.
-**Owner's decisions:** D180–D186 ([decisions](../decisions.md#shared-job-bank)).
+**Owner's decisions:** D180–D186, D209–D212 ([decisions](../decisions.md#shared-job-bank)).
 
 ## Need
 
@@ -71,7 +71,9 @@ gets HTTP 200 with `canViewStudentBanks: false` and `students: []` — not 403 o
 
 - **Shared list** (everyone signed in): applied jobs and jobs with an interview or an offer of the students in
   the directory, signed with `firstName`, or unsigned when it is `null`. Never a last name or a Telegram link,
-  for any viewer.
+  for any viewer. Shown as a table with filters (D209); a student may filter it by a first name already on the
+  rows they see — never a list of the whole roster (D210). The employer's posting link is shown to everyone,
+  web addresses only (D211).
 - **A student's complete bank** (only `canViewStudentBanks: true`): every job of the picked student and its
   stage dates. The picker and the page title may use `fullName`. Notes, resumes and private contacts are
   never shown. Opening a student's bank is not written to an audit log (D185).
