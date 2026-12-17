@@ -93,6 +93,11 @@ const FLOORS: Floor[] = [
       "GHSA-9jrq-w75r-8gcw",
     ],
   },
+  // Dev server: a crafted module id under __vite-browser-external: or
+  // __vite-optional-peer-dep: is spliced into module code unescaped and then
+  // eval'd — remote code execution. Vite 8.1.7 takes the fix from Rolldown 1.1.7.
+  { pkg: "vite", min: "8.1.7", advisories: ["GHSA-p4f5-76q4-ffq7"] },
+  { pkg: "rolldown", min: "1.1.7", advisories: ["GHSA-p4f5-76q4-ffq7"] },
 ];
 
 // Packages present on more than one major, each with its own patched release.
