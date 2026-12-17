@@ -15,6 +15,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InterviewRecordingsLibrary from "@/components/interviews/InterviewRecordingsLibrary";
+import { recordingsLink } from "@/skillklan/jobBankView";
 
 const configured = vi.hoisted(() => ({ value: false }));
 vi.mock("@/skillklan/interviewRecordings", () => ({ isRecordingsConfigured: () => configured.value }));
@@ -283,6 +284,16 @@ describe("filters (D69) and the address (D70)", () => {
     expect(folderButton("PrivatBank")).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("combobox", { name: "Company" })).toHaveTextContent("PrivatBank");
     expect(params().get("company")).toBe("privatbank");
+  });
+
+  // D212: «N recordings →» in the shared job bank opens this page with the
+  // company picked and its folder open — the link built by the bank itself.
+  it("company: the shared job bank's link opens it picked and its folder open", async () => {
+    const link = recordingsLink("PrivatBank", new Map([["privatbank", 2]]))!;
+    nav.query = new URLSearchParams(link.href.split("?")[1]);
+    render(<InterviewRecordingsLibrary />);
+    await waitFor(() => expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["PrivatBank"]));
+    expect(folderButton("PrivatBank")).toHaveAttribute("aria-expanded", "true");
   });
 
   it("search in the folders: only the companies with a match", async () => {
