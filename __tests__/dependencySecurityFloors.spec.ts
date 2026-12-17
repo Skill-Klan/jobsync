@@ -136,14 +136,16 @@ const VULNERABLE_RANGES: { pkg: string; ranges: [string, string][]; advisories: 
     ],
     advisories: ["GHSA-p4f5-76q4-ffq7"],
   },
-  // The vulnerable code of that advisory lives in Rolldown: the advisory's
-  // notes name the fixed Rolldown releases — 1.1.7 (Vite 8.1.7) and 1.2.17
-  // (Vite 8.2.5, 8.3.7). Rolldown itself has no advisory.
+  // The vulnerable code of that advisory lives in Rolldown, which has no
+  // advisory of its own. Fixed in the Rolldown releases whose notes carry
+  // "escape module names in generated error stubs": 1.1.7, 1.2.17 (never
+  // published to npm — 1.2.18 is the first there) and 1.3.1; 1.3.0 lacks it.
   {
     pkg: "rolldown",
     ranges: [
       ["0.0.0", "1.1.7"],
       ["1.2.0", "1.2.17"],
+      ["1.3.0", "1.3.1"],
     ],
     advisories: ["GHSA-p4f5-76q4-ffq7"],
   },
