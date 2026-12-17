@@ -21,13 +21,14 @@ import { RecordsCount } from "../RecordsCount";
 import { SearchInput } from "../SearchInput";
 import { useTranslations } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { bankReturn } from "@/skillklan/jobBankView";
 import {
   DIRECTIONS,
   directionOf,
   STAGES,
   attachmentPlaces,
   companyNames,
+  BACK_PARAM,
+  bankReturn,
   companyOptions,
   directionCounts,
   filterRecordings,
@@ -95,7 +96,7 @@ export default function InterviewRecordingsLibrary() {
   );
   // Came from the shared job bank («N recordings →»): a way back to it, kept
   // in the address with the filters so a reload keeps it too.
-  const [back] = useState(() => bankReturn(searchParams?.get("back")));
+  const [back] = useState(() => bankReturn(searchParams?.get(BACK_PARAM)));
   const [recordings, setRecordings] = useState<LibraryRecording[] | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [transcription, setTranscription] = useState<Transcription | null>(null);
@@ -130,7 +131,7 @@ export default function InterviewRecordingsLibrary() {
   // to the server.
   useEffect(() => {
     const params = filtersToParams(filters);
-    if (back) params.set("back", back);
+    if (back) params.set(BACK_PARAM, back);
     const query = params.toString();
     const url = `${pathname ?? window.location.pathname}${query ? `?${query}` : ""}`;
     if (`${window.location.pathname}${window.location.search}` !== url) {

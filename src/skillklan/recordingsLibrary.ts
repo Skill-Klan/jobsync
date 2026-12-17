@@ -250,3 +250,26 @@ export function attachmentPlaces(attachments: readonly Attachment[], f: Filters)
   }
   return { byRecording, byFolder };
 }
+
+// The shared job bank links here with its own address in `back` (UI review
+// of #159): the library offers «← Back to the shared job bank». The library
+// owns the parameter's name and what it accepts.
+export const SHARED_BANK_PATH = "/dashboard/myjobs/shared";
+export const BACK_PARAM = "back";
+const MAX_BACK = 2000;
+const HERE = "https://here.invalid";
+
+// The way back from the recordings library to the shared bank: only the
+// bank's own page on this site, with its query — never another site
+// (`//evil.example/…`), another page or a `javascript:` address read from a
+// link someone was sent.
+export function bankReturn(value: string | null | undefined): string | null {
+  if (!value || value.length > MAX_BACK) return null;
+  try {
+    const url = new URL(value, HERE);
+    if (url.origin !== HERE || url.pathname !== SHARED_BANK_PATH) return null;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}

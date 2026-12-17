@@ -11,6 +11,7 @@ time is 24-hour in Ukrainian (D36).
 | Dashboard | Головна |
 | Jobs | Вакансії |
 | Job bank (menu item and its page title) | Банк вакансій |
+| Shared job bank (its page title, the way back from recordings) | Спільний банк вакансій |
 | Interviews | Співбесіди |
 | Automations | Автопошук |
 | Tasks | Завдання |

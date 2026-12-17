@@ -108,7 +108,7 @@ export async function SharedBankTable({ rows, recordings, showStudent, sort, bac
                   recordings={recordings}
                   text={(count) => t("sharedBank.recordingsLong", { count })}
                   back={back}
-                  className="min-h-10"
+                  className="ml-auto min-h-10"
                 />
               </div>
             </li>

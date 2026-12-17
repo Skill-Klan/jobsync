@@ -33,7 +33,10 @@ Code: [`src/skillklan/interviewRecordings.ts`](../src/skillklan/interviewRecordi
   option shows how many it gives. Filters live in the page address, so a link opens the same selection; unknown
   values are dropped. The shared job bank links here as `?company=<key>` — built with the library's own
   `filtersToParams`, only for an exact company-key match (D212); the one company left opens by itself, and `open`
-  would toggle it shut. Most company folders are named in Latin letters, so a Cyrillic search that finds nothing
+  would toggle it shut. The link also carries the bank's own address in `back` (its filters and page): the library
+  shows «← До спільного банку вакансій» and keeps `back` in its address while the filters change. Only the shared bank's
+  page on this site is accepted, at most 2000 characters (`bankReturn` in `recordingsLibrary.ts`) — another site,
+  another page or a `javascript:` address is dropped and there is no button. Most company folders are named in Latin letters, so a Cyrillic search that finds nothing
   suggests trying English.
 - **Attachments** — files next to the recordings (a picture of a task, a PDF, notes). Drive ties a file to a folder,
   not to another file, so one goes **beside a recording only when that is certain** (the folder holds one recording,

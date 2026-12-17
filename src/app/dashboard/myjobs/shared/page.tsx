@@ -17,10 +17,11 @@ import {
   viewBank,
   type BankParams,
   type RowStage,
+  SHARED_BANK_PATH,
 } from "@/skillklan/jobBankView";
 import { companyKey } from "@/skillklan/recordingsLibrary";
 
-const path = "/dashboard/myjobs/shared";
+const path = SHARED_BANK_PATH;
 
 export default async function SharedJobBank({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

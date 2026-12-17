@@ -307,19 +307,19 @@ describe("filters (D69) and the address (D70)", () => {
     nav.query = new URLSearchParams(link.href.split("?")[1]);
     render(<InterviewRecordingsLibrary />);
     await waitFor(() => expect(screen.getAllByRole("region")).toHaveLength(1));
-    expect(screen.getByRole("link", { name: "Back to the job bank" })).toHaveAttribute("href", back);
+    expect(screen.getByRole("link", { name: "Back to the shared job bank" })).toHaveAttribute("href", back);
     await user.click(screen.getByRole("button", { name: /^QA/ }));
     expect(params().get("dir")).toBe("qa");
     expect(params().get("back")).toBe(back);
-    expect(screen.getByRole("link", { name: "Back to the job bank" })).toHaveAttribute("href", back);
+    expect(screen.getByRole("link", { name: "Back to the shared job bank" })).toHaveAttribute("href", back);
   });
 
   it("company: no way back without the bank, or to anywhere else", async () => {
-    for (const back of [null, "//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/profile", "javascript:alert(1)"]) {
+    for (const back of [null, "/\\evil.example/dashboard/myjobs/shared", "/\t/evil.example/dashboard/myjobs/shared", "/dashboard/myjobs/shared/../profile", "//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/profile", "javascript:alert(1)"]) {
       nav.query = new URLSearchParams({ company: "privatbank", ...(back ? { back } : {}) });
       const { unmount } = render(<InterviewRecordingsLibrary />);
       await waitFor(() => expect(screen.getAllByRole("region")).toHaveLength(1));
-      expect(screen.queryByRole("link", { name: "Back to the job bank" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Back to the shared job bank" })).toBeNull();
       expect(params().has("back")).toBe(false);
       unmount();
     }

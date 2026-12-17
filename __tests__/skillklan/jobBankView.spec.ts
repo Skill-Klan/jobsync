@@ -190,7 +190,7 @@ describe("recordingsLink", () => {
     const query = new URL(href, "https://x.invalid").searchParams;
     expect(query.get("back")).toBe(back);
     expect(parseFilters(query).company).toBe("globallogic");
-    for (const bad of ["//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/myjobs", "javascript:alert(1)", `/dashboard/myjobs/shared?q=${"a".repeat(2000)}`]) {
+    for (const bad of ["/\\evil.example/dashboard/myjobs/shared", "/\t/evil.example/dashboard/myjobs/shared", "/dashboard/myjobs/shared/../profile", "//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/myjobs", "javascript:alert(1)", `/dashboard/myjobs/shared?q=${"a".repeat(2000)}`]) {
       expect(new URL(recordingsLink("globallogic", counts, bad)!.href, "https://x.invalid").searchParams.has("back")).toBe(false);
     }
   });

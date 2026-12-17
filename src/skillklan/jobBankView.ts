@@ -1,4 +1,6 @@
-import { companyKey, filtersToParams, NO_FILTERS } from "./recordingsLibrary";
+import { BACK_PARAM, bankReturn, companyKey, filtersToParams, NO_FILTERS, SHARED_BANK_PATH } from "./recordingsLibrary";
+
+export { SHARED_BANK_PATH };
 
 // The shared job bank page as a table (owner 2026-12-17, D209 «Так, за
 // макетом»): student · company · position · stage · applied · recordings; a
@@ -241,27 +243,8 @@ export function recordingsLink(
   // cannot quietly break these links.
   const query = filtersToParams({ ...NO_FILTERS, company: key });
   const safeBack = bankReturn(back);
-  if (safeBack) query.set("back", safeBack);
+  if (safeBack) query.set(BACK_PARAM, safeBack);
   return { href: `/dashboard/interviews?${query}`, count };
-}
-
-export const SHARED_BANK_PATH = "/dashboard/myjobs/shared";
-const MAX_BACK = 2000;
-const HERE = "https://here.invalid";
-
-// The way back from the recordings library to the shared bank: only the
-// bank's own page on this site, with its query — never another site
-// (`//evil.example/…`), another page or a `javascript:` address read from a
-// link someone was sent.
-export function bankReturn(value: string | null | undefined): string | null {
-  if (!value || value.length > MAX_BACK) return null;
-  try {
-    const url = new URL(value, HERE);
-    if (url.origin !== HERE || url.pathname !== SHARED_BANK_PATH) return null;
-    return `${url.pathname}${url.search}`;
-  } catch {
-    return null;
-  }
 }
 
 // The employer's posting (D211): only a web address — never `javascript:` or
