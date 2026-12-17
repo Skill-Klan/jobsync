@@ -1,4 +1,6 @@
-import { companyKey, filtersToParams, NO_FILTERS } from "./recordingsLibrary";
+import { BACK_PARAM, bankReturn, companyKey, filtersToParams, NO_FILTERS, SHARED_BANK_PATH } from "./recordingsLibrary";
+
+export { SHARED_BANK_PATH };
 
 // The shared job bank page as a table (owner 2026-12-17, D209 «Так, за
 // макетом»): student · company · position · stage · applied · recordings; a
@@ -227,13 +229,21 @@ export function recordingCounts(recordings: { company: string | null }[]): Map<s
 // «N recordings →» (D212): only an exact company-key match; the library opens
 // with that company picked. Its folder then opens by itself — the only company
 // left; `open` would toggle it shut again (InterviewRecordingsLibrary).
-export function recordingsLink(company: string, counts: Map<string, number>): { href: string; count: number } | null {
+// `back` — the bank's own address (its filters and page), so the library can
+// offer «← To the job bank» right back to it (UI review of #159).
+export function recordingsLink(
+  company: string,
+  counts: Map<string, number>,
+  back?: string,
+): { href: string; count: number } | null {
   const key = companyKey(company);
   const count = key ? counts.get(key) ?? 0 : 0;
   if (!count) return null;
   // Built by the library's own address builder, so a renamed parameter there
   // cannot quietly break these links.
   const query = filtersToParams({ ...NO_FILTERS, company: key });
+  const safeBack = bankReturn(back);
+  if (safeBack) query.set(BACK_PARAM, safeBack);
   return { href: `/dashboard/interviews?${query}`, count };
 }
 

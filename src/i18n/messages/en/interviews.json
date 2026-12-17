@@ -151,6 +151,7 @@
         "action": "Transcribe",
         "cancel": "Cancel"
       }
-    }
+    },
+    "backToBank": "Back to the shared job bank"
   }
 }

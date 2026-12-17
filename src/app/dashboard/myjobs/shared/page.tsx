@@ -17,10 +17,11 @@ import {
   viewBank,
   type BankParams,
   type RowStage,
+  SHARED_BANK_PATH,
 } from "@/skillklan/jobBankView";
 import { companyKey } from "@/skillklan/recordingsLibrary";
 
-const path = "/dashboard/myjobs/shared";
+const path = SHARED_BANK_PATH;
 
 export default async function SharedJobBank({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -35,6 +36,8 @@ export default async function SharedJobBank({ searchParams }: {
 
   const view = viewBank(loaded.rows, params);
   const selected = studentId === undefined ? undefined : access.students.get(studentId);
+  // This page as it is now — the recordings library links back to it.
+  const here = bankHref(path, params, student);
   const href = (change: Partial<BankParams>) => bankHref(path, { ...params, page: 1, ...change }, student);
   const people = access.canViewStudentBanks
     ? {
@@ -123,6 +126,7 @@ export default async function SharedJobBank({ searchParams }: {
           groups={groupByCompany(view.filtered, personOf)}
           recordings={recordings}
           companyHref={(key) => href({ company: key, view: "table" })}
+          back={here}
         />
       ) : (
         <>
@@ -131,6 +135,7 @@ export default async function SharedJobBank({ searchParams }: {
             recordings={recordings}
             showStudent={!selected}
             sort={{ date: href({ sort: "date" }), company: href({ sort: "company" }), current: params.sort }}
+            back={here}
           />
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             <span>{t("sharedBank.shown", { from, to, total: view.total })}</span>

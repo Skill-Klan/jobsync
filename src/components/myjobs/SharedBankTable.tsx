@@ -18,15 +18,17 @@ import {
 type SortLinks = { date: string; company: string; current: "date" | "company" };
 
 // «N recordings →» (D212), or nothing when the library has no exact match.
-function RecordingsLink({ company, recordings, text }: {
+function RecordingsLink({ company, recordings, text, back, className }: {
   company: string;
   recordings: Map<string, number>;
   text: (count: number) => string;
+  back: string;
+  className?: string;
 }) {
-  const link = recordingsLink(company, recordings);
+  const link = recordingsLink(company, recordings, back);
   if (!link) return null;
   return (
-    <Link href={link.href} className="inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline">
+    <Link href={link.href} className={cn("inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline", className)}>
       {text(link.count)}
       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
     </Link>
@@ -54,11 +56,12 @@ function PostingLink({ company, href, text }: { company: string; href: string; t
 // one student's bank is open — every row is theirs. On a phone the same rows
 // are cards: six columns do not fit, and the stage and the recordings link —
 // what the page is for — would sit off screen.
-export async function SharedBankTable({ rows, recordings, showStudent, sort }: {
+export async function SharedBankTable({ rows, recordings, showStudent, sort, back }: {
   rows: BankRow[];
   recordings: Map<string, number>;
   showStudent: boolean;
   sort: SortLinks;
+  back: string; // this page's own address — the library's way back
 }) {
   const [t, format, label] = await Promise.all([getTranslations("jobs"), getFormatDate(), getLabel()]);
   const recordingsText = (count: number) => t("sharedBank.recordings", { count });
@@ -99,7 +102,14 @@ export async function SharedBankTable({ rows, recordings, showStudent, sort }: {
               {stage(row)}
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm empty:hidden">
                 {showStudent && row.firstName && <span className="text-muted-foreground">{row.firstName}</span>}
-                <RecordingsLink company={row.company} recordings={recordings} text={recordingsText} />
+                {/* No column header on a card: the link says what it counts. 40 px tall — a finger's target. */}
+                <RecordingsLink
+                  company={row.company}
+                  recordings={recordings}
+                  text={(count) => t("sharedBank.recordingsLong", { count })}
+                  back={back}
+                  className="ml-auto min-h-10"
+                />
               </div>
             </li>
           );
@@ -135,7 +145,7 @@ export async function SharedBankTable({ rows, recordings, showStudent, sort }: {
                   <TableCell className="whitespace-nowrap text-muted-foreground">{format(dateOf(row), DATE_PATTERNS.date)}</TableCell>
                   <TableCell>
                     {recordingsLink(row.company, recordings) ? (
-                      <RecordingsLink company={row.company} recordings={recordings} text={recordingsText} />
+                      <RecordingsLink company={row.company} recordings={recordings} text={recordingsText} back={back} />
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -153,10 +163,11 @@ export async function SharedBankTable({ rows, recordings, showStudent, sort }: {
 // «By company» (D209): how many applied, how many students, how far they got.
 // The company name opens the table on that company's key — the same rows the
 // line counts.
-export async function SharedBankCompanies({ groups, recordings, companyHref }: {
+export async function SharedBankCompanies({ groups, recordings, companyHref, back }: {
   groups: CompanyGroup[];
   recordings: Map<string, number>;
   companyHref: (key: string) => string;
+  back: string;
 }) {
   const [t, format] = await Promise.all([getTranslations("jobs"), getFormatDate()]);
   const recordingsText = (count: number) => t("sharedBank.recordings", { count });
@@ -186,7 +197,7 @@ export async function SharedBankCompanies({ groups, recordings, companyHref }: {
             <TableCell className="whitespace-nowrap text-muted-foreground">{format(group.last, DATE_PATTERNS.date)}</TableCell>
             <TableCell>
               {recordingsLink(group.name, recordings) ? (
-                <RecordingsLink company={group.name} recordings={recordings} text={recordingsText} />
+                <RecordingsLink company={group.name} recordings={recordings} text={recordingsText} back={back} />
               ) : (
                 <span className="text-muted-foreground">—</span>
               )}

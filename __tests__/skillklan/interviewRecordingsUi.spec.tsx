@@ -296,6 +296,35 @@ describe("filters (D69) and the address (D70)", () => {
     expect(folderButton("PrivatBank")).toHaveAttribute("aria-expanded", "true");
   });
 
+  // UI review of #159: after «N recordings →» there was no way back to the
+  // bank but the browser's back button. The link carries the bank's own
+  // address (its filters and page); the library offers it and keeps it in the
+  // address while the filters change — only the bank's page on this site.
+  it("company: a way back to the shared job bank, kept while filtering", async () => {
+    const user = userEvent.setup({ skipHover: true });
+    const back = "/dashboard/myjobs/shared?stage=interview&page=2";
+    const link = recordingsLink("PrivatBank", new Map([["privatbank", 2]]), back)!;
+    nav.query = new URLSearchParams(link.href.split("?")[1]);
+    render(<InterviewRecordingsLibrary />);
+    await waitFor(() => expect(screen.getAllByRole("region")).toHaveLength(1));
+    expect(screen.getByRole("link", { name: "Back to the shared job bank" })).toHaveAttribute("href", back);
+    await user.click(screen.getByRole("button", { name: /^QA/ }));
+    expect(params().get("dir")).toBe("qa");
+    expect(params().get("back")).toBe(back);
+    expect(screen.getByRole("link", { name: "Back to the shared job bank" })).toHaveAttribute("href", back);
+  });
+
+  it("company: no way back without the bank, or to anywhere else", async () => {
+    for (const back of [null, "/\\evil.example/dashboard/myjobs/shared", "/\t/evil.example/dashboard/myjobs/shared", "/dashboard/myjobs/shared/../profile", "//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/profile", "javascript:alert(1)"]) {
+      nav.query = new URLSearchParams({ company: "privatbank", ...(back ? { back } : {}) });
+      const { unmount } = render(<InterviewRecordingsLibrary />);
+      await waitFor(() => expect(screen.getAllByRole("region")).toHaveLength(1));
+      expect(screen.queryByRole("link", { name: "Back to the shared job bank" })).toBeNull();
+      expect(params().has("back")).toBe(false);
+      unmount();
+    }
+  });
+
   it("search in the folders: only the companies with a match", async () => {
     const user = userEvent.setup();
     render(<InterviewRecordingsLibrary />);
