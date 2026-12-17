@@ -10,6 +10,7 @@ import {
   checkCabinetAccess,
   exchangeLoginCode,
   getCabinetAccess,
+  getJobBankDirectory,
   managesSkillklanJob,
 } from "@/skillklan/cabinetApi";
 
@@ -191,5 +192,47 @@ describe("getCabinetAccess — the role", () => {
   it("a failed call → not allowed, no role", async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("fetch failed")));
     await expect(getCabinetAccess(42)).resolves.toEqual({ allowed: false, role: null });
+  });
+});
+
+// Requirement — docs/contracts/shared-job-bank.md: an account with no school
+// record is still listed; it has neither a first nor a last name, so the
+// backend sends `fullName: null` to a mentor, the admin or the QA moderator
+// (the backend's own integration test pins that). One such student must not
+// take the whole bank away from those viewers.
+describe("getJobBankDirectory", () => {
+  const directory = (canViewStudentBanks: boolean, students: unknown[]) =>
+    answer(200, { success: true, data: { canViewStudentBanks, students }, error: null });
+
+  it("a mentor keeps the directory when a student has no name at all", async () => {
+    fetchMock.mockReturnValue(directory(true, [
+      { userId: 1001, firstName: "Олена", fullName: "Олена Коваль" },
+      { userId: 1005, firstName: null, fullName: null },
+    ]));
+    const result = await getJobBankDirectory(7);
+    expect(result?.canViewStudentBanks).toBe(true);
+    expect(result?.students.get(1001)).toEqual({ userId: 1001, firstName: "Олена", fullName: "Олена Коваль" });
+    expect(result?.students.get(1005)?.firstName).toBeNull();
+    expect(result?.students.get(1005)?.fullName ?? null).toBeNull();
+  });
+
+  it("a blank full name counts as no name", async () => {
+    fetchMock.mockReturnValue(directory(true, [{ userId: 1005, firstName: null, fullName: "   " }]));
+    const result = await getJobBankDirectory(7);
+    expect(result?.students.get(1005)?.fullName ?? null).toBeNull();
+  });
+
+  it.each([
+    ["a number", 5],
+    ["an object", { first: "Олена" }],
+  ])("a full name that is %s is a malformed answer → no directory", async (_label, fullName) => {
+    fetchMock.mockReturnValue(directory(true, [{ userId: 1001, firstName: "Олена", fullName }]));
+    expect(await getJobBankDirectory(7)).toBeNull();
+  });
+
+  it("a student viewer never gets a full name, even if one is sent", async () => {
+    fetchMock.mockReturnValue(directory(false, [{ userId: 1001, firstName: "Олена", fullName: "Олена Коваль" }]));
+    const result = await getJobBankDirectory(7);
+    expect(result?.students.get(1001)).toEqual({ userId: 1001, firstName: "Олена" });
   });
 });
