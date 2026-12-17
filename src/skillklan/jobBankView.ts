@@ -225,14 +225,15 @@ export function recordingCounts(recordings: { company: string | null }[]): Map<s
 }
 
 // «N recordings →» (D212): only an exact company-key match; the library opens
-// with that company picked and its folder open.
+// with that company picked. Its folder then opens by itself — the only company
+// left; `open` would toggle it shut again (InterviewRecordingsLibrary).
 export function recordingsLink(company: string, counts: Map<string, number>): { href: string; count: number } | null {
   const key = companyKey(company);
   const count = key ? counts.get(key) ?? 0 : 0;
   if (!count) return null;
   // Built by the library's own address builder, so a renamed parameter there
   // cannot quietly break these links.
-  const query = filtersToParams({ ...NO_FILTERS, company: key, open: [key] });
+  const query = filtersToParams({ ...NO_FILTERS, company: key });
   return { href: `/dashboard/interviews?${query}`, count };
 }
 

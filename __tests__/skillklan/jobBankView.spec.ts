@@ -168,16 +168,18 @@ describe("recordingsLink", () => {
   const counts = recordingCounts([{ company: "GlobalLogic" }, { company: "Global Logic" }, { company: "devico" }, { company: null }]);
 
   it("links an exact match with its count", () => {
-    expect(recordingsLink("globallogic", counts)).toEqual({ href: "/dashboard/interviews?company=globallogic&open=globallogic", count: 2 });
+    expect(recordingsLink("globallogic", counts)).toEqual({ href: "/dashboard/interviews?company=globallogic", count: 2 });
   });
 
-  // The library must read the link back as that company, picked and opened —
-  // whatever its parameters are called (architecture review).
-  it("opens the library with that company picked and its folder open", () => {
+  // The library must read the link back as that company picked — whatever its
+  // parameters are called (architecture review). Nothing in `open`: the one
+  // company left opens by itself, and `open` toggles it shut (seen on prod
+  // 2026-12-17: the folder came up closed).
+  it("opens the library with that company picked and nothing toggled", () => {
     const href = recordingsLink("Global Logic", counts)!.href;
     const filters = parseFilters(new URL(href, "https://x.invalid").searchParams);
     expect(filters.company).toBe("globallogic");
-    expect(filters.open).toEqual(["globallogic"]);
+    expect(filters.open).toEqual([]);
   });
 
   it("gives no link to a partial match or a company without recordings", () => {
