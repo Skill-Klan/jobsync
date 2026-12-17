@@ -93,11 +93,6 @@ const FLOORS: Floor[] = [
       "GHSA-9jrq-w75r-8gcw",
     ],
   },
-  // Dev server: a crafted module id under __vite-browser-external: or
-  // __vite-optional-peer-dep: is spliced into module code unescaped and then
-  // eval'd — remote code execution. Vite 8.1.7 takes the fix from Rolldown 1.1.7.
-  { pkg: "vite", min: "8.1.7", advisories: ["GHSA-p4f5-76q4-ffq7"] },
-  { pkg: "rolldown", min: "1.1.7", advisories: ["GHSA-p4f5-76q4-ffq7"] },
 ];
 
 // Packages present on more than one major, each with its own patched release.
@@ -120,6 +115,38 @@ const RANGE_FLOORS: { pkg: string; from: string; min: string; advisories: string
   // escape() left a leading `!` or `#`, and `\` before braces, magic: the
   // "literal" pattern matched more or less than the text.
   { pkg: "minimatch", from: "7.4.0", min: "11.0.8", advisories: ["GHSA-c859-jr93-m5j4"] },
+];
+
+// Advisories patched on several release lines at once: every vulnerable
+// range, copied as the advisory lists it ([from, fixed)), so a future bump
+// onto another line cannot land on an unpatched release.
+const VULNERABLE_RANGES: { pkg: string; ranges: [string, string][]; advisories: string[] }[] = [
+  // Dev server: a crafted module id under __vite-browser-external: or
+  // __vite-optional-peer-dep: is spliced into module code unescaped and then
+  // eval'd — remote code execution.
+  {
+    pkg: "vite",
+    ranges: [
+      ["0.0.0", "1.5.1"],
+      ["4.0.0", "6.4.6"],
+      ["7.0.0", "7.3.8"],
+      ["8.0.0", "8.1.7"],
+      ["8.2.0", "8.2.5"],
+      ["8.3.0", "8.3.7"],
+    ],
+    advisories: ["GHSA-p4f5-76q4-ffq7"],
+  },
+  // The vulnerable code of that advisory lives in Rolldown: the advisory's
+  // notes name the fixed Rolldown releases — 1.1.7 (Vite 8.1.7) and 1.2.17
+  // (Vite 8.2.5, 8.3.7). Rolldown itself has no advisory.
+  {
+    pkg: "rolldown",
+    ranges: [
+      ["0.0.0", "1.1.7"],
+      ["1.2.0", "1.2.17"],
+    ],
+    advisories: ["GHSA-p4f5-76q4-ffq7"],
+  },
 ];
 
 const lock = JSON.parse(
@@ -188,5 +215,18 @@ describe.each(FLOORS)("$pkg stays at or above $min ($advisories)", ({ pkg, min }
   it("has no copy below the patched version", () => {
     const below = installed(pkg).filter(({ version }) => !atLeast(version, min));
     expect(below).toEqual([]);
+  });
+});
+
+describe.each(VULNERABLE_RANGES)("$pkg is outside every vulnerable range ($advisories)", ({ pkg, ranges }) => {
+  it("is installed at least once — otherwise this row checks nothing", () => {
+    expect(installed(pkg).length).toBeGreaterThan(0);
+  });
+
+  it("has no copy inside a vulnerable range", () => {
+    const hit = installed(pkg).filter(({ version }) =>
+      ranges.some(([from, fixed]) => atLeast(version, from) && !atLeast(version, fixed)),
+    );
+    expect(hit).toEqual([]);
   });
 });
