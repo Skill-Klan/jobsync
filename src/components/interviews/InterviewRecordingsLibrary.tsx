@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, ChevronsUpDown, Folder, Play, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, ChevronsUpDown, Folder, Play, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -20,6 +21,7 @@ import { RecordsCount } from "../RecordsCount";
 import { SearchInput } from "../SearchInput";
 import { useTranslations } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { bankReturn } from "@/skillklan/jobBankView";
 import {
   DIRECTIONS,
   directionOf,
@@ -91,6 +93,9 @@ export default function InterviewRecordingsLibrary() {
   const [filters, setFilters] = useState<Filters>(() =>
     parseFilters(new URLSearchParams(searchParams?.toString() ?? "")),
   );
+  // Came from the shared job bank («N recordings →»): a way back to it, kept
+  // in the address with the filters so a reload keeps it too.
+  const [back] = useState(() => bankReturn(searchParams?.get("back")));
   const [recordings, setRecordings] = useState<LibraryRecording[] | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [transcription, setTranscription] = useState<Transcription | null>(null);
@@ -124,12 +129,14 @@ export default function InterviewRecordingsLibrary() {
   // selection. replaceState: no new history entry per keystroke, no request
   // to the server.
   useEffect(() => {
-    const query = filtersToParams(filters).toString();
+    const params = filtersToParams(filters);
+    if (back) params.set("back", back);
+    const query = params.toString();
     const url = `${pathname ?? window.location.pathname}${query ? `?${query}` : ""}`;
     if (`${window.location.pathname}${window.location.search}` !== url) {
       window.history.replaceState(window.history.state, "", url);
     }
-  }, [filters, pathname]);
+  }, [filters, pathname, back]);
 
   const all = useMemo(() => recordings ?? [], [recordings]);
   const shown = useMemo(() => filterRecordings(all, filters), [all, filters]);
@@ -176,6 +183,15 @@ export default function InterviewRecordingsLibrary() {
     <Card>
       <ResponsiveCardHeader>
         <div className="space-y-1">
+          {back && (
+            <Link
+              href={back}
+              className="-ml-1 inline-flex min-h-10 items-center gap-1 px-1 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {t("recordings.backToBank")}
+            </Link>
+          )}
           <div className="flex flex-wrap items-baseline gap-x-2">
             <CardTitle>{t("recordings.title")}</CardTitle>
             {all.length > 0 && (

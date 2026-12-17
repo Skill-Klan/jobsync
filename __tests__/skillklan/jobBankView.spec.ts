@@ -182,6 +182,19 @@ describe("recordingsLink", () => {
     expect(filters.open).toEqual([]);
   });
 
+  // The way back to the bank (UI review of #159): the bank's own page on this
+  // site with its query, nothing else.
+  it("carries the bank's address back, and only that", () => {
+    const back = "/dashboard/myjobs/shared?q=qa&page=2";
+    const href = recordingsLink("globallogic", counts, back)!.href;
+    const query = new URL(href, "https://x.invalid").searchParams;
+    expect(query.get("back")).toBe(back);
+    expect(parseFilters(query).company).toBe("globallogic");
+    for (const bad of ["//evil.example/dashboard/myjobs/shared", "https://evil.example/dashboard/myjobs/shared", "/dashboard/myjobs", "javascript:alert(1)", `/dashboard/myjobs/shared?q=${"a".repeat(2000)}`]) {
+      expect(new URL(recordingsLink("globallogic", counts, bad)!.href, "https://x.invalid").searchParams.has("back")).toBe(false);
+    }
+  });
+
   it("gives no link to a partial match or a company without recordings", () => {
     expect(recordingsLink("devico solutions", counts)).toBeNull();
     expect(recordingsLink("Zeeks", counts)).toBeNull();

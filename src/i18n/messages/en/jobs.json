@@ -47,7 +47,8 @@
     "emptyFiltered": "Nothing matches these filters",
     "truncated": "Showing the newest {count} applications — older ones are not included.",
     "company": "Company: {name}",
-    "companyClear": "Clear the company filter"
+    "companyClear": "Clear the company filter",
+    "recordingsLong": "{count, plural, one {# interview recording} other {# interview recordings}}"
   },
   "page": {
     "title": "My Jobs"

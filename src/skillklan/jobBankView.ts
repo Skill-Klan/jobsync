@@ -227,14 +227,41 @@ export function recordingCounts(recordings: { company: string | null }[]): Map<s
 // «N recordings →» (D212): only an exact company-key match; the library opens
 // with that company picked. Its folder then opens by itself — the only company
 // left; `open` would toggle it shut again (InterviewRecordingsLibrary).
-export function recordingsLink(company: string, counts: Map<string, number>): { href: string; count: number } | null {
+// `back` — the bank's own address (its filters and page), so the library can
+// offer «← To the job bank» right back to it (UI review of #159).
+export function recordingsLink(
+  company: string,
+  counts: Map<string, number>,
+  back?: string,
+): { href: string; count: number } | null {
   const key = companyKey(company);
   const count = key ? counts.get(key) ?? 0 : 0;
   if (!count) return null;
   // Built by the library's own address builder, so a renamed parameter there
   // cannot quietly break these links.
   const query = filtersToParams({ ...NO_FILTERS, company: key });
+  const safeBack = bankReturn(back);
+  if (safeBack) query.set("back", safeBack);
   return { href: `/dashboard/interviews?${query}`, count };
+}
+
+export const SHARED_BANK_PATH = "/dashboard/myjobs/shared";
+const MAX_BACK = 2000;
+const HERE = "https://here.invalid";
+
+// The way back from the recordings library to the shared bank: only the
+// bank's own page on this site, with its query — never another site
+// (`//evil.example/…`), another page or a `javascript:` address read from a
+// link someone was sent.
+export function bankReturn(value: string | null | undefined): string | null {
+  if (!value || value.length > MAX_BACK) return null;
+  try {
+    const url = new URL(value, HERE);
+    if (url.origin !== HERE || url.pathname !== SHARED_BANK_PATH) return null;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
 }
 
 // The employer's posting (D211): only a web address — never `javascript:` or
