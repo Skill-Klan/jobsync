@@ -62,7 +62,7 @@ export type Filters = {
   query: string;
   view: View;
   sort: CompanySort;
-  open: string[]; // companyKeys of the folders opened in the «by company» view
+  open: string[]; // companyKeys toggled against the default in the «by company» view — a single company left starts open, so `open` closes it
 };
 
 export const NO_FILTERS: Filters = {
