@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { SearchInput } from "../SearchInput";
 import { useTranslations } from "@/i18n/client";
 
@@ -28,6 +32,7 @@ export default function SharedBankFilters({
   const t = useTranslations("jobs");
   const router = useRouter();
   const pathname = usePathname();
+  const [studentPickerOpen, setStudentPickerOpen] = useState(false);
   const [text, setText] = useState(query);
   const [, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,20 +77,49 @@ export default function SharedBankFilters({
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="shared-bank-filters">
       <SearchInput value={text} onChange={onSearch} placeholder={t("sharedBank.search")} inputClassName="sm:w-64 lg:w-64" />
-      <div className="relative">
-        <select
-          aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.filterStudent")}
-          className={selectClass}
-          value={person.value}
-          onChange={(event) => apply(person.param, event.target.value)}
-        >
-          <option value="">{person.param === "student" ? t("sharedBank.choose") : t("sharedBank.allStudents")}</option>
-          {person.options.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 forced-colors:hidden" />
-      </div>
+      <Popover open={studentPickerOpen} onOpenChange={setStudentPickerOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.filterStudent")}
+            className="h-10 min-w-0 max-w-full justify-between gap-2 bg-background px-3 font-normal sm:h-8"
+          >
+            <span className="truncate">
+              {person.options.find((option) => option.value === person.value)?.label
+                ?? t(person.param === "student" ? "sharedBank.choose" : "sharedBank.allStudents")}
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-80 max-w-(--radix-popover-content-available-width) p-0">
+          <Command
+            label={t("sharedBank.findStudent")}
+            filter={(_value, search, keywords) =>
+              keywords?.[0]?.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) ? 1 : 0
+            }
+          >
+            <CommandInput className="text-base sm:text-sm" placeholder={t("sharedBank.findStudent")} />
+            <CommandList className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-2.75rem))]">
+              <CommandEmpty>{t("sharedBank.noStudentMatch")}</CommandEmpty>
+              {[{ value: "", label: t("sharedBank.allStudents") }, ...person.options].map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={`student:${option.value}`}
+                  keywords={[option.label]}
+                  onSelect={() => {
+                    setStudentPickerOpen(false);
+                    if (option.value !== person.value) apply(person.param, option.value);
+                  }}
+                >
+                  <Check aria-hidden className={cn("size-4 shrink-0", option.value !== person.value && "invisible")} />
+                  <span>{option.label}</span>
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
       <div className="relative">
         <select
           aria-label={t("sharedBank.period")}

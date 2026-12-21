@@ -39,11 +39,15 @@ export default async function SharedJobBank({ searchParams }: {
   // This page as it is now — the recordings library links back to it.
   const here = bankHref(path, params, student);
   const href = (change: Partial<BankParams>) => bankHref(path, { ...params, page: 1, ...change }, student);
+  let unnamedStudents = 0;
   const people = access.canViewStudentBanks
     ? {
         param: "student" as const,
         value: student,
-        options: [...access.students.values()].map((p) => ({ value: String(p.userId), label: p.fullName || String(p.userId) })),
+        options: [...access.students.values()].map((student) => ({
+          value: String(student.userId),
+          label: student.fullName || student.firstName || t("sharedBank.unnamedStudent", { number: ++unnamedStudents }),
+        })),
       }
     : { param: "name" as const, value: params.name, options: firstNames(loaded.rows).map((n) => ({ value: n, label: n })) };
   const from = view.total ? (view.page - 1) * PAGE_SIZE + 1 : 0;
@@ -74,7 +78,7 @@ export default async function SharedJobBank({ searchParams }: {
     <section className="col-span-3 space-y-4 py-4">
       <Link className="text-sm underline" href="/dashboard/myjobs">{t("sharedBank.own")}</Link>
       <h1 className="text-2xl font-semibold">{selected
-        ? t("sharedBank.studentTitle", { name: selected.fullName || String(selected.userId) })
+        ? t("sharedBank.studentTitle", { name: people.options.find((option) => option.value === String(selected.userId))?.label ?? t("sharedBank.choose") })
         : t("sharedBank.title")}</h1>
 
       <SharedBankFilters query={params.query} period={params.period} person={people} />
