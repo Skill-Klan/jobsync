@@ -124,6 +124,13 @@ describe("the phone menu", () => {
     expect(screen.getByRole("group", { name: "SkillKlan products" })).toContainElement(screen.getByRole("link", { name: "Cabinet" }));
   });
 
+  // Owner 2026-12-21: on an iPhone the phone menu did not scroll — it is longer than the screen, and the sheet had
+  // no scroll of its own, so the items below the fold were out of reach. jsdom has no layout: this guards the class.
+  it("the menu scrolls inside the sheet, not the page behind", async () => {
+    await openMenu();
+    expect(screen.getByRole("dialog")).toHaveClass("overflow-y-auto", "overscroll-contain");
+  });
+
   it("no address → no item; the rest of the menu is there", async () => {
     await openMenu();
     expect(screen.queryByRole("link", { name: "Cabinet" })).not.toBeInTheDocument();

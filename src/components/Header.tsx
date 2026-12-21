@@ -41,7 +41,9 @@ async function Header({ signOutAction }: { signOutAction?: () => Promise<void> }
             <span className="sr-only">{tc("toggleMenu")}</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="sm:max-w-xs">
+        {/* The menu is longer than a phone screen (many items, roomy gaps): it scrolls inside the sheet,
+            and the scroll does not chain to the page behind. Without it nothing below the fold is reachable. */}
+        <SheetContent side="left" className="overflow-y-auto overscroll-contain sm:max-w-xs">
           <SheetTitle className="sr-only">{tc("navigationMenu")}</SheetTitle>
           <nav className="grid gap-6 text-lg font-medium">
             <SheetClose asChild>
