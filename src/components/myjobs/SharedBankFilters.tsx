@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { SearchInput } from "../SearchInput";
 import { useTranslations } from "@/i18n/client";
 
 type Option = { value: string; label: string };
 
-const selectClass = "h-10 rounded-md border bg-background px-2 text-sm sm:h-8";
+const selectClass = "h-10 appearance-none rounded-md border bg-background pl-3 pr-9 text-sm forced-colors:appearance-auto forced-colors:pr-3 sm:h-8";
 const SEARCH_DELAY_MS = 300;
 
 // The shared job bank's search, period and person pickers (D209): each change
@@ -71,27 +72,33 @@ export default function SharedBankFilters({
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="shared-bank-filters">
       <SearchInput value={text} onChange={onSearch} placeholder={t("sharedBank.search")} inputClassName="sm:w-64 lg:w-64" />
-      <select
-        aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.filterStudent")}
-        className={selectClass}
-        value={person.value}
-        onChange={(event) => apply(person.param, event.target.value)}
-      >
-        <option value="">{person.param === "student" ? t("sharedBank.choose") : t("sharedBank.allStudents")}</option>
-        {person.options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
-      <select
-        aria-label={t("sharedBank.period")}
-        className={selectClass}
-        value={period}
-        onChange={(event) => apply("period", event.target.value === "all" ? "" : event.target.value)}
-      >
-        <option value="all">{t("sharedBank.periodAll")}</option>
-        <option value="week">{t("sharedBank.periodWeek")}</option>
-        <option value="month">{t("sharedBank.periodMonth")}</option>
-      </select>
+      <div className="relative">
+        <select
+          aria-label={person.param === "student" ? t("sharedBank.students") : t("sharedBank.filterStudent")}
+          className={selectClass}
+          value={person.value}
+          onChange={(event) => apply(person.param, event.target.value)}
+        >
+          <option value="">{person.param === "student" ? t("sharedBank.choose") : t("sharedBank.allStudents")}</option>
+          {person.options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 forced-colors:hidden" />
+      </div>
+      <div className="relative">
+        <select
+          aria-label={t("sharedBank.period")}
+          className={selectClass}
+          value={period}
+          onChange={(event) => apply("period", event.target.value === "all" ? "" : event.target.value)}
+        >
+          <option value="all">{t("sharedBank.periodAll")}</option>
+          <option value="week">{t("sharedBank.periodWeek")}</option>
+          <option value="month">{t("sharedBank.periodMonth")}</option>
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 forced-colors:hidden" />
+      </div>
     </div>
   );
 }
