@@ -14,6 +14,7 @@ const setAddress = (search: string) => window.history.replaceState(null, "", `/d
 
 beforeEach(() => {
   vi.useFakeTimers();
+  window.HTMLElement.prototype.scrollIntoView ??= vi.fn();
   nav.replace.mockReset();
   setAddress("");
 });
@@ -59,6 +60,33 @@ test("a period picked during typing survives the search", () => {
 test("a filter change keeps the old offers-only address as the offer stage", () => {
   setAddress("?offers=1");
   render(<SharedBankFilters query="" period="all" person={person} />);
-  fireEvent.change(screen.getByRole("combobox", { name: "Filter by student" }), { target: { value: "Maria" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter by student" }));
+  fireEvent.click(screen.getByRole("option", { name: "Maria" }));
   expect(lastAddress()).toBe("/dashboard/myjobs/shared?name=Maria&stage=offer");
+});
+
+// The shared bank student picker finds a student by their name and keeps
+// existing filters when applying or clearing the selected student.
+test("searches students by surname and allows clearing the selection", () => {
+  setAddress("?period=week&page=3");
+  const students = {
+    param: "student" as const,
+    value: "",
+    options: [
+      { value: "11", label: "Олена Коваль" },
+      { value: "12", label: "Тарас" },
+    ],
+  };
+  const { rerender } = render(<SharedBankFilters query="" period="week" person={students} />);
+  fireEvent.click(screen.getByRole("button", { name: "Student job banks" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Search by name" }), { target: { value: "КОВАЛЬ" } });
+  expect(screen.queryByRole("option", { name: "Тарас" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: "Олена Коваль" }));
+  expect(lastAddress()).toBe("/dashboard/myjobs/shared?period=week&student=11");
+
+  setAddress("?period=week&student=11");
+  rerender(<SharedBankFilters query="" period="week" person={{ ...students, value: "11" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Student job banks" }));
+  fireEvent.click(screen.getByRole("option", { name: "All students" }));
+  expect(lastAddress()).toBe("/dashboard/myjobs/shared?period=week");
 });
