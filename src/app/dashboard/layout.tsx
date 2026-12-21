@@ -16,7 +16,8 @@ import StaleSessionSignOut from "@/components/StaleSessionSignOut";
 import { signOut } from "@/auth";
 import { FeaturesProvider } from "@/context/FeaturesContext";
 import { getFeatureFlags } from "@/skillklan/featureFlags";
-import { SIGNED_OUT_PATH, cabinetLink } from "@/skillklan/cabinetLink";
+import { SIGNED_OUT_COOKIE, SIGNED_OUT_PATH, cabinetLink } from "@/skillklan/cabinetLink";
+import { SESSION_MAX_AGE_S } from "@/auth.config";
 import { isAdminSession } from "@/skillklan/cabinetAdmin";
 import { CatalogProvider } from "@/context/CatalogContext";
 import { listCatalog, listMyPendingValues } from "@/skillklan/catalog/catalog";
@@ -46,7 +47,15 @@ export default async function RootLayout({
 
   const signOutAction = async () => {
     "use server";
-    // ?signedout: the sign-in page stays put instead of hopping to the cabinet (D217).
+    // ?signedout and the cookie: the sign-in page stays put instead of hopping to the
+    // cabinet (D217) — now and on later visits, until a sign-in from the cabinet.
+    (await cookies()).set(SIGNED_OUT_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: SESSION_MAX_AGE_S,
+    });
     await signOut({ redirectTo: SIGNED_OUT_PATH });
   };
   // A stale session is not a sign-out: plain /signin hops through the cabinet and

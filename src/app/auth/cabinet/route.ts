@@ -1,5 +1,6 @@
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
+import { SIGNED_OUT_COOKIE } from "@/skillklan/cabinetLink";
 
 // Where the SkillKlan cabinet sends people: a POST form carrying a one-time
 // code (in the body, never in the URL — query strings end up in proxy logs).
@@ -55,5 +56,8 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof AuthError) return seeOther(FAILED);
     throw error;
   }
-  return seeOther("/dashboard");
+  // Signed in again from the cabinet: the «signed out» stop on /signin is over (D217).
+  const response = seeOther("/dashboard");
+  response.headers.append("Set-Cookie", `${SIGNED_OUT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
+  return response;
 }

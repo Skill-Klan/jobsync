@@ -13,6 +13,10 @@ const redirect = vi.hoisted(() =>
     throw new Error(`NEXT_REDIRECT ${url}`);
   }),
 );
+const jar = vi.hoisted(() => ({ signedOut: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (name === "sk_signed_out" && jar.signedOut ? { value: jar.signedOut } : undefined) }),
+}));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -90,6 +94,19 @@ describe("/signin", () => {
 
   // Code review 2026-10-18: one reader of CABINET_URL for every link to the cabinet (cabinetLink) —
   // not an http(s) address is no link and no hop here either, the same as in the menu.
+  // Architecture review: the stop outlives the address — a new visit, another tab or «Back» after signing out
+  // must not hop through a still signed-in cabinet (a shared computer would let the next person in).
+  it("the signed-out cookie keeps the page put on a later plain visit", async () => {
+    jar.signedOut = "1";
+    try {
+      render(await Signin({ searchParams: Promise.resolve({}) }));
+      expect(redirect).not.toHaveBeenCalled();
+      expect(screen.getByRole("status")).toHaveTextContent(/signed out/i);
+    } finally {
+      jar.signedOut = undefined;
+    }
+  });
+
   it.each([["javascript:alert(1)"], ["app.example.invalid"]])("CABINET_URL %j → no hop and no link, the rest is there", async (raw) => {
     delete process.env.JOBSYNC_DEV_PASSWORD_LOGIN;
     process.env.CABINET_URL = raw;

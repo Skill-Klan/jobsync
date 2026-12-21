@@ -9,7 +9,8 @@ const sidebar = vi.hoisted(() => ({ props: null as null | { cabinetUrl?: string 
 const admin = vi.hoisted(() => ({ value: false }));
 
 vi.mock("@/skillklan/featureFlags", () => ({ getFeatureFlags: vi.fn(async () => flags.value) }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+const setCookie = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: setCookie }) }));
 const signOut = vi.hoisted(() => vi.fn());
 vi.mock("@/auth", () => ({ signOut }));
 vi.mock("@/skillklan/cabinetAdmin", () => ({ isAdminSession: async () => admin.value }));
@@ -56,6 +57,7 @@ import RootLayout from "@/app/dashboard/layout";
 
 beforeEach(() => {
   signOut.mockClear();
+  setCookie.mockClear();
   sidebar.props = null;
   stale.action = null;
 });
@@ -65,6 +67,8 @@ it("signing out lands on /signin?signedout=1 — the page that does not hop back
   render(await RootLayout({ children: null }));
   await sidebar.props?.signOutAction?.();
   expect(signOut).toHaveBeenCalledWith({ redirectTo: "/signin?signedout=1" });
+  // …and the stop outlives the address: a later visit or another tab stays put too (architecture review).
+  expect(setCookie).toHaveBeenCalledWith("sk_signed_out", "1", expect.objectContaining({ httpOnly: true, maxAge: 8 * 60 * 60 }));
 });
 
 it("a stale session signs out to plain /signin — no «you signed out», the hop brings the person back", async () => {
@@ -72,4 +76,5 @@ it("a stale session signs out to plain /signin — no «you signed out», the ho
   render(await RootLayout({ children: null }));
   await stale.action?.();
   expect(signOut).toHaveBeenCalledWith({ redirectTo: "/signin" });
+  expect(setCookie).not.toHaveBeenCalled();
 });

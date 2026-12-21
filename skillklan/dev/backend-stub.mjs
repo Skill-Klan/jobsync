@@ -202,7 +202,8 @@ export function createBackendStub({
         res.end(JSON.stringify(answer.body));
         return;
       }
-      if (req.method === "GET" && url.pathname === "/") return sendHtml(res, 200, cabinetPage());
+      // "/job" is the cabinet's own sign-in-to-Job address (D217): /signin hops here with no session.
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/job")) return sendHtml(res, 200, cabinetPage());
       if (req.method === "POST" && url.pathname === "/cabinet/sign-in") {
         const id = Number(new URLSearchParams(await readBody(req)).get("userId"));
         const code = issueCode(id);

@@ -54,6 +54,15 @@ describe("POST /auth/cabinet", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
+  // D217 (architecture review): a sign-in from the cabinet ends the «signed out» stop that /signin keeps.
+  it("a successful sign-in clears the signed-out cookie; a refused one does not", async () => {
+    signInMock.mockResolvedValue("/dashboard");
+    const ok = await post({ origin: CABINET });
+    expect(ok.headers.get("set-cookie")).toMatch(/^sk_signed_out=; Path=\/; Max-Age=0/);
+    const refused = await post({ origin: "https://evil.example.invalid" });
+    expect(refused.headers.get("set-cookie")).toBeNull();
+  });
+
   it.each([
     ["another site", "https://evil.example.invalid"],
     ["a look-alike subdomain", "https://app.example.invalid.evil.invalid"],

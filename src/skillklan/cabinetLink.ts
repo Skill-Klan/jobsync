@@ -32,3 +32,11 @@ export function cabinetJobEntryLink(env: Record<string, string | undefined> = pr
 // cabinet (still signed in) would sign the person straight back in (D217).
 export const SIGNED_OUT_PARAM = "signedout";
 export const SIGNED_OUT_PATH = `/signin?${SIGNED_OUT_PARAM}=1`;
+
+// Architecture review: the flag in the address only stops the instant bounce.
+// A new visit, another tab or «Back» would hop through a still signed-in
+// cabinet and let the next person on a shared computer in with no click. So
+// signing out also leaves this cookie on SkillKlan Job (HttpOnly, at most one
+// session long); /signin stays put while it is there, and a sign-in from the
+// cabinet (/auth/cabinet) clears it.
+export const SIGNED_OUT_COOKIE = "sk_signed_out";

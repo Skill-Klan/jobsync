@@ -6,6 +6,10 @@
 
 ## How sign-in works
 
+0. Someone opens this app with no session: `/signin` sends them (307) to the cabinet's `/job`
+   (`CABINET_URL` + `/job`, D217). The cabinet signs them in there if needed and goes on with step 1 by
+   itself. `/signin` stays put — no hop — with any `?error=` (a failed sign-in, so it never loops) and after
+   signing out (`?signedout`, or the `sk_signed_out` cookie that lasts until the next sign-in here).
 1. A person presses «SkillKlan Job» in the SkillKlan cabinet (`app.skillklan.com.ua`). The cabinet asks the
    backend for a **one-time code** (`POST /api/jobsync/login-code`, the person's cabinet session; not called by
    this app).
