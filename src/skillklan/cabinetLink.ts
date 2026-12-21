@@ -15,3 +15,15 @@ export function cabinetLink(env: Record<string, string | undefined> = process.en
     return null;
   }
 }
+
+// Sign in to SkillKlan Job (owner 2026-12-21, D217 «А + В»): the cabinet's
+// /job page signs people in to the cabinet if they are not yet (its sign-in
+// page then says it will open Job) and comes straight back here with a
+// one-time code. One address for the sign-in button and for a session that
+// ran out.
+export const CABINET_JOB_ENTRY_PATH = "/job";
+
+export function cabinetJobEntryLink(env: Record<string, string | undefined> = process.env): string | null {
+  const base = cabinetLink(env);
+  return base ? new URL(CABINET_JOB_ENTRY_PATH, base).href : null;
+}

@@ -2,15 +2,18 @@
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/i18n/client";
 
-// The only way into SkillKlan Job: from the SkillKlan cabinet. There is no
-// password here to type, so the page just sends people back to the cabinet —
-// and says so plainly when a sign-in from it did not go through.
+// The only way into SkillKlan Job: through the SkillKlan cabinet. There is no
+// password to type here: «Sign in» goes to the cabinet's /job, which brings
+// people straight back (D217). Shown when the automatic hop did not happen —
+// a failed sign-in (said plainly) or right after signing out.
 export default function CabinetSignin({
   cabinetUrl,
   failed,
+  signedOut = false,
 }: {
   cabinetUrl: string | null;
   failed: boolean;
+  signedOut?: boolean;
 }) {
   const t = useTranslations("auth");
   return (
@@ -23,6 +26,11 @@ export default function CabinetSignin({
       <div className="rounded-xl border bg-card p-6 shadow-xs">
         <h2 className="text-xl font-semibold">{t("heading")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t("body")}</p>
+        {signedOut && !failed && (
+          <p role="status" className="mt-4 text-sm text-muted-foreground">
+            {t("signedOut")}
+          </p>
+        )}
         {failed && (
           <p role="alert" className="mt-4 text-sm text-destructive">
             {t("failed")}
@@ -30,7 +38,7 @@ export default function CabinetSignin({
         )}
         {cabinetUrl && (
           <Button asChild className="mt-6 w-full">
-            <a href={cabinetUrl}>{t("openCabinet")}</a>
+            <a href={cabinetUrl}>{t("signIn")}</a>
           </Button>
         )}
       </div>

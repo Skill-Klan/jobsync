@@ -79,8 +79,8 @@ describe("sign-in page in Ukrainian", () => {
   it("says where to sign in, and says so when it failed", () => {
     setTestLocale("uk");
     render(<CabinetSignin cabinetUrl="https://app.example.invalid" failed />);
-    expect(screen.getByRole("heading", { name: "Вхід через кабінет" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Вхід у SkillKlan Job" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Не вдалося увійти");
-    expect(screen.getByRole("link", { name: "Відкрити кабінет" })).toHaveAttribute("href", "https://app.example.invalid");
+    expect(screen.getByRole("link", { name: "Увійти" })).toHaveAttribute("href", "https://app.example.invalid");
   });
 });

@@ -57,6 +57,8 @@ const en = leaves(MESSAGES.en as unknown as Tree);
 
 // Strings that are the same in both languages on purpose.
 const SAME_IN_BOTH = new Set<string>([
+  // «Кабінет | Job» switcher (D217): «Job» is the product's short name in both languages.
+  "nav.job",
   // The product name, in both languages (D189).
   "settings.sections.claude",
   "settings.features.items.claude.label",

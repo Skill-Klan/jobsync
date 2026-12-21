@@ -46,7 +46,8 @@ export default async function RootLayout({
 
   const signOutAction = async () => {
     "use server";
-    await signOut({ redirectTo: "/signin" });
+    // ?signedout: the sign-in page stays put instead of hopping to the cabinet (D217).
+    await signOut({ redirectTo: "/signin?signedout=1" });
   };
 
   // The session outlived the database it was minted against: middleware still
