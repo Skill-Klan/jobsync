@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PanelLeft, Briefcase, CornerUpLeft, PowerIcon, Settings } from "lucide-react";
+import { PanelLeft, Briefcase, PowerIcon, Settings } from "lucide-react";
 
 import { Button } from "./ui/button";
 import {
@@ -12,6 +12,7 @@ import {
 import { visibleSidebarLinks } from "@/lib/constants";
 import { getFeatureFlags } from "@/skillklan/featureFlags";
 import { cabinetLink } from "@/skillklan/cabinetLink";
+import AppSwitcher from "@/components/AppSwitcher";
 import { isAdminSession } from "@/skillklan/cabinetAdmin";
 import SidebarToggle from "./SidebarToggle";
 import { AgentChatTrigger } from "./AgentChatTrigger";
@@ -52,6 +53,12 @@ async function Header({ signOutAction }: { signOutAction?: () => Promise<void> }
                 <span className="sr-only">SkillKlan Job</span>
               </Link>
             </SheetClose>
+            {/* D217: «Кабінет | Job» under the logo, as in the cabinet (D72: same tab); the menu closes on leaving. */}
+            {cabinetUrl && (
+              <SheetClose asChild>
+                <AppSwitcher cabinetUrl={cabinetUrl} />
+              </SheetClose>
+            )}
             {visibleSidebarLinks(features, undefined, isAdmin).map((item) => {
               return (
                 <SheetClose asChild key={item.route}>
@@ -65,18 +72,6 @@ async function Header({ signOutAction }: { signOutAction?: () => Promise<void> }
                 </SheetClose>
               );
             })}
-            {/* D72: back to the cabinet, in this same tab. */}
-            {cabinetUrl && (
-              <SheetClose asChild>
-                <a
-                  href={cabinetUrl}
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <CornerUpLeft className="h-5 w-5" />
-                  {t("cabinet")}
-                </a>
-              </SheetClose>
-            )}
             <div className="grid gap-6 border-t pt-6">
               <SheetClose asChild>
                 <Link

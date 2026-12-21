@@ -17,7 +17,8 @@ JOBSYNC_API_SECRET=<any local value, at least 32 characters>
 
 Then, in two terminals: `npm run dev:backend` and `npm run dev`. Open <http://127.0.0.1:3739> — the local
 cabinet — and press «Open SkillKlan Job» next to a person. The page gets a one-time code and posts it to
-SkillKlan Job's `/auth/cabinet`, the way the real cabinet does.
+SkillKlan Job's `/auth/cabinet`, the way the real cabinet does. `/job` shows the same page: with no session
+SkillKlan Job's `/signin` hops there, as it hops to the real cabinet's `/job` (D217).
 
 | id | Person | Role | May come in |
 |---|---|---|---|

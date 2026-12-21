@@ -15,3 +15,28 @@ export function cabinetLink(env: Record<string, string | undefined> = process.en
     return null;
   }
 }
+
+// Sign in to SkillKlan Job (owner 2026-12-21, D217 «А + В»): the cabinet's
+// /job page signs people in to the cabinet if they are not yet (its sign-in
+// page then says it will open Job) and comes straight back here with a
+// one-time code. One address for the sign-in button and for a session that
+// ran out.
+export const CABINET_JOB_ENTRY_PATH = "/job";
+
+export function cabinetJobEntryLink(env: Record<string, string | undefined> = process.env): string | null {
+  const base = cabinetLink(env);
+  return base ? new URL(CABINET_JOB_ENTRY_PATH, base).href : null;
+}
+
+// Where signing out lands: the sign-in page with this flag stays put, or the
+// cabinet (still signed in) would sign the person straight back in (D217).
+export const SIGNED_OUT_PARAM = "signedout";
+export const SIGNED_OUT_PATH = `/signin?${SIGNED_OUT_PARAM}=1`;
+
+// Architecture review: the flag in the address only stops the instant bounce.
+// A new visit, another tab or «Back» would hop through a still signed-in
+// cabinet and let the next person on a shared computer in with no click. So
+// signing out also leaves this cookie on SkillKlan Job (HttpOnly, at most one
+// session long); /signin stays put while it is there, and a sign-in from the
+// cabinet (/auth/cabinet) clears it.
+export const SIGNED_OUT_COOKIE = "sk_signed_out";

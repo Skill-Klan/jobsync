@@ -19,6 +19,7 @@ Only decisions that matter for code are listed.
 | D71, D72 | The cabinet opens SkillKlan Job **in the same tab**; the menu item «Кабінет» goes back to `CABINET_URL`. |
 | Rule | Revoked access takes effect **within 5 minutes**. |
 | D14 | An excluded student loses access at once (≤ 5 min); their data is **deleted 30 days later**; until then they may ask for an export. |
+| D217 | **Signing in goes through the cabinet, and comes back** (2026-12-21, «А + В»). No session → `/signin` hops straight to the cabinet's `/job`, which signs in there if needed and returns with a one-time code. The menu has the same «Кабінет \| Job» switcher as the cabinet. Implementation, not part of the decision: the page stays put after a failed sign-in (`?error=`) and after signing out (`?signedout`, a cookie until the next sign-in), so it never loops and never signs the person straight back in. |
 
 ## Admin
 

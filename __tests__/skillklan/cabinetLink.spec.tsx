@@ -16,7 +16,7 @@ vi.mock("@/components/SidebarToggle", () => ({ default: () => null }));
 vi.mock("@/components/AgentChatTrigger", () => ({ AgentChatTrigger: () => null }));
 vi.mock("@/components/notifications/NotificationBell", () => ({ NotificationBell: () => null }));
 
-import { cabinetLink } from "@/skillklan/cabinetLink";
+import { cabinetJobEntryLink, cabinetLink } from "@/skillklan/cabinetLink";
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import { SidebarProvider } from "@/context/SidebarContext";
@@ -48,6 +48,21 @@ describe("the cabinet's address", () => {
   });
 });
 
+// D217 (owner 2026-12-21): signing in goes through the cabinet's /job — the
+// same validated CABINET_URL, the path replaced, never anything else.
+describe("the cabinet's sign-in address for Job", () => {
+  it.each([
+    ["the cabinet's root", "https://app.skillklan.com.ua", "https://app.skillklan.com.ua/job"],
+    ["with a path", "https://app.skillklan.com.ua/profile?x=1", "https://app.skillklan.com.ua/job"],
+  ])("%s → /job on it", (_label, raw, link) => {
+    expect(cabinetJobEntryLink({ CABINET_URL: raw })).toBe(link);
+  });
+
+  it.each([["unset", undefined], ["javascript:", "javascript:alert(1)"]])("%s → none", (_label, raw) => {
+    expect(cabinetJobEntryLink({ CABINET_URL: raw })).toBeNull();
+  });
+});
+
 describe("the side menu", () => {
   const renderSidebar = (cabinetUrl: string | null) =>
     render(
@@ -62,6 +77,24 @@ describe("the side menu", () => {
     expect(link).toHaveAttribute("href", CABINET);
     expect(link).not.toHaveAttribute("target");
     expect(link).not.toHaveAttribute("aria-current");
+  });
+
+  // D217: the «Кабінет | Job» switcher, the same as at the top of the cabinet's menu.
+  it("«Cabinet | Job» switcher: Job is current, Cabinet is the way back", () => {
+    renderSidebar(CABINET);
+    const group = screen.getByRole("group", { name: "SkillKlan products" });
+    expect(group).toContainElement(screen.getByRole("link", { name: "Cabinet" }));
+    expect(screen.getByText("Job", { selector: "span" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("a collapsed rail — no switcher, the «Cabinet» icon item stays", () => {
+    render(
+      <SidebarProvider initialExpanded={false}>
+        <Sidebar user={user} signOutAction={() => {}} cabinetUrl={CABINET} />
+      </SidebarProvider>,
+    );
+    expect(screen.queryByRole("group", { name: "SkillKlan products" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cabinet" })).toHaveAttribute("href", CABINET);
   });
 
   it("no address → no item; the rest of the menu is there", () => {
@@ -83,6 +116,12 @@ describe("the phone menu", () => {
     const link = screen.getByRole("link", { name: "Cabinet" });
     expect(link).toHaveAttribute("href", CABINET);
     expect(link).not.toHaveAttribute("target");
+  });
+
+  it("the phone menu has the same switcher", async () => {
+    process.env.CABINET_URL = "https://app.skillklan.com.ua";
+    await openMenu();
+    expect(screen.getByRole("group", { name: "SkillKlan products" })).toContainElement(screen.getByRole("link", { name: "Cabinet" }));
   });
 
   it("no address → no item; the rest of the menu is there", async () => {

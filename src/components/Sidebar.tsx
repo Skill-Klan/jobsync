@@ -6,6 +6,7 @@ import { Briefcase, CornerUpLeft } from "lucide-react";
 import { APP_CONSTANTS, visibleSidebarLinks } from "@/lib/constants";
 import { useFeatures } from "@/context/FeaturesContext";
 import NavLink from "./NavLink";
+import AppSwitcher from "./AppSwitcher";
 import { ProfileDropdown } from "./ProfileDropdown";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
@@ -64,6 +65,9 @@ function Sidebar({ user, signOutAction, cabinetUrl = null, isAdmin = false }: Si
           </span>
         </div>
 
+        {/* D217: «Кабінет | Job» at the top of the menu, as in the cabinet; a collapsed rail keeps the «Кабінет» icon below. */}
+        {cabinetUrl && expanded && <AppSwitcher cabinetUrl={cabinetUrl} className="mx-2 mt-1" />}
+
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto py-2">
           {visibleSidebarLinks(features, undefined, isAdmin).map((item) => {
             return (
@@ -80,7 +84,7 @@ function Sidebar({ user, signOutAction, cabinetUrl = null, isAdmin = false }: Si
         </nav>
 
         <div className="flex flex-col gap-1 border-t py-2">
-          {cabinetUrl && (
+          {cabinetUrl && !expanded && (
             <NavLink
               label={t("cabinet")}
               Icon={CornerUpLeft}
