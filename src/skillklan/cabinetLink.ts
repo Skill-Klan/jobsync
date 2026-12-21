@@ -27,3 +27,8 @@ export function cabinetJobEntryLink(env: Record<string, string | undefined> = pr
   const base = cabinetLink(env);
   return base ? new URL(CABINET_JOB_ENTRY_PATH, base).href : null;
 }
+
+// Where signing out lands: the sign-in page with this flag stays put, or the
+// cabinet (still signed in) would sign the person straight back in (D217).
+export const SIGNED_OUT_PARAM = "signedout";
+export const SIGNED_OUT_PATH = `/signin?${SIGNED_OUT_PARAM}=1`;

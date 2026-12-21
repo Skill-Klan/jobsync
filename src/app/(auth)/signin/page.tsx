@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
 import CabinetSignin from "@/components/auth/CabinetSignin";
 import { isDevPasswordLoginEnabled } from "@/skillklan/devPasswordLogin";
-import { cabinetJobEntryLink } from "@/skillklan/cabinetLink";
+import { SIGNED_OUT_PARAM, cabinetJobEntryLink, cabinetLink } from "@/skillklan/cabinetLink";
 import { getTranslations } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,18 +22,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Signin({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; signedout?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   if (isDevPasswordLoginEnabled()) return <AuthCard mode="signin" />;
-  const { error, signedout } = await searchParams;
+  const params = await searchParams;
+  const error = params.error;
   const entryUrl = cabinetJobEntryLink();
-  const signedOut = signedout !== undefined;
+  const signedOut = params[SIGNED_OUT_PARAM] !== undefined;
   if (entryUrl && error === undefined && !signedOut) redirect(entryUrl);
   return (
     <CabinetSignin
       cabinetUrl={entryUrl}
       failed={error !== undefined}
       signedOut={signedOut}
+      cabinetHomeUrl={signedOut ? cabinetLink() : null}
     />
   );
 }

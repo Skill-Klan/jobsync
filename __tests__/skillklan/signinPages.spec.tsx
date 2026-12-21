@@ -72,6 +72,7 @@ describe("/signin", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/did not go through/i);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "https://app.example.invalid/job");
     expect(container.querySelector('input[type="password"]')).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open the cabinet" })).toBeNull();
     expect(screen.queryByTestId("password-auth-card")).toBeNull();
   });
 
@@ -83,6 +84,8 @@ describe("/signin", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/signed out/i);
     expect(screen.getByRole("heading", { name: /sign in to skillklan job/i })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+    // Code review: «Sign in» comes straight back here, so the cabinet itself has its own way.
+    expect(screen.getByRole("link", { name: "Open the cabinet" })).toHaveAttribute("href", "https://app.example.invalid/");
   });
 
   // Code review 2026-10-18: one reader of CABINET_URL for every link to the cabinet (cabinetLink) —

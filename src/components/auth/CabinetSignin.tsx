@@ -10,10 +10,13 @@ export default function CabinetSignin({
   cabinetUrl,
   failed,
   signedOut = false,
+  cabinetHomeUrl = null,
 }: {
   cabinetUrl: string | null;
   failed: boolean;
   signedOut?: boolean;
+  // After signing out: a way to the cabinet itself («Sign in» comes back here).
+  cabinetHomeUrl?: string | null;
 }) {
   const t = useTranslations("auth");
   return (
@@ -25,12 +28,12 @@ export default function CabinetSignin({
 
       <div className="rounded-xl border bg-card p-6 shadow-xs">
         <h2 className="text-xl font-semibold">{t("heading")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("body")}</p>
         {signedOut && !failed && (
-          <p role="status" className="mt-4 text-sm text-muted-foreground">
+          <p role="status" className="mt-2 text-sm font-medium">
             {t("signedOut")}
           </p>
         )}
+        <p className="mt-2 text-sm text-muted-foreground">{t("body")}</p>
         {failed && (
           <p role="alert" className="mt-4 text-sm text-destructive">
             {t("failed")}
@@ -39,6 +42,11 @@ export default function CabinetSignin({
         {cabinetUrl && (
           <Button asChild className="mt-6 w-full">
             <a href={cabinetUrl}>{t("signIn")}</a>
+          </Button>
+        )}
+        {cabinetHomeUrl && (
+          <Button asChild variant="outline" className="mt-3 w-full">
+            <a href={cabinetHomeUrl}>{t("openCabinet")}</a>
           </Button>
         )}
       </div>

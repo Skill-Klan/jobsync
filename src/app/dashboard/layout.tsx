@@ -16,7 +16,7 @@ import StaleSessionSignOut from "@/components/StaleSessionSignOut";
 import { signOut } from "@/auth";
 import { FeaturesProvider } from "@/context/FeaturesContext";
 import { getFeatureFlags } from "@/skillklan/featureFlags";
-import { cabinetLink } from "@/skillklan/cabinetLink";
+import { SIGNED_OUT_PATH, cabinetLink } from "@/skillklan/cabinetLink";
 import { isAdminSession } from "@/skillklan/cabinetAdmin";
 import { CatalogProvider } from "@/context/CatalogContext";
 import { listCatalog, listMyPendingValues } from "@/skillklan/catalog/catalog";
@@ -47,14 +47,20 @@ export default async function RootLayout({
   const signOutAction = async () => {
     "use server";
     // ?signedout: the sign-in page stays put instead of hopping to the cabinet (D217).
-    await signOut({ redirectTo: "/signin?signedout=1" });
+    await signOut({ redirectTo: SIGNED_OUT_PATH });
+  };
+  // A stale session is not a sign-out: plain /signin hops through the cabinet and
+  // comes back with a fresh row, no click (D217).
+  const staleSignOutAction = async () => {
+    "use server";
+    await signOut({ redirectTo: "/signin" });
   };
 
   // The session outlived the database it was minted against: middleware still
   // passes the signed cookie, but the user row is gone and every scoped query
   // would read as empty rather than unauthorized.
   if (!user) {
-    return <StaleSessionSignOut signOutAction={signOutAction} />;
+    return <StaleSessionSignOut signOutAction={staleSignOutAction} />;
   }
   // The onboarding video (D118): on until it is watched to the end or skipped (D208); never for the admin or the QA
   // moderator. Read from this app's own settings — which video (student or mentor) the browser asks later.

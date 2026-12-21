@@ -44,8 +44,6 @@ async function Header({ signOutAction }: { signOutAction?: () => Promise<void> }
         <SheetContent side="left" className="sm:max-w-xs">
           <SheetTitle className="sr-only">{tc("navigationMenu")}</SheetTitle>
           <nav className="grid gap-6 text-lg font-medium">
-            {/* D217: «Кабінет | Job» at the top of the phone menu, as in the cabinet (D72: same tab). */}
-            {cabinetUrl && <AppSwitcher cabinetUrl={cabinetUrl} className="text-base" />}
             <SheetClose asChild>
               <Link
                 href="/dashboard"
@@ -55,6 +53,12 @@ async function Header({ signOutAction }: { signOutAction?: () => Promise<void> }
                 <span className="sr-only">SkillKlan Job</span>
               </Link>
             </SheetClose>
+            {/* D217: «Кабінет | Job» under the logo, as in the cabinet (D72: same tab); the menu closes on leaving. */}
+            {cabinetUrl && (
+              <SheetClose asChild>
+                <AppSwitcher cabinetUrl={cabinetUrl} />
+              </SheetClose>
+            )}
             {visibleSidebarLinks(features, undefined, isAdmin).map((item) => {
               return (
                 <SheetClose asChild key={item.route}>
